@@ -97,7 +97,7 @@ const inSet = v => items.has(qn(v));
 console.log(`picked ${items.size} items (fewest wiki links kept: ${cand[cand.length - 1].s})`);
 
 const pick = (name, f) => { const m = new Map(); for (const r of read(name)) { const k = qn(r[0]); if (items.has(k)) f(m, k, r); } return m; };
-const label = pick("label", (m, k, r) => m.set(k, r[1]));
+const label = pick("label", (m, k, r) => m.set(k, r[1])), mul = pick("mul", (m, k, r) => m.set(k, r[1]));
 const desc = pick("desc", (m, k, r) => m.set(k, r[1]));
 const img = pick("img", (m, k, r) => m.set(k, r[1].replace(/%20/g, "_")));
 const dates = pick("date", (m, k, [, p, y]) => { if (y !== "" && +y >= -3.5e6 && +y <= 2026) (m.get(k) || m.set(k, {}).get(k))[p] = +y; });
@@ -180,7 +180,7 @@ const LINK = { P279: "k", P186: "m", P2283: "u", P527: "p", P144: "b", P155: "a"
 const nice = s => /^[a-z][^A-Z]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s;
 const kinds = new Map(), kindIcons = new Map(), records = new Map(), stats = { img: 0, year: 0, people: 0, faces: 0, links: 0, anchors: new Map() };
 for (const [k, it] of items) {
-  const name = nice(label.get(k) || it.t.replace(/ \([^)]*\)$/, "")), year = yearOf(k), a = anchorsOf(k, year);
+  const name = nice(label.get(k) || mul.get(k) || it.t.replace(/ \([^)]*\)$/, "")), year = yearOf(k), a = anchorsOf(k, year);
   const kc = kindRaw.get(k) && commonKind(kindRaw.get(k));
   let ki = -1;
   if (kc) {

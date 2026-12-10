@@ -43,6 +43,8 @@ const QUERIES = {
       ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?t . } }
     ?item wikibase:sitelinks ?s }`,
   label: () => `SELECT ${QID("item")} ?l WHERE { ${SET} ?item @en@rdfs:label ?l }`,
+  // names that are the same in every language ("iPhone 5") are often kept only as the multilingual label
+  mul: () => `SELECT ${QID("item")} ?l WHERE { ${SET} ?item @mul@rdfs:label ?l }`,
   desc: () => `SELECT ${QID("item")} ?d WHERE { ${SET} ?item @en@schema:description ?d }`,
   cls: () => `SELECT ${QID("item")} ?p ${QID("v")} WHERE { ${SET} ${union(["P31", "P279"], "?item", "?v")} }`,
   clslabel: () => `SELECT ${QID("v")} ?vl WHERE {
