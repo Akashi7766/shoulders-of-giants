@@ -1,6 +1,6 @@
 // Data sanity check. Run: node check.js
 const assert = require("assert");
-const { LANES, ERAS, INVENTIONS, FEATURED, ALIASES } = require("./data.js");
+const { LANES, ERAS, INVENTIONS, FEATURED, ALIASES, MILESTONES, PLACES } = require("./data.js");
 
 const lanes = new Set(LANES.map(l => l.id));
 const byId = new Map();
@@ -10,6 +10,8 @@ for (const n of INVENTIONS) {
   for (const k of ["icon", "name", "when", "lane", "who", "text"]) assert(n[k], `${n.id} is missing "${k}"`);
   assert(lanes.has(n.lane), `${n.id} has unknown lane ${n.lane}`);
   assert(n.when.length <= 20, `${n.id}: "when" is too long`);
+  assert(Array.isArray(n.at) && n.at.length && n.at.every(p => PLACES[p]), `${n.id}: "at" needs places listed in PLACES`);
+  assert(Array.isArray(n.people) && typeof n.wiki === "string" && n.wiki, `${n.id}: needs "people" and "wiki"`);
 }
 
 let links = 0;
@@ -35,6 +37,7 @@ assert.deepStrictEqual(roots, ["sticks"], `every chain should start at sticks; r
 for (const n of INVENTIONS) if (n.dead) assert.strictEqual(usedBy.get(n.id), 0, `${n.id} is marked as a dead end but other things need it`);
 
 for (const id of FEATURED) assert(byId.has(id), `featured id ${id} doesn't exist`);
+for (const id of MILESTONES) assert(byId.has(id), `milestone ${id} does not exist`);
 for (const id in ALIASES) assert(byId.has(id), `alias for unknown id ${id}`);
 for (let i = 1; i < ERAS.length; i++) assert(ERAS[i].to > ERAS[i - 1].to, "eras must be in order");
 

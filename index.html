@@ -128,7 +128,19 @@ button { font: inherit; color: inherit; }
 .era.tight small { display: none; }
 .era small { margin-left: 8px; font: 10.5px var(--mono); letter-spacing: 0; color: var(--text-3); text-transform: none; }
 
-.title-card { position: absolute; left: 18px; top: 16px; z-index: 5; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 36px); padding: 12px 20px 12px 12px; border-radius: 20px; border: 1px solid var(--line); background: rgba(12, 16, 24, .78); backdrop-filter: blur(10px); pointer-events: none; }
+.title-card { position: absolute; left: 18px; top: 16px; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: calc(100% - 36px); padding: 12px 18px 14px 12px; border-radius: 20px; border: 1px solid var(--line); background: rgba(12, 16, 24, .82); backdrop-filter: blur(10px); }
+.tc-row { display: flex; align-items: center; gap: 14px; }
+.tc-modes { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); }
+.tc-modes a { padding: 7px 13px; border-radius: 999px; font: 600 12.5px/1 var(--ui); color: var(--text-2); text-decoration: none; white-space: nowrap; }
+.tc-modes a:hover { color: var(--text); }
+.tc-modes a[aria-current="page"] { background: var(--text); color: var(--bg); }
+.tc-short { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: min(900px, calc(100vw - 80px)); }
+.tc-short-label { margin-right: 2px; font: 600 10.5px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.tc-short .arrow { color: var(--text-3); font-size: 13px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 6px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .04); font: 600 12.5px/1.2 var(--ui); color: var(--text); cursor: pointer; }
+.chip:hover { background: rgba(255, 255, 255, .1); border-color: var(--line-2); }
+.chip i { font: normal 15px/1 var(--emoji); }
+.empty { position: absolute; left: 50%; top: 55%; translate: -50% -50%; z-index: 5; max-width: 420px; padding: 18px 22px; border-radius: 18px; border: 1px solid var(--line); background: rgba(12, 16, 24, .85); color: var(--text-2); text-align: center; }
 .tc-icon { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; font: 28px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, #1e2535, #0d1119 72%); box-shadow: 0 0 0 1.5px var(--gold), 0 0 34px -8px var(--gold); }
 .tc-kicker { font: 600 10.5px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
 .tc-name { margin: 5px 0 0; font: 500 30px/1.05 var(--display); letter-spacing: -.015em; }
@@ -163,6 +175,40 @@ button { font: inherit; color: inherit; }
 .links .out .li-n::after { content: " ↗"; color: var(--text-3); }
 .links .none { font-size: 14px; color: var(--text-3); }
 .d-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.d-where { margin: 4px 0 0; font-size: 13px; color: var(--text-3); }
+.d-people { display: grid; gap: 6px; margin: 14px 0 0; }
+.d-people:empty { display: none; }
+.pp { display: grid; grid-template-columns: 50px 1fr; gap: 12px; align-items: center; padding: 7px 12px 7px 7px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, .03); text-decoration: none; }
+.pp:hover { background: rgba(255, 255, 255, .08); }
+.pp-face { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; object-fit: cover; object-position: 50% 22%; background: #1b2130; font: 600 16px/1 var(--ui); color: var(--text-2); box-shadow: 0 0 0 2px var(--c); }
+.pp b { display: block; font: 600 15px/1.3 var(--ui); }
+.pp small { font: 12px/1.4 var(--mono); color: var(--text-3); }
+.d-pic { margin: 16px 0 0; }
+.d-pic img { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 14px; background: rgba(255, 255, 255, .04); }
+.d-pic figcaption { margin-top: 5px; font-size: 11.5px; color: var(--text-3); }
+.d-rels { display: grid; gap: 7px; font-size: 14px; line-height: 1.45; color: var(--text); }
+.d-rels span { display: block; font: 11px var(--mono); color: var(--text-3); }
+.d-rels a { color: var(--gold); text-decoration: none; }
+.d-rels a:hover { text-decoration: underline; }
+.w-person img { float: left; width: 40px; height: 40px; margin: 2px 10px 0 0; border-radius: 50%; object-fit: cover; object-position: 50% 22%; }
+
+/* ---------- who & where ---------- */
+.w-sum { margin: 20px 0 0; font: 400 21px/1.4 var(--display); }
+.w-sec { margin: 28px 0 10px; font: 600 11px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.w-bars { display: grid; gap: 9px; }
+.w-bar { display: grid; grid-template-columns: minmax(120px, 200px) 1fr 70px; align-items: center; gap: 12px; font-size: 14px; }
+.w-track { height: 8px; overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, .06); }
+.w-track i { display: block; height: 100%; border-radius: 4px; background: var(--gold); }
+.w-num { font: 12px var(--mono); color: var(--text-3); text-align: right; }
+.w-places { display: flex; flex-wrap: wrap; gap: 6px; }
+.w-places span { padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--text-2); }
+.w-places b { margin-left: 5px; color: var(--text); font-weight: 600; }
+.w-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.w-person { padding: 10px 13px 11px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, .03); }
+.w-person h4 { margin: 0 0 3px; font: 600 15px/1.3 var(--ui); }
+.w-person button { padding: 0; border: 0; background: none; color: var(--text-2); font: 13px/1.5 var(--ui); text-align: left; cursor: pointer; }
+.w-person button:hover { color: var(--text); text-decoration: underline; }
+.w-note { margin: 14px 0 0; font-size: 14px; line-height: 1.55; color: var(--text-3); }
 
 /* ---------- watch it grow ---------- */
 #player { position: absolute; left: 50%; bottom: 44px; translate: -50% 0; z-index: 8; width: min(780px, calc(100% - 32px)); display: grid; grid-template-columns: auto 1fr; gap: 4px 22px; padding: 16px 20px 14px; border-radius: 22px; border: 1px solid var(--line-2); background: var(--panel); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); backdrop-filter: blur(14px); }
@@ -217,7 +263,10 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
   .bar .brand span { display: none; }
   .search.small { flex: 1 1 60%; }
   .actions { margin: 0; width: 100%; }
-  .actions .btn { flex: 1; justify-content: center; }
+  .actions { gap: 6px; }
+  .actions .btn { flex: 1 1 auto; justify-content: center; gap: 0; padding: 9px 8px; font-size: 12.5px; }
+  .wide { display: none; }
+  .tc-short { max-width: calc(100vw - 50px); }
   .title-card { left: 10px; top: 10px; gap: 10px; padding: 8px 14px 8px 8px; }
   .tc-icon { width: 42px; height: 42px; font-size: 22px; }
   .tc-name { font-size: 22px; }
@@ -255,7 +304,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
     <p class="intro">Type anything people have made. You’ll see every discovery it took, step by step, starting with the first sticks used as tools over 3.3 million years ago.</p>
   </section>
   <section class="picks">
-    <h2>Or start with one of these</h2>
+    <h2>Or start with one of these · <button class="btn plain" id="surprise" type="button">Surprise me</button></h2>
     <div class="grid" id="picks"></div>
     <p class="foot" id="foot"></p>
   </section>
@@ -271,8 +320,9 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
       <ul class="suggest" id="q2-list" role="listbox" hidden></ul>
     </div>
     <div class="actions">
-      <button class="btn" id="story-btn" type="button">Read the story</button>
-      <button class="btn solid" id="play-btn" type="button">▶ Watch it grow</button>
+      <button class="btn" id="who-btn" type="button">Who &amp; where</button>
+      <button class="btn" id="story-btn" type="button">Read <span class="wide">the </span>story</button>
+      <button class="btn solid" id="play-btn" type="button">▶ Watch<span class="wide"> it</span> grow</button>
     </div>
   </header>
   <div id="view" aria-label="Chart. Oldest discoveries on the left, flowing into the object on the right. Drag to move, scroll to zoom.">
@@ -281,10 +331,15 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
       <svg id="wires" aria-hidden="true"><g id="g-halo"></g><g id="g-core"></g><g id="g-x"></g></svg>
       <div id="nodes"></div>
     </div>
-    <div class="title-card">
-      <div class="tc-icon" id="tc-icon"></div>
-      <div><div class="tc-kicker">What it took to make</div><h1 class="tc-name" id="tc-name"></h1><p class="tc-stats" id="tc-stats"></p></div>
+    <div class="title-card" id="title-card">
+      <div class="tc-row">
+        <div class="tc-icon" id="tc-icon"></div>
+        <div><div class="tc-kicker" id="tc-kicker"></div><h1 class="tc-name" id="tc-name"></h1><p class="tc-stats" id="tc-stats"></p></div>
+      </div>
+      <nav class="tc-modes" aria-label="Direction"><a id="m-back" href="#/">How we got here</a><a id="m-ahead" href="#/">What it made possible</a></nav>
+      <div class="tc-short" id="tc-short"></div>
     </div>
+    <p class="empty" id="empty" hidden></p>
     <div class="hint" id="hint">Hover any step to trace its roots · click to read its story</div>
     <div class="legend" id="legend"></div>
     <div class="dock">
@@ -317,14 +372,23 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
     <div class="d-when" id="d-when"></div>
     <h2 class="d-name" id="d-name"></h2>
     <p class="d-who" id="d-who"></p>
+    <p class="d-where" id="d-where"></p>
+    <div class="d-people" id="d-people"></div>
+    <figure class="d-pic" id="d-pic" hidden><img id="d-img" alt=""><figcaption><a id="d-img-src" href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Picture: Wikimedia Commons (author and licence) ↗</a></figcaption></figure>
     <p class="d-text" id="d-text"></p>
     <p class="d-dead" id="d-dead"></p>
     <p class="d-count" id="d-count"></p>
     <h3 class="d-sec">Built on</h3>
     <ul class="links" id="d-needs"></ul>
-    <h3 class="d-sec">Led to</h3>
+    <h3 class="d-sec" id="d-leads-h">Led to</h3>
     <ul class="links" id="d-leads"></ul>
-    <div class="d-actions"><a class="btn solid" id="d-open" href="#/">See what it took to make this →</a></div>
+    <h3 class="d-sec" id="d-rels-h">More about it</h3>
+    <div class="d-rels" id="d-rels"></div>
+    <div class="d-actions">
+      <a class="btn solid" id="d-open" href="#/">What it took to make this →</a>
+      <a class="btn" id="d-ahead" href="#/">What it made possible →</a>
+      <a class="btn plain" id="d-wiki" href="https://en.wikipedia.org/" target="_blank" rel="noopener">Read more on Wikipedia ↗</a>
+    </div>
   </aside>
 </section>
 
@@ -332,12 +396,17 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
   <div class="dl-head"><h2 id="story-title"></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="dl-body" id="story-body"></div>
 </dialog>
+<dialog id="who" aria-labelledby="who-title">
+  <div class="dl-head"><h2 id="who-title"></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dl-body" id="who-body"></div>
+</dialog>
 <dialog id="browse" aria-labelledby="browse-title">
   <div class="dl-head"><h2 id="browse-title">Everything on the map</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="dl-body" id="browse-body"></div>
 </dialog>
 
 <script src="data.js"></script>
+<script src="faces.js"></script>
 <script>
 "use strict";
 (() => {
@@ -361,9 +430,38 @@ function rootsOf(n) { // every earlier invention this one depends on, directly o
   return rootsCache.get(n.id);
 }
 const steps = n => rootsOf(n).size + 1;
+const laterCache = new Map();
+function laterOf(n) { // every later invention that depends on this one, directly or not
+  if (!laterCache.has(n.id)) {
+    const seen = new Set();
+    (function walk(m) { for (const u of m.users) if (!seen.has(u.id)) { seen.add(u.id); walk(u); } })(n);
+    laterCache.set(n.id, seen);
+  }
+  return laterCache.get(n.id);
+}
+// The short version: the most far-reaching turning point from each slice of history, in order.
+const MILE = new Set(MILESTONES), SLICES = [-3000, 1500, 1800, 1900, 1950, 1990, Infinity];
+function shortVersion(c) {
+  if (c.ahead) { // looking ahead: the six most far-reaching milestones it fed into, in date order
+    const ms = c.order.filter(n => n !== c.T && MILE.has(n.id)).sort((a, b) => laterOf(b).size - laterOf(a).size).slice(0, 6);
+    return [c.T, ...ms.sort((a, b) => a.year - b.year)];
+  }
+  const best = new Map();
+  for (const n of c.order) {
+    if (n === c.T || !MILE.has(n.id)) continue;
+    const s = SLICES.findIndex(y => n.year < y), cur = best.get(s);
+    if (!cur || laterOf(n).size > laterOf(cur).size) best.set(s, n);
+  }
+  const picks = [...best.values()].sort((a, b) => a.year - b.year);
+  return c.ahead ? [c.T, ...picks] : [...picks, c.T];
+}
+const wikiUrl = n => `https://en.wikipedia.org/w/index.php?title=Special:Search&go=Go&search=${encodeURIComponent(n.wiki)}`;
 const eraOf = y => ERAS.find(e => y < e.to);
 const color = n => laneOf.get(n.lane).color;
 const firstSentence = t => (t.match(/^.+?[.!?](?=\s+[A-Z“(]|$)/) || [t])[0];
+const push = (m, k, v) => (m.get(k) || m.set(k, []).get(k)).push(v);
+const fmtYear = y => y < 0 ? `${(-y).toLocaleString("en")} BCE` : y < 1000 ? `${y} CE` : String(y);
+const commons = (file, w) => `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=${w}`;
 
 // ---------- search ----------
 const fold = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
@@ -381,27 +479,92 @@ function search(raw) {
   }
   return hits.sort((a, b) => b[1] - a[1]).slice(0, 8).map(h => h[0]);
 }
+// ---------- the big catalog: half a million made things from Wikidata, built by tools/build-catalog.js ----------
+// Search shards hold [Wikidata number, name, kind, year?] for every name word starting with a prefix, best known first.
+const CAT = { meta: null, s: new Map(), i: new Map() };
+const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
+const catMeta = () => CAT.meta || (CAT.meta = getJSON("catalog/meta.json").then(m => ({ ...m, split: new Set(m.split) })));
+async function catSearch(raw) {
+  const words = fold(raw.trim().replace(/^(an?|the)\s+/i, "").replace(/\?$/, "")).split(/[^a-z0-9]+/).filter(Boolean);
+  const w = words.reduce((a, b) => b.length > a.length ? b : a, "");
+  if (w.length < 2) return [];
+  const m = await catMeta();
+  let k = 2;
+  while (k < w.length && m.split.has(w.slice(0, k))) k++;
+  const key = w.slice(0, k), q = words.join(" "), hits = [];
+  if (!CAT.s.has(key)) CAT.s.set(key, getJSON(`catalog/s/${key}_.json`).catch(() => []));
+  for (const [id, name, kind, year] of await CAT.s.get(key)) {
+    const f = fold(name), toks = f.split(/[^a-z0-9]+/);
+    if (!words.every(x => toks.some(t => t.startsWith(x)))) continue;
+    hits.push({ hit: true, id: "Q" + id, name, icon: m.kinds[kind]?.[1] || "🔹", kind: m.kinds[kind]?.[0] || "",
+      when: year == null ? "" : fmtYear(year), score: f === q ? 2 : f.startsWith(q) ? 1 : 0 });
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, 10);
+}
+const ROLE = { i: ["Inventor", "Invented"], f: ["Discoverer", "Discovered"], c: ["Creator", "Created"], a: ["Architect", "Designed"],
+  d: ["Designer", "Designed"], m: ["Maker", "Made"], v: ["Developer", "Developed"] };
+function catNode(id, rec, m) { // a catalog record becomes a chart step that hangs off the hand-made charts
+  const [name, desc, year, title, img, kind, icon, built = [], ppl = [], makers = [], at = [], links = []] = rec;
+  const needs = {};
+  for (const [p, why] of built) if (byId.has(p)) needs[p] = why;
+  if (!Object.keys(needs).length) needs.stone_tools = "made with tools";
+  const prev = Object.keys(needs).map(p => byId.get(p)).sort((a, b) => b.year - a.year)[0], by = new Map();
+  for (const [who, role] of [...ppl.map(p => [p[0], p[4]]), ...makers]) push(by, (ROLE[role] || ROLE.m)[1], who);
+  return {
+    id, name, icon, needs, users: [], lane: prev.lane, year: year ?? prev.year, when: year == null ? "date unknown" : fmtYear(year),
+    who: [...by].map(([verb, names]) => `${verb} by ${names.join(" and ")}`).join(" · "),
+    text: desc ? desc[0].toUpperCase() + desc.slice(1) + (/[.!?]$/.test(desc) ? "" : ".") : "",
+    people: ppl.map(p => p[0]), at, wiki: title || name, cat: { kind: m.kinds[kind]?.[0] || "", img, ppl, links },
+  };
+}
+async function loadItem(id) {
+  try {
+    const m = await catMeta(), f = +id.slice(1) % m.shards;
+    if (!CAT.i.has(f)) CAT.i.set(f, getJSON(`catalog/i/${f}.json`).catch(e => { CAT.i.delete(f); throw e; }));
+    const rec = (await CAT.i.get(f))[id.slice(1)];
+    if (!rec) return null;
+    byId.set(id, catNode(id, rec, m));
+    return byId.get(id);
+  } catch { return null; }
+}
+
 function combobox(input, list, onPick) {
-  let items = [], active = -1;
+  let items = [], active = -1, seq = 0, waiting = false;
   const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
   const render = () => {
     list.replaceChildren(...items.map((n, i) => {
       const li = el("li", "opt");
       li.id = `${list.id}-${i}`;
-      li.dataset.id = n.id;
+      li.dataset.i = i;
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", String(i === active));
-      li.append(el("span", "oi", n.icon), el("span", "on", n.name), el("span", "ow", `${n.when} · ${steps(n)} steps`));
+      li.append(el("span", "oi", n.icon), el("span", "on", n.name),
+        el("span", "ow", n.hit ? [n.kind, n.when].filter(Boolean).join(" · ") : `${n.when} · ${steps(n)} steps`));
       return li;
     }));
-    if (input.value.trim() && !items.length) list.append(el("li", "none", "Nothing matches yet. Try “phone”, “plane”, “vaccine” or “internet”."));
+    if (input.value.trim() && !items.length && !waiting) list.append(el("li", "none", "Nothing matches yet. Try “phone”, “plane”, “vaccine” or “internet”."));
     if (!list.children.length) return close();
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
     if (active >= 0) { input.setAttribute("aria-activedescendant", `${list.id}-${active}`); $(`${list.id}-${active}`).scrollIntoView({ block: "nearest" }); }
   };
-  const update = () => { items = search(input.value); active = items.length ? 0 : -1; render(); };
-  const pick = n => { input.value = ""; items = []; close(); input.blur(); onPick(n); };
+  const update = () => { // the hand-made charts first, then the catalog when its shard arrives
+    const s = ++seq, raw = input.value;
+    items = search(raw); active = items.length ? 0 : -1; waiting = true; render();
+    catSearch(raw).catch(() => []).then(more => {
+      if (s !== seq) return;
+      const have = new Set(items.map(n => fold(n.name)));
+      items = items.concat(more.filter(n => !have.has(fold(n.name)))).slice(0, 14);
+      if (active < 0 && items.length) active = 0;
+      waiting = false;
+      render();
+    });
+  };
+  const pick = n => { input.value = ""; items = []; seq++; close(); input.blur(); onPick(n); };
+  const go = async () => {
+    const raw = input.value, n = items[active] || search(raw)[0] || (await catSearch(raw).catch(() => []))[0];
+    if (n) pick(n); else input.focus();
+  };
   input.addEventListener("input", update);
   input.addEventListener("focus", () => { if (input.value) update(); });
   input.addEventListener("blur", () => setTimeout(close, 150));
@@ -413,13 +576,12 @@ function combobox(input, list, onPick) {
       render();
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const n = items[active] || search(input.value)[0];
-      if (n) pick(n);
+      go();
     } else if (e.key === "Escape") close();
   });
   list.addEventListener("mousedown", e => e.preventDefault());
-  list.addEventListener("click", e => { const li = e.target.closest("[data-id]"); if (li) pick(byId.get(li.dataset.id)); });
-  return () => { const n = items[active] || search(input.value)[0]; if (n) pick(n); else input.focus(); };
+  list.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) pick(items[+li.dataset.i]); });
+  return go;
 }
 const open = n => { location.hash = "#/" + n.id; };
 
@@ -432,6 +594,7 @@ for (const id of FEATURED) {
   $("picks").append(a);
 }
 $("foot").textContent = `${INVENTIONS.length} inventions and discoveries so far. Every one of them has its own chart.`;
+catMeta().then(m => { $("foot").textContent = `${INVENTIONS.length} inventions and discoveries with hand-made charts, and ${m.count.toLocaleString("en")} more made things from Wikipedia to search. Every one of them has its own chart.`; }, () => {});
 $("q-go").onclick = combobox($("q"), $("q-list"), open);
 combobox($("q2"), $("q2-list"), open);
 const PROMPTS = ["a smartphone?", "an AI chatbot?", "a jet airliner?", "the light bulb?", "an MRI scanner?", "a reusable rocket?",
@@ -502,36 +665,42 @@ function openBrowse() {
   $("browse").showModal();
 }
 $("browse-btn").onclick = openBrowse;
+$("surprise").onclick = () => { const pool = INVENTIONS.filter(n => steps(n) >= 15); open(pool[Math.floor(Math.random() * pool.length)]); };
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => {
   if (e.target === d || e.target.closest("[data-close]") || e.target.closest("a[href^='#/']")) d.close();
 });
 
 // ---------- chart layout ----------
-// A tree of "streams": every step flows into the first later step it made possible,
-// so earlier discoveries join like tributaries and the main river ends at the object.
+// A tree of "streams". Looking back, every step flows into the first later step it made possible,
+// so earlier discoveries join like tributaries and the main river ends at the object. Looking ahead,
+// every later invention hangs off the latest earlier step it needed, so the river spreads out from it.
 const GAP = 150, ROW = 136, PADX = 120, PADY = 110;
 const view = $("view"), world = $("world"), nodesEl = $("nodes");
 let chart = null;
-function build(T) {
+function build(T, ahead) {
   const order = [], keep = new Set();
-  (function visit(n) { if (keep.has(n.id)) return; keep.add(n.id); for (const p in n.needs) visit(byId.get(p)); order.push(n); })(T);
+  if (ahead) { (function visit(n) { if (keep.has(n.id)) return; keep.add(n.id); for (const u of n.users) visit(u); order.push(n); })(T); order.reverse(); }
+  else (function visit(n) { if (keep.has(n.id)) return; keep.add(n.id); for (const p in n.needs) visit(byId.get(p)); order.push(n); })(T);
   const V = new Map(order.map((n, i) => [n.id, { n, i, kids: [], size: 1, parent: null }]));
   for (const v of V.values()) {
     if (v.n === T) continue;
-    const users = v.n.users.filter(u => keep.has(u.id))
-      .sort((a, b) => a.year - b.year || (b.lane === v.n.lane) - (a.lane === v.n.lane) || V.get(a.id).i - V.get(b.id).i);
-    v.parent = V.get(users[0].id);
+    const opts = ahead ? Object.keys(v.n.needs).filter(p => keep.has(p)).map(p => byId.get(p))
+      : v.n.users.concat(T.cat && T.needs[v.n.id] ? [T] : []).filter(u => keep.has(u.id)); // catalog items aren't in users
+    const t = (a, b) => ahead ? b.year - a.year : a.year - b.year, at = id => V.get(id).i;
+    opts.sort((a, b) => t(a, b) || (b.lane === v.n.lane) - (a.lane === v.n.lane) || (ahead ? at(b.id) - at(a.id) : at(a.id) - at(b.id)));
+    v.parent = V.get(opts[0].id);
     v.parent.kids.push(v);
   }
-  for (const n of order) { const v = V.get(n.id); for (const k of v.kids) v.size += k.size; }
+  for (const n of ahead ? [...order].reverse() : order) { const v = V.get(n.id); for (const k of v.kids) v.size += k.size; }
   // x: dates in order, with gaps that grow with the log of the time between them,
-  // widened wherever a step needs room after the step that flows into it
-  for (const n of order) { const v = V.get(n.id); v.sub = 0; for (const k of v.kids) if (k.n.year === n.year) v.sub = Math.max(v.sub, k.sub + 1); v.key = n.year + v.sub / 100; }
+  // widened wherever a step needs room after the earlier step it is joined to
+  const up = v => ahead ? (v.parent ? [v.parent] : []) : v.kids;
+  for (const n of order) { const v = V.get(n.id); v.sub = 0; for (const k of up(v)) if (k.n.year === n.year) v.sub = Math.max(v.sub, k.sub + 1); v.key = n.year + v.sub / 100; }
   const keys = [...new Set([...V.values()].map(v => v.key))].sort((a, b) => a - b), byKey = new Map(), X = new Map();
   for (const v of V.values()) (byKey.get(v.key) || byKey.set(v.key, []).get(v.key)).push(v);
   keys.forEach((k, i) => {
     let x = i ? X.get(keys[i - 1]) + 10 + 18 * Math.log10(1 + Math.floor(k) - Math.floor(keys[i - 1])) : 0;
-    for (const v of byKey.get(k)) for (const c of v.kids) x = Math.max(x, X.get(c.key) + GAP);
+    for (const v of byKey.get(k)) for (const c of up(v)) x = Math.max(x, X.get(c.key) + GAP);
     X.set(k, x);
   });
   for (const v of V.values()) v.x = PADX + X.get(v.key);
@@ -558,13 +727,13 @@ function build(T) {
     for (let i = 1; i < ks.length; i++) if (y <= ks[i]) return PADX + X.get(ks[i - 1]) + (X.get(ks[i]) - X.get(ks[i - 1])) * (y - ks[i - 1]) / (ks[i] - ks[i - 1]);
     return W;
   };
-  return { T, V, order, W, H, yearX };
+  return { T, V, order, W, H, yearX, ahead: !!ahead };
 }
 
 // ---------- chart drawing ----------
 const NS = "http://www.w3.org/2000/svg";
-function draw(T) {
-  const c = chart = build(T);
+function draw(T, ahead) {
+  const c = chart = build(T, ahead);
   const { V, W, H } = c;
   world.style.cssText = `width:${W}px;height:${H}px`;
   const svg = $("wires");
@@ -600,7 +769,8 @@ function draw(T) {
   const delay = v => reduceMotion ? 0 : Math.round(v.x / W * 2200);
   for (const v of [...V.values()].sort((a, b) => b.size - a.size)) {
     if (!v.parent) continue;
-    const d = pathD(v, v.parent), w = Math.min(10, 1.2 + Math.sqrt(v.size) * 1.05).toFixed(2), link = { from: v, to: v.parent, els: [] };
+    const [a, b] = ahead ? [v.parent, v] : [v, v.parent];
+    const d = pathD(a, b), w = Math.min(10, 1.2 + Math.sqrt(v.size) * 1.05).toFixed(2), link = { from: a, to: b, els: [] };
     for (const [g, cls] of [[gH, "halo"], [gC, "core"]]) {
       const p = document.createElementNS(NS, "path");
       p.setAttribute("d", d);
@@ -615,7 +785,7 @@ function draw(T) {
   for (const link of c.links) { const len = link.els[1].getTotalLength().toFixed(0); for (const p of link.els) p.style.setProperty("--len", len); }
   for (const v of V.values()) for (const p in v.n.needs) {
     const u = V.get(p);
-    if (u.parent === v) continue;
+    if (!u || u.parent === v || v.parent === u) continue;
     const e = document.createElementNS(NS, "path");
     e.setAttribute("d", pathD(u, v));
     e.setAttribute("class", "xl");
@@ -636,13 +806,37 @@ function draw(T) {
     nodesEl.append(b);
     v.el = b;
   }
-  // header, legend, ruler
+  // header: name, numbers, the short version, which way we're looking
   $("tc-icon").textContent = T.icon;
+  $("tc-kicker").textContent = ahead ? "What it made possible" : "What it took to make";
   $("tc-name").textContent = T.name;
-  const fields = new Set(c.order.map(n => n.lane));
-  $("tc-stats").textContent = c.order.length > 1
-    ? `${c.order.length} steps · ${fields.size} field${fields.size > 1 ? "s" : ""} of knowledge · since 3.3 million years ago`
-    : "Where every chain on this map begins";
+  const fields = new Set(c.order.map(n => n.lane)), N = c.order.length, fieldsText = `${fields.size} field${fields.size > 1 ? "s" : ""} of knowledge`;
+  const recent = Math.round(c.order.filter(n => n.year >= 1825).length / N * 100);
+  $("tc-stats").textContent = ahead
+    ? (N > 1 ? `${N - 1} later inventions built on it · ${fieldsText}` : "Nothing on the map builds on it yet")
+    : (N > 1 ? `${N} steps · ${fieldsText} · ${recent}% of them in the last 200 years` : "Where every chain on this map begins");
+  const short = shortVersion(c), box = $("tc-short");
+  box.replaceChildren();
+  if (short.length > 1) {
+    box.append(el("span", "tc-short-label", ahead ? "What it led to" : "The short version"));
+    short.forEach((n, i) => {
+      if (i) box.append(el("span", "arrow", "→"));
+      const b = el("button", "chip");
+      b.type = "button";
+      b.dataset.id = n.id;
+      b.append(el("i", "", n.icon), n.name);
+      box.append(b);
+    });
+  }
+  box.hidden = short.length < 2;
+  $("m-back").href = "#/" + T.id;
+  $("m-ahead").href = `#/${T.id}/next`;
+  $("m-ahead").hidden = !!T.cat;
+  $("m-back").removeAttribute("aria-current");
+  $("m-ahead").removeAttribute("aria-current");
+  $(ahead ? "m-ahead" : "m-back").setAttribute("aria-current", "page");
+  $("empty").hidden = N > 1;
+  $("empty").textContent = ahead ? "Nothing on the map builds on this yet. It’s the newest step in its chain." : "";
   $("legend").replaceChildren(...LANES.filter(l => fields.has(l.id)).map(l => { const s = el("span", "", l.name); s.style.setProperty("--c", l.color); return s; }));
   $("ruler").replaceChildren(...c.eras.map(r => {
     const d = el("div", "era", r.e.name);
@@ -650,12 +844,12 @@ function draw(T) {
     r.el = d;
     return d;
   }));
-  document.title = `What it took to make: ${T.name} · Shoulders of Giants`;
+  document.title = `${ahead ? "What it made possible" : "What it took to make"}: ${T.name} · Shoulders of Giants`;
   // grow it
   measure();
-  if (narrow.matches) { // phones: open on the object itself, readable; swipe left to go back in time
-    const g = V.get(T.id), k = Math.max(minK, Math.min(.7, (VH - BOTTOM - 160) / H));
-    goTo({ k, x: VW - 90 - g.x * k, y: 150 + (VH - BOTTOM - 150 - H * k) / 2 }, 0);
+  if (narrow.matches) { // phones: open on the object itself, readable; swipe through time from there
+    const g = V.get(T.id), top = $("title-card").offsetHeight + 24, k = Math.max(minK, Math.min(.7, (VH - BOTTOM - top - 20) / H));
+    goTo({ k, x: ahead ? 90 - g.x * k : VW - 90 - g.x * k, y: top + Math.max(0, (VH - BOTTOM - top - H * k) / 2) }, 0);
   } else fitAll(0);
   view.classList.remove("grown");
   if (!reduceMotion) {
@@ -750,9 +944,9 @@ function flyTo(v, k = Math.max(cam.k, .9)) {
   goTo({ k, x: f.x - v.x * k, y: f.y - v.y * k });
 }
 function fitAll(ms) {
-  const availW = VW - drawerRight() - 40, availH = VH - BOTTOM - 150 - playerBottom();
+  const top = Math.max(112, $("title-card").offsetHeight + 34), availW = VW - drawerRight() - 40, availH = VH - BOTTOM - top - 40 - playerBottom();
   const k = Math.min(1.1, availW / chart.W, availH / chart.H);
-  goTo({ k, x: 20 + (availW - chart.W * k) / 2, y: 112 + Math.max(0, (availH - chart.H * k) / 2) }, ms);
+  goTo({ k, x: 20 + (availW - chart.W * k) / 2, y: top + Math.max(0, (availH - chart.H * k) / 2) }, ms);
 }
 function zoomAt(f, px, py) {
   cancelAnimationFrame(anim);
@@ -810,12 +1004,13 @@ view.addEventListener("wheel", e => {
 
 // ---------- tracing roots on hover, details on click ----------
 let hot = null, sel = null;
-function trace(v) { // light up where a step came from and where it led; dim the rest
-  const on = v && new Set([...rootsOf(v.n)].concat(v.n.id));
-  if (v) for (let p = v.parent; p; p = p.parent) on.add(p.n.id);
+function trace(v) { // light up where a step came from and what it led to; dim the rest
+  if (!chart) return;
+  const on = v && new Set([...rootsOf(v.n), ...laterOf(v.n), v.n.id]);
+  if (on && chart.T.cat && rootsOf(chart.T).has(v.n.id)) on.add(chart.T.id);
   for (const w of chart.V.values()) w.el.classList.toggle("dim", !!on && !on.has(w.n.id));
   for (const l of chart.links) for (const p of l.els) p.classList.toggle("dim", !!on && !(on.has(l.from.n.id) && on.has(l.to.n.id)));
-  for (const x of chart.cross) x.el.classList.toggle("show", !!v && x.to === v);
+  for (const x of chart.cross) x.el.classList.toggle("show", !!v && (x.to === v || x.from === v));
 }
 const vOf = t => { const b = t.closest && t.closest(".node"); return b && chart.V.get(b.dataset.id); };
 nodesEl.addEventListener("pointerover", e => { const v = vOf(e.target); if (v && !drag && !play) { hot = v; trace(v); } });
@@ -838,6 +1033,37 @@ function linkItem(n, why, inChart) {
   li.append(b);
   return li;
 }
+function personCard(name, face, born, died, role) { // a face from Wikimedia Commons, or initials
+  const a = el("a", "pp"), info = el("span");
+  a.href = `https://en.wikipedia.org/w/index.php?title=Special:Search&go=Go&search=${encodeURIComponent(name)}`;
+  a.target = "_blank";
+  a.rel = "noopener";
+  const initials = () => el("span", "pp-face", name.split(/\s+/).filter(w => /^\p{Lu}/u.test(w)).map(w => w[0]).slice(0, 2).join(""));
+  let pic = initials();
+  if (face) { pic = el("img", "pp-face"); pic.alt = ""; pic.loading = "lazy"; pic.src = commons(face, 120); pic.onerror = () => pic.replaceWith(initials()); }
+  const life = born == null ? "" : died == null ? `born ${fmtYear(born)}` : `${fmtYear(born)}–${fmtYear(died)}`;
+  info.append(el("b", "", name), el("small", "", [ROLE[role]?.[0], life].filter(Boolean).join(" · ")));
+  a.append(pic, info);
+  return a;
+}
+const REL = { k: "A kind of", m: "Made of", u: "Uses", p: "Its parts", b: "Based on", a: "Came after", n: "Followed by" };
+function relRows(links) { // what Wikidata says it is, is made of, uses...; linked when it has a chart of its own
+  const by = new Map();
+  for (const [c, label, to] of links) push(by, c, [label, to]);
+  return Object.keys(REL).filter(c => by.has(c)).map(c => {
+    const row = el("div");
+    row.append(el("span", "", REL[c]));
+    by.get(c).forEach(([label, to], i) => {
+      if (i) row.append(", ");
+      if (!to) return row.append(label);
+      const a = el("a", "", label);
+      a.href = "#/" + (typeof to === "number" ? "Q" + to : to);
+      row.append(a);
+    });
+    return row;
+  });
+}
+$("d-img").onerror = () => { $("d-pic").hidden = true; };
 function select(v, fly = true) {
   sel?.el.classList.remove("sel");
   sel = v;
@@ -850,11 +1076,19 @@ function select(v, fly = true) {
   v.el.classList.add("sel");
   const n = v.n, roots = rootsOf(n).size;
   drawer.style.setProperty("--c", color(n));
-  $("d-field").textContent = laneOf.get(n.lane).name;
+  $("d-field").textContent = n.cat ? n.cat.kind || "Made thing" : laneOf.get(n.lane).name;
   $("d-icon").textContent = n.icon;
   $("d-when").textContent = `${n.when} · ${eraOf(n.year).name}`;
   $("d-name").textContent = n.name;
   $("d-who").textContent = n.who;
+  $("d-people").replaceChildren(...(n.cat ? n.cat.ppl.map(p => personCard(...p))
+    : n.people.map(p => { const f = FACES[p] || []; return personCard(p, f[0], f[1], f[2]); })));
+  const pic = n.cat ? n.cat.img : PICS[n.id];
+  $("d-pic").hidden = !pic;
+  if (pic) { $("d-img").src = commons(pic, 500); $("d-img").alt = n.name; $("d-img-src").href = `https://commons.wikimedia.org/wiki/File:${pic}`; }
+  const rels = n.cat ? relRows(n.cat.links) : [];
+  $("d-rels").replaceChildren(...rels);
+  $("d-rels-h").hidden = !rels.length;
   $("d-text").textContent = n.text;
   $("d-dead").textContent = n.dead || "";
   $("d-dead").hidden = !n.dead;
@@ -862,12 +1096,17 @@ function select(v, fly = true) {
   $("d-needs").replaceChildren(...(Object.keys(n.needs).length
     ? Object.entries(n.needs).map(([p, why]) => [byId.get(p), why]).sort((a, b) => a[0].year - b[0].year).map(([m, why]) => linkItem(m, why, true))
     : [el("li", "none", "Nothing. This is where it all starts.")]));
-  const users = n.users.slice().sort((a, b) => a.year - b.year);
+  const users = n.users.concat(chart.T.cat && chart.T.needs[n.id] ? [chart.T] : []).sort((a, b) => a.year - b.year);
   $("d-leads").replaceChildren(...(users.length
     ? users.map(u => linkItem(u, u.needs[n.id], chart.V.has(u.id)))
     : [el("li", "none", n.dead ? "Nothing directly." : "Nothing yet. What will be built on it next?")]));
+  $("d-leads-h").hidden = $("d-leads").hidden = !!n.cat;
+  $("d-where").textContent = n.at.length ? "📍 " + n.at.join(", ") : "";
   $("d-open").href = "#/" + n.id;
-  $("d-open").hidden = n === chart.T;
+  $("d-open").hidden = n === chart.T && !chart.ahead;
+  $("d-ahead").href = `#/${n.id}/next`;
+  $("d-ahead").hidden = !n.users.length || (n === chart.T && chart.ahead);
+  $("d-wiki").href = wikiUrl(n);
   drawer.hidden = false;
   drawer.scrollTop = 0;
   if (!play) trace(v);
@@ -880,6 +1119,7 @@ drawer.addEventListener("click", e => {
   if (v) select(v); else open(byId.get(b.dataset.id));
 });
 $("d-close").onclick = () => select(null);
+$("tc-short").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b && chart) select(chart.V.get(b.dataset.id)); });
 
 // ---------- watch it grow ----------
 let play = null, speed = 2;
@@ -922,7 +1162,9 @@ function schedule() {
 function finish() {
   play.paused = true;
   $("pl-pause").textContent = "Replay";
-  $("pl-text").textContent = `${play.seq.length - 1} earlier steps, starting with sticks over 3.3 million years ago, made this possible.`;
+  $("pl-text").textContent = chart.ahead
+    ? `${play.seq.length - 1} later inventions grew out of it, and the chain is still growing.`
+    : `${play.seq.length - 1} earlier steps, starting with sticks over 3.3 million years ago, made this possible.`;
   fitAll();
 }
 function togglePause() {
@@ -957,10 +1199,59 @@ $("pl-next").onclick = () => stepBy(1);
 $("pl-stop").onclick = stopPlay;
 $("pl-speed").onclick = () => { speed = speed === 4 ? 1 : speed * 2; $("pl-speed").textContent = `Speed ${speed}×`; if (play) schedule(); };
 
+// ---------- who & where ----------
+const GENERIC = new Set(["Africa", "Middle East", "Europe", "Worldwide"]);
+$("who-btn").onclick = () => {
+  const c = chart, list = [...c.order].sort((a, b) => a.year - b.year), body = $("who-body");
+  const people = new Map(), places = new Map(), regions = new Map();
+  for (const n of list) {
+    for (const p of n.people) (people.get(p) || people.set(p, []).get(p)).push(n);
+    for (const p of n.at) places.set(p, (places.get(p) || 0) + 1);
+    for (const r of new Set(n.at.map(p => PLACES[p]).filter(Boolean))) regions.set(r, (regions.get(r) || 0) + 1);
+  }
+  const countries = [...places].filter(([p]) => !GENERIC.has(p)).sort((a, b) => b[1] - a[1]);
+  const unnamed = list.filter(n => !n.people.length).length;
+  $("who-title").textContent = c.ahead ? `Who built on it: ${c.T.name}` : `Who made it possible: ${c.T.name}`;
+  body.replaceChildren(el("p", "w-sum", `${people.size} named people, and many more whose names were never written down, in ${countries.length} countries across ${regions.size} parts of the world.`));
+  const bars = el("div", "w-bars"), max = Math.max(...regions.values());
+  for (const [r, k] of [...regions].sort((a, b) => b[1] - a[1])) {
+    const row = el("div", "w-bar"), track = el("span", "w-track"), fill = el("i");
+    fill.style.width = `${k / max * 100}%`;
+    track.append(fill);
+    row.append(el("span", "", r), track, el("span", "w-num", `${k} step${k > 1 ? "s" : ""}`));
+    bars.append(row);
+  }
+  const chips = el("div", "w-places");
+  for (const [p, k] of countries) { const s = el("span", "", p); s.append(el("b", "", String(k))); chips.append(s); }
+  const grid = el("div", "w-people");
+  for (const [name, did] of [...people].sort((a, b) => a[1][0].year - b[1][0].year)) {
+    const card = el("div", "w-person"), face = FACES[name]?.[0] || c.T.cat?.ppl.find(p => p[0] === name)?.[1];
+    if (face) { const img = el("img"); img.alt = ""; img.loading = "lazy"; img.src = commons(face, 120); card.append(img); }
+    card.append(el("h4", "", name));
+    did.forEach((n, i) => {
+      if (i) card.append(", ");
+      const b = el("button", "", `${n.name} (${n.when})`);
+      b.type = "button";
+      b.dataset.id = n.id;
+      card.append(b);
+    });
+    grid.append(card);
+  }
+  body.append(el("h3", "w-sec", "Where the steps happened"), bars, el("h3", "w-sec", "Countries"), chips,
+    el("h3", "w-sec", `The people (${people.size})`), grid);
+  if (unnamed) body.append(el("p", "w-note", `${unnamed} of these ${list.length} steps came from people whose names were never recorded, or from whole teams and companies.`));
+  $("who").showModal();
+  $("who").scrollTop = 0;
+};
+$("who-body").addEventListener("click", e => {
+  const b = e.target.closest("[data-id]");
+  if (b) { $("who").close(); select(chart.V.get(b.dataset.id)); }
+});
+
 // ---------- read the story ----------
 $("story-btn").onclick = () => {
   const body = $("story-body"), seq = [...chart.order].sort((a, b) => a.year - b.year);
-  $("story-title").textContent = `How we got to: ${chart.T.name}`;
+  $("story-title").textContent = chart.ahead ? `What it made possible: ${chart.T.name}` : `How we got to: ${chart.T.name}`;
   body.replaceChildren();
   let era = null, ol = null;
   seq.forEach((n, i) => {
@@ -1012,9 +1303,10 @@ addEventListener("resize", () => {
 });
 
 // ---------- pages ----------
-function route() {
-  const id = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/")[0];
-  const n = byId.get(id);
+async function route() {
+  const h = location.hash, [id, mode] = decodeURIComponent(h.replace(/^#\/?/, "")).split("/");
+  const n = byId.get(id) || (/^Q\d+$/.test(id) ? await loadItem(id) : null);
+  if (h !== location.hash) return; // moved on while it loaded
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
   if (!n) {
     stopPlay();
@@ -1029,7 +1321,7 @@ function route() {
   chartEl.hidden = false;
   stopPlay();
   select(null, false);
-  draw(n);
+  draw(n, mode === "next");
 }
 addEventListener("hashchange", route);
 route();
