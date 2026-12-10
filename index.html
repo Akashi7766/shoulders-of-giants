@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shoulders of Giants · what did it take to make it?</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1441304920349217" crossorigin="anonymous"></script>
+<meta name="description" content="Search anything people have made and see every discovery and invention it took, from the first stick tools 3.3 million years ago.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='24' cy='16' r='5' fill='%23ffcf7a'/%3E%3Cpath d='M2 6C12 6 12 16 19 16M2 26C12 26 12 16 19 16M2 16H19' stroke='%23eef1f7' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a0d13;
+  --panel: rgba(14, 18, 27, .93);
+  --line: rgba(255, 255, 255, .08);
+  --line-2: rgba(255, 255, 255, .16);
+  --text: #eef1f7;
+  --text-2: #aab3c3;
+  --text-3: #6f798c;
+  --gold: #ffcf7a;
+  --display: "Fraunces", Georgia, serif;
+  --ui: "Instrument Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --emoji: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  --top: 64px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.55 var(--ui); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 600 15px/1 var(--ui); letter-spacing: .01em; white-space: nowrap; }
+.brand svg { width: 28px; height: 28px; flex: none; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .04); color: var(--text); font: 600 14px/1 var(--ui); white-space: nowrap; text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s; }
+.btn:hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .28); }
+.btn.solid { background: var(--text); border-color: var(--text); color: var(--bg); }
+.btn.solid:hover { background: #fff; }
+.btn.plain { border-color: transparent; background: none; color: var(--text-2); }
+.btn.plain:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+.x { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .06); color: var(--text-2); font-size: 22px; line-height: 1; cursor: pointer; }
+.x:hover { background: rgba(255, 255, 255, .12); color: var(--text); }
+
+/* ---------- search box with suggestions ---------- */
+.search { position: relative; }
+.search input { width: 100%; color: var(--text); outline: none; }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40; max-height: min(60vh, 460px); overflow: auto; margin: 0; padding: 6px; list-style: none; text-align: left; background: var(--panel); border: 1px solid var(--line-2); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); backdrop-filter: blur(16px); }
+.opt { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; cursor: pointer; }
+.opt[aria-selected="true"], .opt:hover { background: rgba(255, 255, 255, .08); }
+.oi { font: 24px/1 var(--emoji); text-align: center; }
+.on { font: 600 16px/1.25 var(--ui); }
+.ow { font: 12px var(--mono); color: var(--text-3); white-space: nowrap; }
+.suggest .none { padding: 12px 14px; color: var(--text-2); }
+
+/* ---------- home ---------- */
+#home { position: fixed; inset: 0; overflow-y: auto; }
+#streams { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.home-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; height: var(--top); padding: 0 28px; }
+.hero { position: relative; z-index: 3; max-width: 980px; margin: 11vh auto 0; padding: 0 24px; text-align: center; }
+.hero::before { content: ""; position: absolute; inset: -80px -120px; z-index: -1; background: radial-gradient(closest-side, rgba(10, 13, 19, .92), rgba(10, 13, 19, 0)); }
+.kicker { margin: 0 0 18px; font: 600 12px/1 var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.ask { margin: 0; font: 400 clamp(36px, 5.6vw, 68px)/1.04 var(--display); letter-spacing: -.025em; font-variation-settings: "opsz" 144; }
+.search.big { max-width: 740px; margin: 22px auto 0; }
+.search.big input { padding: 16px 70px 18px 30px; font: italic 400 clamp(26px, 3.6vw, 40px)/1.2 var(--display); letter-spacing: -.01em; background: rgba(255, 255, 255, .045); border: 1px solid var(--line-2); border-radius: 999px; box-shadow: 0 24px 70px rgba(0, 0, 0, .45); transition: border-color .2s, box-shadow .2s; }
+.search.big input::placeholder { color: rgba(238, 241, 247, .34); }
+.search.big input:focus { border-color: rgba(255, 207, 122, .7); box-shadow: 0 0 0 5px rgba(255, 207, 122, .1), 0 24px 70px rgba(0, 0, 0, .45); }
+.go { position: absolute; right: 10px; top: 50%; translate: 0 -50%; width: 50px; height: 50px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--text); color: var(--bg); cursor: pointer; }
+.go:hover { background: #fff; }
+.go svg { width: 22px; height: 22px; }
+.intro { max-width: 560px; margin: 26px auto 0; font-size: 17px; line-height: 1.6; color: var(--text-2); }
+.picks { position: relative; z-index: 2; max-width: 1180px; margin: 72px auto 0; padding: 0 24px 64px; }
+.picks h2 { margin: 0 0 18px; font: 600 12px/1 var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--text-3); text-align: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; }
+.pick { display: flex; flex-direction: column; padding: 16px 16px 14px; border-radius: 18px; border: 1px solid var(--line); background: rgba(16, 20, 29, .72); text-decoration: none; backdrop-filter: blur(6px); transition: transform .2s, background .2s, border-color .2s; }
+.pick:hover { transform: translateY(-3px); background: rgba(26, 32, 45, .9); border-color: var(--line-2); }
+.pi { font: 30px/1.1 var(--emoji); }
+.pn { margin-top: 10px; font: 600 15px/1.25 var(--ui); }
+.ps { margin-top: 3px; font: 12px var(--mono); color: var(--text-3); }
+.foot { margin-top: 40px; text-align: center; color: var(--text-3); font-size: 13px; }
+
+/* ---------- chart page ---------- */
+#chart { position: fixed; inset: 0; }
+.bar { position: absolute; inset: 0 0 auto; z-index: 20; height: var(--top); display: flex; align-items: center; gap: 18px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line); background: rgba(10, 13, 19, .86); backdrop-filter: blur(12px); }
+.search.small { flex: 1; max-width: 440px; }
+.search.small input { padding: 10px 16px 10px 40px; font: 15px var(--ui); background: rgba(255, 255, 255, .05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f798c' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 14px 50% / 17px; border: 1px solid var(--line); border-radius: 999px; }
+.search.small input:focus { border-color: rgba(255, 207, 122, .6); }
+.actions { margin-left: auto; display: flex; gap: 8px; }
+
+#view { position: absolute; inset: var(--top) 0 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; background: radial-gradient(1400px 800px at 72% 45%, #131a29 0%, var(--bg) 72%); }
+#view.dragging { cursor: grabbing; }
+#world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.band { position: absolute; top: 0; bottom: 0; }
+.band.alt { background: rgba(255, 255, 255, .018); }
+#wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+#wires path { fill: none; stroke-linecap: round; transition: opacity .35s; }
+#wires .halo { stroke-width: calc(var(--w) * 3.4px * var(--sw)); opacity: .12; }
+#wires .core { stroke-width: calc(var(--w) * 1px * var(--sw)); opacity: .88; }
+#wires .xl { stroke: #e7ecf6; stroke-width: calc(1.3px * var(--inv)); stroke-dasharray: calc(5px * var(--inv)) calc(6px * var(--inv)); opacity: 0; }
+#wires .xl.show { opacity: .55; }
+#wires .t { stroke-dasharray: var(--len) var(--len); transition: stroke-dashoffset .9s cubic-bezier(.3, .6, .3, 1) var(--d, 0ms), opacity .35s; }
+#wires .dim { opacity: .04; }
+
+.node { position: absolute; width: 136px; margin: -38px 0 0 -68px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); cursor: pointer; transition: opacity .35s var(--d, 0ms), transform .5s cubic-bezier(.2, 1.35, .4, 1) var(--d, 0ms); }
+.yr { height: 12px; font: 500 10.5px/12px var(--mono); color: var(--text-3); white-space: nowrap; transition: opacity .25s; }
+.dot { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font: 21px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, #1e2535, #0d1119 72%); box-shadow: 0 0 0 1.5px var(--c), 0 0 24px -6px var(--c), inset 0 0 12px -4px var(--c); transition: transform .2s, box-shadow .2s; }
+.nm { max-width: 132px; font: 600 12.5px/1.2 var(--ui); text-align: center; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); transform-origin: 50% 0; transition: opacity .25s; }
+.node:hover .dot, .node.sel .dot { transform: scale(1.14); box-shadow: 0 0 0 2px var(--c), 0 0 36px -2px var(--c), inset 0 0 14px -4px var(--c); }
+.node.sel .nm { color: #fff; }
+.node.dim { opacity: .13; }
+.node.goal { width: 220px; margin: -56px 0 0 -110px; }
+.node.goal .dot { width: 80px; height: 80px; font-size: 40px; box-shadow: 0 0 0 2px var(--gold), 0 0 70px -6px var(--gold), inset 0 0 22px -6px var(--gold); }
+.node.goal .nm { max-width: 216px; font: 500 19px/1.15 var(--display); }
+.growing .node { opacity: 0; transform: scale(.35); }
+.growing #wires .t { stroke-dashoffset: var(--len); }
+.grown .node, .grown #wires .t { transition-delay: 0ms; }
+/* zoomed out: keep only the biggest milestones labelled */
+.far .node:not(.lab):not(.goal) .nm, .far .node .yr { opacity: 0; }
+.far .node .dot { scale: var(--dotk, 1); }
+.far .node.lab .nm, .far .node.goal .nm { transform: translateY(calc((var(--dotk, 1) - 1) * 22px)) scale(var(--lbl, 1)); }
+
+#ruler { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: 30px; overflow: hidden; border-top: 1px solid var(--line); background: rgba(10, 13, 19, .88); backdrop-filter: blur(8px); pointer-events: none; }
+.era { position: absolute; top: 0; left: 0; height: 30px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; border-left: 1px solid var(--line-2); font: 600 10.5px/30px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
+.era.tight small { display: none; }
+.era small { margin-left: 8px; font: 10.5px var(--mono); letter-spacing: 0; color: var(--text-3); text-transform: none; }
+
+.title-card { position: absolute; left: 18px; top: 16px; z-index: 5; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 36px); padding: 12px 20px 12px 12px; border-radius: 20px; border: 1px solid var(--line); background: rgba(12, 16, 24, .78); backdrop-filter: blur(10px); pointer-events: none; }
+.tc-icon { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; font: 28px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, #1e2535, #0d1119 72%); box-shadow: 0 0 0 1.5px var(--gold), 0 0 34px -8px var(--gold); }
+.tc-kicker { font: 600 10.5px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
+.tc-name { margin: 5px 0 0; font: 500 30px/1.05 var(--display); letter-spacing: -.015em; }
+.tc-stats { margin: 7px 0 0; font: 12px/1.3 var(--mono); color: var(--text-2); }
+.legend { position: absolute; left: 20px; bottom: 44px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 16px; max-width: min(640px, 55%); font: 12px/1.2 var(--ui); color: var(--text-2); pointer-events: none; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.dock { position: absolute; right: 18px; bottom: 44px; z-index: 6; display: flex; gap: 6px; }
+.dock .btn { padding: 9px 13px; background: rgba(14, 18, 27, .88); }
+.hint { position: absolute; left: 50%; top: 22px; translate: -50% 0; z-index: 5; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: rgba(12, 16, 24, .8); color: var(--text-2); font-size: 13px; pointer-events: none; white-space: nowrap; }
+
+/* ---------- details drawer ---------- */
+#drawer { position: absolute; top: calc(var(--top) + 12px); right: 12px; bottom: 12px; z-index: 30; width: 400px; overflow: auto; padding: 18px 22px 26px; border-radius: 22px; border: 1px solid var(--line-2); background: var(--panel); box-shadow: 0 30px 80px rgba(0, 0, 0, .55); backdrop-filter: blur(16px); }
+.d-top { display: flex; align-items: center; justify-content: space-between; }
+.d-field { display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+.d-field::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.d-icon { width: 78px; height: 78px; display: grid; place-items: center; margin: 18px 0 16px; border-radius: 50%; font: 38px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, #1e2535, #0d1119 72%); box-shadow: 0 0 0 2px var(--c), 0 0 50px -8px var(--c), inset 0 0 18px -6px var(--c); }
+.d-when { font: 500 13px/1.4 var(--mono); color: var(--text-2); }
+.d-name { margin: 4px 0 0; font: 500 32px/1.08 var(--display); letter-spacing: -.015em; }
+.d-who { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.d-text { margin: 16px 0 0; font-size: 16px; line-height: 1.65; color: #dde3ee; }
+.d-dead { margin: 14px 0 0; padding: 10px 14px; border-left: 2px dashed var(--text-3); border-radius: 0 10px 10px 0; background: rgba(255, 255, 255, .04); font-size: 14px; color: var(--text-2); }
+.d-count { margin: 16px 0 0; font: 12.5px/1.5 var(--mono); color: var(--text-3); }
+.d-sec { margin: 22px 0 8px; font: 600 11px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
+.links { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.links button { width: 100%; display: grid; grid-template-columns: 30px 1fr auto; gap: 1px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .03); text-align: left; cursor: pointer; }
+.links button:hover { background: rgba(255, 255, 255, .08); }
+.li-i { grid-row: 1 / 3; font: 20px/1 var(--emoji); text-align: center; }
+.li-n { font: 600 14px/1.3 var(--ui); }
+.li-w { font: 11px var(--mono); color: var(--text-3); white-space: nowrap; }
+.li-y { grid-column: 2 / 4; font-size: 13px; line-height: 1.35; color: var(--text-2); }
+.links .out .li-n::after { content: " ↗"; color: var(--text-3); }
+.links .none { font-size: 14px; color: var(--text-3); }
+.d-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+
+/* ---------- watch it grow ---------- */
+#player { position: absolute; left: 50%; bottom: 44px; translate: -50% 0; z-index: 8; width: min(780px, calc(100% - 32px)); display: grid; grid-template-columns: auto 1fr; gap: 4px 22px; padding: 16px 20px 14px; border-radius: 22px; border: 1px solid var(--line-2); background: var(--panel); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); backdrop-filter: blur(14px); }
+.drawer-open #player { display: none; }
+.pl-when { align-self: center; min-width: 120px; max-width: 220px; font: 400 44px/1 var(--display); letter-spacing: -.02em; }
+.pl-when.long { font-size: 26px; }
+.pl-era { font: 600 10.5px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.pl-name { display: flex; align-items: center; gap: 8px; margin-top: 6px; font: 600 19px/1.2 var(--ui); }
+.pl-name span { font: 20px/1 var(--emoji); }
+.pl-text { margin-top: 4px; font-size: 14.5px; line-height: 1.5; color: var(--text-2); }
+.pl-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.pl-row .btn { padding: 8px 13px; }
+.pl-step { margin-left: auto; font: 12px var(--mono); color: var(--text-3); }
+.pl-bar { grid-column: 1 / -1; height: 3px; margin-top: 6px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .1); }
+.pl-bar i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #3987e5, #9085e9, var(--gold)); transition: width .4s; }
+.playing .node { opacity: .1; }
+.playing .node.lit { opacity: 1; }
+.playing .node.now .dot { transform: scale(1.2); box-shadow: 0 0 0 2px #fff, 0 0 46px 0 var(--c); }
+.playing #wires .t { opacity: .05; }
+.playing #wires .core.lit { opacity: .9; }
+.playing #wires .halo.lit { opacity: .14; }
+
+/* ---------- dialogs ---------- */
+dialog { width: min(820px, calc(100% - 24px)); max-height: calc(100% - 40px); padding: 0; border: 1px solid var(--line-2); border-radius: 22px; background: #0e121a; color: var(--text); box-shadow: 0 40px 100px rgba(0, 0, 0, .6); }
+dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
+.dl-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 16px 26px; border-bottom: 1px solid var(--line); background: #0e121a; }
+.dl-head h2 { margin: 0; font: 500 24px/1.2 var(--display); }
+.dl-body { padding: 4px 26px 30px; }
+.s-era { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 28px 0 4px; font: 600 11px/1.3 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.s-era small { font: 13px var(--ui); letter-spacing: 0; text-transform: none; color: var(--text-3); }
+.s-list { margin: 0; padding: 0; list-style: none; }
+.s-item { display: grid; grid-template-columns: 34px 40px 1fr; gap: 0 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+.s-num { padding-top: 6px; font: 12px var(--mono); color: var(--text-3); text-align: right; }
+.s-icon { font: 26px/1.2 var(--emoji); text-align: center; }
+.s-name { padding: 0; border: 0; background: none; font: 600 17px/1.3 var(--ui); text-align: left; cursor: pointer; }
+.s-name:hover { text-decoration: underline; }
+.s-when { margin-left: 8px; font: 12px var(--mono); color: var(--text-3); }
+.s-text { margin: 5px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--text-2); }
+.s-built { margin: 6px 0 0; font-size: 13px; color: var(--text-3); }
+.b-field { margin: 26px 0 10px; display: flex; align-items: center; gap: 8px; font: 600 11px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-2); }
+.b-field::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.b-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.b-grid a { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 9px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .03); font-size: 13.5px; text-decoration: none; }
+.b-grid a:hover { background: rgba(255, 255, 255, .09); border-color: var(--line-2); }
+.b-grid i { font: normal 16px/1 var(--emoji); }
+
+@media (max-width: 760px) {
+  :root { --top: 104px; }
+  .home-top { padding: 0 18px; }
+  .hero { margin-top: 5vh; }
+  .bar { flex-wrap: wrap; align-content: center; gap: 8px 10px; padding: 8px 12px; }
+  .bar .brand span { display: none; }
+  .search.small { flex: 1 1 60%; }
+  .actions { margin: 0; width: 100%; }
+  .actions .btn { flex: 1; justify-content: center; }
+  .title-card { left: 10px; top: 10px; gap: 10px; padding: 8px 14px 8px 8px; }
+  .tc-icon { width: 42px; height: 42px; font-size: 22px; }
+  .tc-name { font-size: 22px; }
+  .legend, .hint { display: none; }
+  .dock { right: 10px; }
+  #drawer { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 62%; }
+  #player { grid-template-columns: 1fr; bottom: 40px; }
+  .pl-when { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, #wires path { transition-duration: 0ms !important; transition-delay: 0ms !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 32 32"><circle cx="24" cy="16" r="5" fill="#ffcf7a"/><path d="M2 6C12 6 12 16 19 16M2 26C12 26 12 16 19 16M2 16H19" stroke="#eef1f7" stroke-width="2.4" fill="none" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- ======================= home ======================= -->
+<main id="home">
+  <canvas id="streams" aria-hidden="true"></canvas>
+  <header class="home-top">
+    <a class="brand" href="#/"><svg><use href="#logo"/></svg><span>Shoulders of Giants</span></a>
+    <button class="btn plain" id="browse-btn" type="button">Browse everything</button>
+  </header>
+  <section class="hero">
+    <p class="kicker">Every invention stands on earlier ones</p>
+    <h1 class="ask"><label for="q">What did it take to make</label></h1>
+    <div class="search big">
+      <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="q-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="a smartphone?">
+      <button class="go" id="q-go" type="button" aria-label="Show the chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <ul class="suggest" id="q-list" role="listbox" hidden></ul>
+    </div>
+    <p class="intro">Type anything people have made. You’ll see every discovery it took, step by step, starting with the first sticks used as tools over 3.3 million years ago.</p>
+  </section>
+  <section class="picks">
+    <h2>Or start with one of these</h2>
+    <div class="grid" id="picks"></div>
+    <p class="foot" id="foot"></p>
+  </section>
+</main>
+
+<!-- ======================= chart ======================= -->
+<section id="chart" hidden>
+  <header class="bar">
+    <a class="brand" href="#/"><svg><use href="#logo"/></svg><span>Shoulders of Giants</span></a>
+    <div class="search small">
+      <label class="sr" for="q2">Search for something else</label>
+      <input id="q2" type="text" role="combobox" aria-expanded="false" aria-controls="q2-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search for something else">
+      <ul class="suggest" id="q2-list" role="listbox" hidden></ul>
+    </div>
+    <div class="actions">
+      <button class="btn" id="story-btn" type="button">Read the story</button>
+      <button class="btn solid" id="play-btn" type="button">▶ Watch it grow</button>
+    </div>
+  </header>
+  <div id="view" aria-label="Chart. Oldest discoveries on the left, flowing into the object on the right. Drag to move, scroll to zoom.">
+    <div id="world">
+      <div id="bands"></div>
+      <svg id="wires" aria-hidden="true"><g id="g-halo"></g><g id="g-core"></g><g id="g-x"></g></svg>
+      <div id="nodes"></div>
+    </div>
+    <div class="title-card">
+      <div class="tc-icon" id="tc-icon"></div>
+      <div><div class="tc-kicker">What it took to make</div><h1 class="tc-name" id="tc-name"></h1><p class="tc-stats" id="tc-stats"></p></div>
+    </div>
+    <div class="hint" id="hint">Hover any step to trace its roots · click to read its story</div>
+    <div class="legend" id="legend"></div>
+    <div class="dock">
+      <button class="btn" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button class="btn" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      <button class="btn" id="fit" type="button">Whole chart</button>
+    </div>
+    <div id="ruler"></div>
+    <div id="player" hidden>
+      <div class="pl-when" id="pl-when"></div>
+      <div>
+        <div class="pl-era" id="pl-era"></div>
+        <div class="pl-name"><span id="pl-icon"></span><b id="pl-name"></b></div>
+        <div class="pl-text" id="pl-text"></div>
+      </div>
+      <div class="pl-row">
+        <button class="btn" id="pl-prev" type="button" aria-label="Previous step">◀</button>
+        <button class="btn" id="pl-pause" type="button">Pause</button>
+        <button class="btn" id="pl-next" type="button" aria-label="Next step">▶</button>
+        <button class="btn plain" id="pl-speed" type="button">Speed 2×</button>
+        <span class="pl-step" id="pl-step"></span>
+        <button class="btn plain" id="pl-stop" type="button">Stop</button>
+      </div>
+      <div class="pl-bar"><i id="pl-bar"></i></div>
+    </div>
+  </div>
+  <aside id="drawer" hidden aria-label="About this step">
+    <div class="d-top"><span class="d-field" id="d-field"></span><button class="x" id="d-close" type="button" aria-label="Close">×</button></div>
+    <div class="d-icon" id="d-icon"></div>
+    <div class="d-when" id="d-when"></div>
+    <h2 class="d-name" id="d-name"></h2>
+    <p class="d-who" id="d-who"></p>
+    <p class="d-text" id="d-text"></p>
+    <p class="d-dead" id="d-dead"></p>
+    <p class="d-count" id="d-count"></p>
+    <h3 class="d-sec">Built on</h3>
+    <ul class="links" id="d-needs"></ul>
+    <h3 class="d-sec">Led to</h3>
+    <ul class="links" id="d-leads"></ul>
+    <div class="d-actions"><a class="btn solid" id="d-open" href="#/">See what it took to make this →</a></div>
+  </aside>
+</section>
+
+<dialog id="story" aria-labelledby="story-title">
+  <div class="dl-head"><h2 id="story-title"></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dl-body" id="story-body"></div>
+</dialog>
+<dialog id="browse" aria-labelledby="browse-title">
+  <div class="dl-head"><h2 id="browse-title">Everything on the map</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dl-body" id="browse-body"></div>
+</dialog>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+(() => {
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const narrow = matchMedia("(max-width: 760px)");
+
+// ---------- data ----------
+const byId = new Map(INVENTIONS.map(n => [n.id, n]));
+const laneOf = new Map(LANES.map(l => [l.id, l]));
+for (const n of INVENTIONS) n.users = [];
+for (const n of INVENTIONS) for (const p in n.needs) byId.get(p).users.push(n);
+const rootsCache = new Map();
+function rootsOf(n) { // every earlier invention this one depends on, directly or not
+  if (!rootsCache.has(n.id)) {
+    const seen = new Set();
+    (function walk(m) { for (const p in m.needs) if (!seen.has(p)) { seen.add(p); walk(byId.get(p)); } })(n);
+    rootsCache.set(n.id, seen);
+  }
+  return rootsCache.get(n.id);
+}
+const steps = n => rootsOf(n).size + 1;
+const eraOf = y => ERAS.find(e => y < e.to);
+const color = n => laneOf.get(n.lane).color;
+const firstSentence = t => (t.match(/^.+?[.!?](?=\s+[A-Z“(]|$)/) || [t])[0];
+
+// ---------- search ----------
+const fold = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+const index = INVENTIONS.map(n => ({ n, name: fold(n.name), alias: fold(ALIASES[n.id] || ""), more: fold(n.who + " " + n.text) }));
+function search(raw) {
+  const q = fold(raw.trim().replace(/^(an?|the)\s+/i, "").replace(/\?$/, ""));
+  if (!q) return [];
+  const hits = [];
+  for (const it of index) {
+    const words = it.name.split(/[^a-z0-9]+/), alias = it.alias.split(" ");
+    const s = it.name === q ? 100 : it.name.startsWith(q) ? 70 : words.some(w => w.startsWith(q)) ? 55
+      : alias.some(w => w.startsWith(q)) || it.alias.includes(q) ? 50 : it.name.includes(q) ? 35
+      : q.length > 3 && it.more.includes(q) ? 8 : 0;
+    if (s) hits.push([it.n, s + Math.min(12, steps(it.n) / 12)]);
+  }
+  return hits.sort((a, b) => b[1] - a[1]).slice(0, 8).map(h => h[0]);
+}
+function combobox(input, list, onPick) {
+  let items = [], active = -1;
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+  const render = () => {
+    list.replaceChildren(...items.map((n, i) => {
+      const li = el("li", "opt");
+      li.id = `${list.id}-${i}`;
+      li.dataset.id = n.id;
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", String(i === active));
+      li.append(el("span", "oi", n.icon), el("span", "on", n.name), el("span", "ow", `${n.when} · ${steps(n)} steps`));
+      return li;
+    }));
+    if (input.value.trim() && !items.length) list.append(el("li", "none", "Nothing matches yet. Try “phone”, “plane”, “vaccine” or “internet”."));
+    if (!list.children.length) return close();
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    if (active >= 0) { input.setAttribute("aria-activedescendant", `${list.id}-${active}`); $(`${list.id}-${active}`).scrollIntoView({ block: "nearest" }); }
+  };
+  const update = () => { items = search(input.value); active = items.length ? 0 : -1; render(); };
+  const pick = n => { input.value = ""; items = []; close(); input.blur(); onPick(n); };
+  input.addEventListener("input", update);
+  input.addEventListener("focus", () => { if (input.value) update(); });
+  input.addEventListener("blur", () => setTimeout(close, 150));
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!items.length) return;
+      e.preventDefault();
+      active = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      render();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const n = items[active] || search(input.value)[0];
+      if (n) pick(n);
+    } else if (e.key === "Escape") close();
+  });
+  list.addEventListener("mousedown", e => e.preventDefault());
+  list.addEventListener("click", e => { const li = e.target.closest("[data-id]"); if (li) pick(byId.get(li.dataset.id)); });
+  return () => { const n = items[active] || search(input.value)[0]; if (n) pick(n); else input.focus(); };
+}
+const open = n => { location.hash = "#/" + n.id; };
+
+// ---------- home ----------
+const home = $("home"), chartEl = $("chart");
+for (const id of FEATURED) {
+  const n = byId.get(id), a = el("a", "pick");
+  a.href = "#/" + id;
+  a.append(el("span", "pi", n.icon), el("span", "pn", n.name), el("span", "ps", `${steps(n)} steps`));
+  $("picks").append(a);
+}
+$("foot").textContent = `${INVENTIONS.length} inventions and discoveries so far. Every one of them has its own chart.`;
+$("q-go").onclick = combobox($("q"), $("q-list"), open);
+combobox($("q2"), $("q2-list"), open);
+const PROMPTS = ["a smartphone?", "an AI chatbot?", "a jet airliner?", "the light bulb?", "an MRI scanner?", "a reusable rocket?",
+  "the internet?", "a fridge?", "an electric guitar?", "a vaccine?", "a skyscraper?", "a solar panel?"];
+let promptI = 0;
+setInterval(() => { if (!home.hidden && !reduceMotion) $("q").placeholder = PROMPTS[++promptI % PROMPTS.length]; }, 2600);
+
+// ambient background: streams of light flowing into the question
+const amb = { cv: $("streams"), on: false, raf: 0, curves: [], layer: null };
+function ambientSetup() {
+  const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+  amb.cv.width = w * dpr; amb.cv.height = h * dpr;
+  amb.ctx = amb.cv.getContext("2d");
+  amb.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = $("q").getBoundingClientRect(), tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+  let seed = 11;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  amb.curves = Array.from({ length: 70 }, (_, i) => {
+    const sy = (rnd() * 1.3 - .15) * h, mx = w * (.18 + rnd() * .22);
+    return { p: [[-30, sy], [mx, sy], [tx - w * .16, ty + (sy - ty) * .12], [tx, ty]], c: LANES[i % LANES.length].color, v: .00005 + rnd() * .00007, o: rnd() };
+  });
+  amb.layer = document.createElement("canvas");
+  amb.layer.width = amb.cv.width; amb.layer.height = amb.cv.height;
+  const lc = amb.layer.getContext("2d");
+  lc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  lc.lineWidth = 1;
+  for (const c of amb.curves) {
+    const [a, b, d, e] = c.p;
+    lc.strokeStyle = c.c; lc.globalAlpha = .09;
+    lc.beginPath(); lc.moveTo(...a); lc.bezierCurveTo(...b, ...d, ...e); lc.stroke();
+  }
+}
+const bez = (p, t) => { const u = 1 - t; return [0, 1].map(k => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k]); };
+function ambientFrame(now) {
+  const { ctx } = amb, w = innerWidth, h = innerHeight;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(amb.layer, 0, 0, w, h);
+  ctx.globalCompositeOperation = "lighter";
+  for (const c of amb.curves) for (const off of [0, .5]) {
+    const t = (c.o + off + now * c.v) % 1, [x, y] = bez(c.p, t);
+    ctx.globalAlpha = Math.sin(Math.PI * t) * .85;
+    ctx.fillStyle = c.c;
+    ctx.beginPath(); ctx.arc(x, y, 1.7, 0, 7); ctx.fill();
+  }
+  if (amb.on && !reduceMotion) amb.raf = requestAnimationFrame(ambientFrame);
+}
+function ambientStart() { if (amb.on) return; amb.on = true; ambientSetup(); amb.raf = requestAnimationFrame(ambientFrame); }
+function ambientStop() { amb.on = false; cancelAnimationFrame(amb.raf); }
+document.addEventListener("visibilitychange", () => { if (document.hidden) ambientStop(); else if (!home.hidden) ambientStart(); });
+
+// ---------- browse everything ----------
+function openBrowse() {
+  const body = $("browse-body");
+  body.replaceChildren();
+  for (const lane of LANES) {
+    const h = el("h3", "b-field", lane.name), grid = el("div", "b-grid");
+    h.style.setProperty("--c", lane.color);
+    for (const n of INVENTIONS.filter(m => m.lane === lane.id).sort((a, b) => a.year - b.year)) {
+      const a = el("a");
+      a.href = "#/" + n.id;
+      a.append(el("i", "", n.icon), n.name);
+      grid.append(a);
+    }
+    body.append(h, grid);
+  }
+  $("browse").showModal();
+}
+$("browse-btn").onclick = openBrowse;
+for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => {
+  if (e.target === d || e.target.closest("[data-close]") || e.target.closest("a[href^='#/']")) d.close();
+});
+
+// ---------- chart layout ----------
+// A tree of "streams": every step flows into the first later step it made possible,
+// so earlier discoveries join like tributaries and the main river ends at the object.
+const GAP = 150, ROW = 136, PADX = 120, PADY = 110;
+const view = $("view"), world = $("world"), nodesEl = $("nodes");
+let chart = null;
+function build(T) {
+  const order = [], keep = new Set();
+  (function visit(n) { if (keep.has(n.id)) return; keep.add(n.id); for (const p in n.needs) visit(byId.get(p)); order.push(n); })(T);
+  const V = new Map(order.map((n, i) => [n.id, { n, i, kids: [], size: 1, parent: null }]));
+  for (const v of V.values()) {
+    if (v.n === T) continue;
+    const users = v.n.users.filter(u => keep.has(u.id))
+      .sort((a, b) => a.year - b.year || (b.lane === v.n.lane) - (a.lane === v.n.lane) || V.get(a.id).i - V.get(b.id).i);
+    v.parent = V.get(users[0].id);
+    v.parent.kids.push(v);
+  }
+  for (const n of order) { const v = V.get(n.id); for (const k of v.kids) v.size += k.size; }
+  // x: dates in order, with gaps that grow with the log of the time between them,
+  // widened wherever a step needs room after the step that flows into it
+  for (const n of order) { const v = V.get(n.id); v.sub = 0; for (const k of v.kids) if (k.n.year === n.year) v.sub = Math.max(v.sub, k.sub + 1); v.key = n.year + v.sub / 100; }
+  const keys = [...new Set([...V.values()].map(v => v.key))].sort((a, b) => a - b), byKey = new Map(), X = new Map();
+  for (const v of V.values()) (byKey.get(v.key) || byKey.set(v.key, []).get(v.key)).push(v);
+  keys.forEach((k, i) => {
+    let x = i ? X.get(keys[i - 1]) + 10 + 18 * Math.log10(1 + Math.floor(k) - Math.floor(keys[i - 1])) : 0;
+    for (const v of byKey.get(k)) for (const c of v.kids) x = Math.max(x, X.get(c.key) + GAP);
+    X.set(k, x);
+  });
+  for (const v of V.values()) v.x = PADX + X.get(v.key);
+  // y: the object's main stream is one row; every tributary takes the nearest free row
+  const rows = new Map(), HALF = 74;
+  const free = (r, a, b) => !(rows.get(r) || []).some(([p, q]) => a < q && b > p);
+  const queue = [{ head: V.get(T.id), row: 0 }];
+  while (queue.length) {
+    queue.sort((a, b) => b.head.size - a.head.size);
+    const { head, row } = queue.shift(), chain = [];
+    for (let c = head; c; c = c.kids.reduce((m, k) => !m || k.size > m.size ? k : m, null)) chain.push(c);
+    const a = Math.min(...chain.map(v => v.x)) - HALF, b = Math.max(...chain.map(v => v.x)) + HALF;
+    let r = row;
+    if (head.parent) for (let d = 1; ; d++) { if (free(row - d, a, b)) { r = row - d; break; } if (free(row + d, a, b)) { r = row + d; break; } }
+    (rows.get(r) || rows.set(r, []).get(r)).push([a, b]);
+    for (const v of chain) { v.row = r; for (const k of v.kids) if (!chain.includes(k)) queue.push({ head: k, row: r }); }
+  }
+  const minRow = Math.min(...rows.keys()), maxRow = Math.max(...rows.keys());
+  for (const v of V.values()) v.y = PADY + (v.row - minRow) * ROW;
+  const W = Math.max(...[...V.values()].map(v => v.x)) + PADX + 40, H = PADY * 2 + (maxRow - minRow) * ROW;
+  const yearX = y => { // where a calendar year sits on this chart's squeezed time axis
+    const ks = keys.filter(k => k === Math.floor(k));
+    if (y <= ks[0]) return PADX + X.get(ks[0]) - 80;
+    for (let i = 1; i < ks.length; i++) if (y <= ks[i]) return PADX + X.get(ks[i - 1]) + (X.get(ks[i]) - X.get(ks[i - 1])) * (y - ks[i - 1]) / (ks[i] - ks[i - 1]);
+    return W;
+  };
+  return { T, V, order, W, H, yearX };
+}
+
+// ---------- chart drawing ----------
+const NS = "http://www.w3.org/2000/svg";
+function draw(T) {
+  const c = chart = build(T);
+  const { V, W, H } = c;
+  world.style.cssText = `width:${W}px;height:${H}px`;
+  const svg = $("wires");
+  svg.setAttribute("width", W);
+  svg.setAttribute("height", H);
+  // era bands
+  const bands = $("bands");
+  bands.replaceChildren();
+  const years = c.order.map(n => n.year), first = Math.min(...years), last = Math.max(...years);
+  c.eras = [];
+  ERAS.forEach((e, i) => {
+    const from = i ? ERAS[i - 1].to : -1e9;
+    if (e.to <= first || from > last) return;
+    const x0 = Math.max(0, i ? c.yearX(from) : 0), x1 = Math.min(W, e.to > last ? W : c.yearX(e.to));
+    if (x1 - x0 < 2) return;
+    const b = el("div", "band" + (c.eras.length % 2 ? " alt" : ""));
+    b.style.cssText = `left:${x0}px;width:${x1 - x0}px`;
+    bands.append(b);
+    c.eras.push({ e, from, x0, x1 });
+  });
+  // streams (tree links) and dashed cross-links, drawn on hover
+  const gH = $("g-halo"), gC = $("g-core"), gX = $("g-x");
+  gH.replaceChildren(); gC.replaceChildren(); gX.replaceChildren();
+  const R = v => v.n === T ? 40 : 22;
+  const pathD = (a, b) => {
+    const x1 = a.x + R(a), y1 = a.y, x2 = b.x - R(b), y2 = b.y;
+    if (Math.abs(y1 - y2) < 1) return `M${x1} ${y1}H${x2}`;
+    const d = Math.max(36, Math.abs(x2 - x1) * .5);
+    return `M${x1} ${y1}C${x1 + d} ${y1} ${x2 - d} ${y2} ${x2} ${y2}`;
+  };
+  c.links = [];
+  c.cross = [];
+  const delay = v => reduceMotion ? 0 : Math.round(v.x / W * 2200);
+  for (const v of [...V.values()].sort((a, b) => b.size - a.size)) {
+    if (!v.parent) continue;
+    const d = pathD(v, v.parent), w = Math.min(10, 1.2 + Math.sqrt(v.size) * 1.05).toFixed(2), link = { from: v, to: v.parent, els: [] };
+    for (const [g, cls] of [[gH, "halo"], [gC, "core"]]) {
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("class", `t ${cls}`);
+      p.setAttribute("stroke", color(v.n));
+      p.style.cssText = `--w:${w};--d:${delay(v) + 120}ms`;
+      g.append(p);
+      link.els.push(p);
+    }
+    c.links.push(link);
+  }
+  for (const link of c.links) { const len = link.els[1].getTotalLength().toFixed(0); for (const p of link.els) p.style.setProperty("--len", len); }
+  for (const v of V.values()) for (const p in v.n.needs) {
+    const u = V.get(p);
+    if (u.parent === v) continue;
+    const e = document.createElementNS(NS, "path");
+    e.setAttribute("d", pathD(u, v));
+    e.setAttribute("class", "xl");
+    gX.append(e);
+    c.cross.push({ from: u, to: v, el: e });
+  }
+  // nodes
+  nodesEl.replaceChildren();
+  c.majors = [...V.values()].filter(v => v.n !== T).sort((a, b) => b.size - a.size).slice(0, 24);
+  const major = new Set(c.majors);
+  for (const n of [...c.order].sort((a, b) => a.year - b.year)) {
+    const v = V.get(n.id), b = el("button", "node" + (n === T ? " goal" : "") + (major.has(v) ? " major" : ""));
+    b.type = "button";
+    b.dataset.id = n.id;
+    b.style.cssText = `left:${v.x}px;top:${v.y}px;--c:${color(n)};--d:${delay(v)}ms`;
+    b.setAttribute("aria-label", `${n.name}, ${n.when}`);
+    b.append(el("span", "yr", n.when), el("span", "dot", n.icon), el("span", "nm", n.name));
+    nodesEl.append(b);
+    v.el = b;
+  }
+  // header, legend, ruler
+  $("tc-icon").textContent = T.icon;
+  $("tc-name").textContent = T.name;
+  const fields = new Set(c.order.map(n => n.lane));
+  $("tc-stats").textContent = c.order.length > 1
+    ? `${c.order.length} steps · ${fields.size} field${fields.size > 1 ? "s" : ""} of knowledge · since 3.3 million years ago`
+    : "Where every chain on this map begins";
+  $("legend").replaceChildren(...LANES.filter(l => fields.has(l.id)).map(l => { const s = el("span", "", l.name); s.style.setProperty("--c", l.color); return s; }));
+  $("ruler").replaceChildren(...c.eras.map(r => {
+    const d = el("div", "era", r.e.name);
+    d.append(el("small", "", r.from < -1e8 ? "" : r.from < 0 ? `from ${-r.from} BCE` : `from ${r.from}`));
+    r.el = d;
+    return d;
+  }));
+  document.title = `What it took to make: ${T.name} · Shoulders of Giants`;
+  // grow it
+  measure();
+  if (narrow.matches) { // phones: open on the object itself, readable; swipe left to go back in time
+    const g = V.get(T.id), k = Math.max(minK, Math.min(.7, (VH - BOTTOM - 160) / H));
+    goTo({ k, x: VW - 90 - g.x * k, y: 150 + (VH - BOTTOM - 150 - H * k) / 2 }, 0);
+  } else fitAll(0);
+  view.classList.remove("grown");
+  if (!reduceMotion) {
+    view.classList.add("growing");
+    view.getBoundingClientRect();
+    requestAnimationFrame(() => requestAnimationFrame(() => view.classList.remove("growing")));
+  }
+  clearTimeout(c.grownTimer);
+  c.grownTimer = setTimeout(() => view.classList.add("grown"), reduceMotion ? 0 : 3300);
+  $("hint").hidden = false;
+}
+
+// ---------- camera ----------
+const cam = { x: 0, y: 0, k: 1 };
+let VW = 0, VH = 0, minK = .1;
+const BOTTOM = 30;
+const drawer = $("drawer"), player = $("player");
+function measure() {
+  VW = view.clientWidth; VH = view.clientHeight;
+  if (chart) minK = Math.min(.5, (VW - 60) / chart.W, (VH - BOTTOM - 60) / chart.H);
+}
+const drawerRight = () => !narrow.matches && !drawer.hidden ? drawer.offsetWidth + 24 : 0;
+const drawerBottom = () => narrow.matches && !drawer.hidden ? drawer.offsetHeight + 8 : 0;
+const playerBottom = () => player.hidden || !drawer.hidden ? 0 : player.offsetHeight + 20;
+function clamp(c) {
+  c.k = Math.min(2.2, Math.max(minK, c.k));
+  const ww = chart.W * c.k, wh = chart.H * c.k, top = 8, bottom = BOTTOM + playerBottom();
+  c.x = ww <= VW ? (VW - drawerRight() - ww) / 2 : Math.min(60, Math.max(VW - ww - 60 - drawerRight(), c.x));
+  c.y = wh <= VH - top - bottom ? Math.max(top, Math.min(c.y, VH - bottom - wh)) : Math.min(top + 120, Math.max(VH - bottom - wh - 40, c.y));
+  return c;
+}
+let queued = 0;
+const redraw = () => { if (!queued) queued = requestAnimationFrame(render); };
+function render() {
+  queued = 0;
+  if (!chart) return;
+  const { x, y, k } = cam;
+  world.style.transform = `translate(${x}px,${y}px) scale(${k})`;
+  world.style.setProperty("--inv", (1 / k).toFixed(4));
+  world.style.setProperty("--sw", (1 / Math.sqrt(k)).toFixed(4));
+  world.style.setProperty("--lbl", Math.min(4, 1.05 / k).toFixed(3));
+  world.style.setProperty("--dotk", Math.max(1, Math.min(2.4, .62 / k)).toFixed(3));
+  const far = k < .62;
+  view.classList.toggle("far", far);
+  if (far) { // label the biggest milestones that have room, biggest first
+    const s = Math.min(4, 1.05 / k) * k, dotk = Math.max(1, Math.min(2.4, .62 / k)), placed = [];
+    const g = chart.V.get(chart.T.id);
+    placed.push([x + g.x * k - 120, y + g.y * k - 60, x + g.x * k + 120, y + g.y * k + 90]);
+    for (const v of chart.majors) {
+      const cx = x + v.x * k, top = y + (v.y + 24 * dotk) * k, w = (Math.min(132, v.n.name.length * 7.6) * s + 10) / 2;
+      const box = [cx - w, top, cx + w, top + 32 * s];
+      const ok = !placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+      v.el.classList.toggle("lab", ok);
+      if (ok) placed.push(box);
+    }
+  }
+  for (const r of chart.eras) { // keep each age's name on screen while any of it shows
+    const l = Math.max(x + r.x0 * k, 0), rr = Math.min(x + r.x1 * k, VW);
+    r.el.hidden = rr - l < 56;
+    r.el.classList.toggle("tight", rr - l < 190);
+    r.el.style.transform = `translateX(${l}px)`;
+    r.el.style.width = `${rr - l}px`;
+  }
+}
+let anim = 0;
+function goTo(t, ms) {
+  clamp(t);
+  cancelAnimationFrame(anim);
+  const a = { ...cam };
+  const ca = [(VW / 2 - a.x) / a.k, (VH / 2 - a.y) / a.k], cb = [(VW / 2 - t.x) / t.k, (VH / 2 - t.y) / t.k];
+  const dist = Math.hypot(cb[0] - ca[0], cb[1] - ca[1]) * Math.min(a.k, t.k);
+  if (ms == null) ms = 450 + Math.min(900, dist * .25);
+  if (reduceMotion || !ms) { Object.assign(cam, t); return redraw(); }
+  const dip = Math.min(.55, dist / (VW * 2.5)), t0 = performance.now();
+  const frame = now => { // ease the centre and zoom together, pulling back a little on long flights
+    const p = Math.min(1, (now - t0) / ms), e = p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
+    const k = (a.k + (t.k - a.k) * e) * (1 - dip * Math.sin(Math.PI * e));
+    cam.k = k;
+    cam.x = VW / 2 - (ca[0] + (cb[0] - ca[0]) * e) * k;
+    cam.y = VH / 2 - (ca[1] + (cb[1] - ca[1]) * e) * k;
+    render();
+    if (p < 1) anim = requestAnimationFrame(frame); else { Object.assign(cam, t); render(); }
+  };
+  anim = requestAnimationFrame(frame);
+}
+function focusPoint() {
+  return { x: (VW - drawerRight()) / 2, y: (VH - BOTTOM - drawerBottom() - playerBottom()) / 2 + 20 };
+}
+function flyTo(v, k = Math.max(cam.k, .9)) {
+  const f = focusPoint();
+  k = Math.min(2.2, Math.max(minK, k));
+  goTo({ k, x: f.x - v.x * k, y: f.y - v.y * k });
+}
+function fitAll(ms) {
+  const availW = VW - drawerRight() - 40, availH = VH - BOTTOM - 150 - playerBottom();
+  const k = Math.min(1.1, availW / chart.W, availH / chart.H);
+  goTo({ k, x: 20 + (availW - chart.W * k) / 2, y: 112 + Math.max(0, (availH - chart.H * k) / 2) }, ms);
+}
+function zoomAt(f, px, py) {
+  cancelAnimationFrame(anim);
+  const k = Math.min(2.2, Math.max(minK, cam.k * f)), r = k / cam.k;
+  cam.x = px - (px - cam.x) * r; cam.y = py - (py - cam.y) * r; cam.k = k;
+  clamp(cam); redraw();
+}
+
+// ---------- drag, pinch, wheel ----------
+const pts = new Map();
+let drag = null, moved = false, pinchD = 0;
+const local = e => { const r = view.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const onUi = e => e.target.closest(".dock, #player, .title-card");
+const hideHint = () => { $("hint").hidden = true; };
+view.addEventListener("pointerdown", e => {
+  if (e.button !== 0 || onUi(e)) return;
+  hideHint();
+  pts.set(e.pointerId, local(e));
+  moved = false;
+  if (pts.size === 1) drag = { ...local(e), cx: cam.x, cy: cam.y };
+  else { const [a, b] = [...pts.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); drag = null; }
+});
+view.addEventListener("pointermove", e => {
+  if (!pts.has(e.pointerId)) return;
+  const p = local(e);
+  pts.set(e.pointerId, p);
+  if (pts.size === 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinchD) zoomAt(d / pinchD, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    pinchD = d; moved = true;
+    return;
+  }
+  if (!drag) return;
+  const dx = p.x - drag.x, dy = p.y - drag.y;
+  if (!moved && Math.hypot(dx, dy) < 5) return;
+  if (!moved) { moved = true; view.setPointerCapture(e.pointerId); view.classList.add("dragging"); cancelAnimationFrame(anim); }
+  cam.x = drag.cx + dx; cam.y = drag.cy + dy;
+  clamp(cam); redraw();
+});
+const lift = e => {
+  pts.delete(e.pointerId);
+  if (pts.size === 1) { const [p] = pts.values(); drag = { ...p, cx: cam.x, cy: cam.y }; pinchD = 0; }
+  if (!pts.size) { drag = null; view.classList.remove("dragging"); }
+};
+view.addEventListener("pointerup", lift);
+view.addEventListener("pointercancel", lift);
+view.addEventListener("wheel", e => {
+  e.preventDefault();
+  if (onUi(e)) return;
+  hideHint();
+  const p = local(e);
+  if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) { cancelAnimationFrame(anim); cam.x -= e.deltaX; clamp(cam); return redraw(); }
+  zoomAt(Math.exp(-(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY) * (e.ctrlKey ? .01 : .0015)), p.x, p.y);
+}, { passive: false });
+
+// ---------- tracing roots on hover, details on click ----------
+let hot = null, sel = null;
+function trace(v) { // light up where a step came from and where it led; dim the rest
+  const on = v && new Set([...rootsOf(v.n)].concat(v.n.id));
+  if (v) for (let p = v.parent; p; p = p.parent) on.add(p.n.id);
+  for (const w of chart.V.values()) w.el.classList.toggle("dim", !!on && !on.has(w.n.id));
+  for (const l of chart.links) for (const p of l.els) p.classList.toggle("dim", !!on && !(on.has(l.from.n.id) && on.has(l.to.n.id)));
+  for (const x of chart.cross) x.el.classList.toggle("show", !!v && x.to === v);
+}
+const vOf = t => { const b = t.closest && t.closest(".node"); return b && chart.V.get(b.dataset.id); };
+nodesEl.addEventListener("pointerover", e => { const v = vOf(e.target); if (v && !drag && !play) { hot = v; trace(v); } });
+nodesEl.addEventListener("pointerout", e => { const v = vOf(e.target); if (v && !(e.relatedTarget && v.el.contains(e.relatedTarget)) && !play) { hot = null; trace(sel); } });
+nodesEl.addEventListener("focusin", e => { const v = vOf(e.target); if (v && !play) trace(v); });
+nodesEl.addEventListener("focusout", () => { if (!play) trace(sel); });
+nodesEl.addEventListener("click", e => {
+  const v = vOf(e.target);
+  if (!v || (moved && e.detail)) return; // the end of a drag isn't a click
+  if (play && !play.paused) togglePause();
+  select(v);
+});
+view.addEventListener("click", e => { if (!moved && !onUi(e) && !vOf(e.target)) select(null); });
+
+function linkItem(n, why, inChart) {
+  const li = el("li"), b = el("button", inChart ? "" : "out");
+  b.type = "button";
+  b.dataset.id = n.id;
+  b.append(el("span", "li-i", n.icon), el("span", "li-n", n.name), el("span", "li-w", n.when), el("span", "li-y", why));
+  li.append(b);
+  return li;
+}
+function select(v, fly = true) {
+  sel?.el.classList.remove("sel");
+  sel = v;
+  document.body.classList.toggle("drawer-open", !!v);
+  if (!v) {
+    drawer.hidden = true;
+    if (chart) { if (!play) trace(hot); clamp(cam); redraw(); }
+    return;
+  }
+  v.el.classList.add("sel");
+  const n = v.n, roots = rootsOf(n).size;
+  drawer.style.setProperty("--c", color(n));
+  $("d-field").textContent = laneOf.get(n.lane).name;
+  $("d-icon").textContent = n.icon;
+  $("d-when").textContent = `${n.when} · ${eraOf(n.year).name}`;
+  $("d-name").textContent = n.name;
+  $("d-who").textContent = n.who;
+  $("d-text").textContent = n.text;
+  $("d-dead").textContent = n.dead || "";
+  $("d-dead").hidden = !n.dead;
+  $("d-count").textContent = roots ? `Built on ${roots} earlier steps, going all the way back to sticks.` : "Every chain on this map begins here.";
+  $("d-needs").replaceChildren(...(Object.keys(n.needs).length
+    ? Object.entries(n.needs).map(([p, why]) => [byId.get(p), why]).sort((a, b) => a[0].year - b[0].year).map(([m, why]) => linkItem(m, why, true))
+    : [el("li", "none", "Nothing. This is where it all starts.")]));
+  const users = n.users.slice().sort((a, b) => a.year - b.year);
+  $("d-leads").replaceChildren(...(users.length
+    ? users.map(u => linkItem(u, u.needs[n.id], chart.V.has(u.id)))
+    : [el("li", "none", n.dead ? "Nothing directly." : "Nothing yet. What will be built on it next?")]));
+  $("d-open").href = "#/" + n.id;
+  $("d-open").hidden = n === chart.T;
+  drawer.hidden = false;
+  drawer.scrollTop = 0;
+  if (!play) trace(v);
+  if (fly) flyTo(v);
+}
+drawer.addEventListener("click", e => {
+  const b = e.target.closest("button[data-id]");
+  if (!b) return;
+  const v = chart.V.get(b.dataset.id);
+  if (v) select(v); else open(byId.get(b.dataset.id));
+});
+$("d-close").onclick = () => select(null);
+
+// ---------- watch it grow ----------
+let play = null, speed = 2;
+const DWELL = 4200; // ms per step at 1x
+function startPlay() {
+  stopPlay();
+  select(null, false);
+  trace(null);
+  hideHint();
+  play = { seq: [...chart.order].sort((a, b) => a.year - b.year).map(n => chart.V.get(n.id)), i: 0, paused: false, timer: 0 };
+  view.classList.add("playing");
+  player.hidden = false;
+  $("pl-pause").textContent = "Pause";
+  show(0);
+  schedule();
+}
+function show(i) {
+  const { seq } = play, v = seq[i], lit = new Set(seq.slice(0, i + 1));
+  play.i = i;
+  for (const w of seq) { w.el.classList.toggle("lit", lit.has(w)); w.el.classList.toggle("now", w === v); }
+  for (const l of chart.links) for (const p of l.els) p.classList.toggle("lit", lit.has(l.from) && lit.has(l.to));
+  const n = v.n;
+  $("pl-when").textContent = n.when;
+  $("pl-when").classList.toggle("long", n.when.length > 9);
+  $("pl-era").textContent = eraOf(n.year).name;
+  $("pl-icon").textContent = n.icon;
+  $("pl-name").textContent = n.name;
+  $("pl-text").textContent = play.paused ? n.text : firstSentence(n.text);
+  $("pl-step").textContent = `Step ${i + 1} of ${seq.length}`;
+  $("pl-bar").style.width = `${(i + 1) / seq.length * 100}%`;
+  flyTo(v, cam.k < .7 ? .9 : cam.k);
+}
+function schedule() {
+  clearTimeout(play.timer);
+  if (play.paused) return;
+  play.timer = setTimeout(() => {
+    if (play.i < play.seq.length - 1) { show(play.i + 1); schedule(); } else finish();
+  }, DWELL / speed);
+}
+function finish() {
+  play.paused = true;
+  $("pl-pause").textContent = "Replay";
+  $("pl-text").textContent = `${play.seq.length - 1} earlier steps, starting with sticks over 3.3 million years ago, made this possible.`;
+  fitAll();
+}
+function togglePause() {
+  if (!play) return;
+  if (play.paused && play.i === play.seq.length - 1) return startPlay();
+  play.paused = !play.paused;
+  $("pl-pause").textContent = play.paused ? "Resume" : "Pause";
+  $("pl-text").textContent = play.paused ? play.seq[play.i].n.text : firstSentence(play.seq[play.i].n.text);
+  schedule();
+}
+function stepBy(d) {
+  if (!play) return;
+  play.paused = true;
+  $("pl-pause").textContent = "Resume";
+  show(Math.min(play.seq.length - 1, Math.max(0, play.i + d)));
+}
+function stopPlay() {
+  if (!play) return;
+  clearTimeout(play.timer);
+  for (const v of play.seq) v.el.classList.remove("lit", "now");
+  for (const l of chart.links) for (const p of l.els) p.classList.remove("lit");
+  view.classList.remove("playing");
+  player.hidden = true;
+  play = null;
+  trace(sel);
+  clamp(cam); redraw();
+}
+$("play-btn").onclick = startPlay;
+$("pl-pause").onclick = togglePause;
+$("pl-prev").onclick = () => stepBy(-1);
+$("pl-next").onclick = () => stepBy(1);
+$("pl-stop").onclick = stopPlay;
+$("pl-speed").onclick = () => { speed = speed === 4 ? 1 : speed * 2; $("pl-speed").textContent = `Speed ${speed}×`; if (play) schedule(); };
+
+// ---------- read the story ----------
+$("story-btn").onclick = () => {
+  const body = $("story-body"), seq = [...chart.order].sort((a, b) => a.year - b.year);
+  $("story-title").textContent = `How we got to: ${chart.T.name}`;
+  body.replaceChildren();
+  let era = null, ol = null;
+  seq.forEach((n, i) => {
+    if (eraOf(n.year) !== era) {
+      era = eraOf(n.year);
+      const h = el("h3", "s-era", era.name);
+      h.append(el("small", "", era.note));
+      ol = el("ol", "s-list");
+      body.append(h, ol);
+    }
+    const li = el("li", "s-item"), main = el("div"), name = el("button", "s-name", n.name);
+    name.type = "button";
+    name.dataset.id = n.id;
+    main.append(name, el("span", "s-when", n.when), el("p", "s-text", n.text));
+    if (Object.keys(n.needs).length) main.append(el("p", "s-built", "Built on: " + Object.keys(n.needs).map(p => byId.get(p).name).join(", ")));
+    li.append(el("span", "s-num", String(i + 1)), el("span", "s-icon", n.icon), main);
+    ol.append(li);
+  });
+  $("story").showModal();
+  $("story").scrollTop = 0;
+};
+$("story-body").addEventListener("click", e => {
+  const b = e.target.closest("[data-id]");
+  if (b) { $("story").close(); select(chart.V.get(b.dataset.id)); }
+});
+
+// ---------- buttons and keys ----------
+$("zoom-in").onclick = () => { const f = focusPoint(); zoomAt(1.3, f.x, f.y); };
+$("zoom-out").onclick = () => { const f = focusPoint(); zoomAt(1 / 1.3, f.x, f.y); };
+$("fit").onclick = () => fitAll();
+document.addEventListener("keydown", e => {
+  if (chartEl.hidden || document.querySelector("dialog[open]") || e.target.closest("input")) return;
+  if (play && e.key === " ") { e.preventDefault(); return togglePause(); }
+  if (play && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); return stepBy(e.key === "ArrowRight" ? 1 : -1); }
+  if (e.key === "Escape") return play ? stopPlay() : select(null);
+  const pan = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  if (pan && !e.target.closest("#drawer")) {
+    e.preventDefault(); cancelAnimationFrame(anim);
+    cam.x += pan[0] * 220; cam.y += pan[1] * 150;
+    clamp(cam); return redraw();
+  }
+  if (e.key === "+" || e.key === "=") zoomAt(1.25, VW / 2, VH / 2);
+  if (e.key === "-" || e.key === "_") zoomAt(.8, VW / 2, VH / 2);
+  if (e.key === "0") fitAll();
+});
+addEventListener("resize", () => {
+  if (!home.hidden) { if (amb.on) ambientSetup(); return; }
+  measure(); clamp(cam); redraw();
+});
+
+// ---------- pages ----------
+function route() {
+  const id = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/")[0];
+  const n = byId.get(id);
+  for (const d of document.querySelectorAll("dialog[open]")) d.close();
+  if (!n) {
+    stopPlay();
+    chartEl.hidden = true;
+    home.hidden = false;
+    document.title = "Shoulders of Giants · what did it take to make it?";
+    ambientStart();
+    return;
+  }
+  ambientStop();
+  home.hidden = true;
+  chartEl.hidden = false;
+  stopPlay();
+  select(null, false);
+  draw(n);
+}
+addEventListener("hashchange", route);
+route();
+})();
+</script>
+</body>
+</html>
