@@ -2,6 +2,7 @@
 //   catalog/meta.json       item count, shard layout, kinds of thing
 //   catalog/s/<prefix>_.json search shards: [qid number, name, kind index, year or null, Wikipedias, short description?, other names?], best known first
 //   catalog/i/<n>.json       items by qid number % SHARDS (record layout: see FIELDS below)
+//   catalog/p/<n>.json       people by qid number % PSHARDS (record layout: see "person record" below); they are in the search shards too
 //   faces.js                 portraits for the people named in data.js
 // Usage: node tools/build-catalog.js <raw-dir>
 "use strict";
@@ -131,36 +132,48 @@ const people = new Map(read("people").map(([a, im, b, d]) => [a, [im ? im.replac
 const YEAR_FROM = ["P575", "P571", "P577", "P1619", "P729", "P606", "P1191", "P7124", "P580"];
 const yearOf = k => { const d = dates.get(k); if (d) for (const p of YEAR_FROM) if (p in d) return d[p]; return null; };
 const REL_WHY = { P186: l => `made of ${l}`, P2283: l => `uses ${l}`, P527: l => `its ${l}`, P144: l => `based on ${l}` };
+// A linked thing names a step only when it is close to one: a chart itself, listed in concepts.js, or (for materials
+// and what it is based on, like Windows 11 on Windows 10) one subclass-of step below a listed class.
+// Further up, links get silly: a bicycle pedal is a lever (Newton), a Lego minifigure is a toy (stone tools).
+const REL_DEPTH = { P186: 1, P144: 1, P2283: 0, P527: 0 }, SLIP = 25;
 const DISCOVERY = new Set(["telescope", "space_telescope", "microscope", "germ_theory", "euclid", "turing", "newton", "electron",
   "quantum", "relativity", "periodic", "chemistry", "mendel"]);
-const lcName = id => { const s = byId.get(id).name; return /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s; };
 
-function rowsOf(k) { // the closest concept rows to the thing itself or the classes it belongs to
-  const rows = new Map((rowsByQ.get("Q" + k) || []).map(r => [r, 0]));
+function classRowsOf(k) { // concept rows reached from a thing and the classes it belongs to, with their distance
+  const rows = new Map(rowsOfClass("Q" + k));
   for (const [, v] of cls.get(k) || []) for (const [r, d] of rowsOfClass(v)) closer(rows, r, d + 1);
-  return nearest(rows);
+  return rows;
+}
+const rowsOf = k => nearest(classRowsOf(k)); // the closest concept rows to the thing itself or its classes
+function relSteps(p, v) { // chart ids that a link to v names closely enough
+  const ids = new Set(curQ.has(v) ? [curQ.get(v)] : []), rows = inSet(v) ? classRowsOf(qn(v)) : rowsOfClass(v);
+  const min = Math.min(...rows.values());
+  if (min <= REL_DEPTH[p]) for (const [r, d] of rows) {
+    const id = CONCEPTS[r][0];
+    // what a thing is made of or has in it never needed a discovery (a bone flute or meat on the bone, no microscope),
+    // and what is made with milk wasn't pasteurised (most cheese is raw milk): those charts come from what a thing is,
+    // or what it uses ("uses Maxwell's equations")
+    if (d === min && id !== "pasteurization" && !(DISCOVERY.has(id) && (d > 0 || p === "P186" || p === "P527"))) ids.add(id);
+  }
+  return ids;
 }
 function anchorsOf(k, year, est) { // est: a likely early year for an undated item
   const found = new Map(), rows = rowsOf(k);
+  // its own kind's reason first: "walls of brick and stone" says more than "based on Humayun's tomb"
+  for (const r of rows) { const [id, , why] = CONCEPTS[r]; if (!found.has(id)) found.set(id, { why, rel: false }); }
   for (const [p, v, vl] of rels.get(k) || []) {
     if (!REL_WHY[p]) continue;
-    const ids = new Set(curQ.has(v) ? [curQ.get(v)] : []);
-    for (const r of nearest(rowsOfClass(v))) ids.add(CONCEPTS[r][0]);
-    if (inSet(v)) for (const r of rowsOf(qn(v))) ids.add(CONCEPTS[r][0]);
-    for (const id of ids) if (!found.has(id)) found.set(id, { why: REL_WHY[p](vl), rel: true });
+    for (const id of relSteps(p, v)) if (!found.has(id)) found.set(id, { why: REL_WHY[p](vl), rel: true });
   }
-  for (const r of rows) { const [id, , why] = CONCEPTS[r]; if (!found.has(id)) found.set(id, { why, rel: false }); }
   let list = [...found].map(([id, a]) => ({ id, ...a, y: byId.get(id).year }));
+  // Steps newer than the thing go. If that leaves none and a step was only a little newer (a web host of 1997 and
+  // cloud computing), it's a dating slip: take what that step was built on, with data.js's reason (the web, servers).
+  // A big gap means a wrong match (bread and refined sugar): the kind's usual steps or plain tools fill in below.
   if (year != null) {
-    const ok = list.filter(a => a.y <= year);
-    if (!ok.length && list.length) { // too early for all of them: use the latest earlier steps on their paths
-      const back = new Map();
-      for (const a of list) for (const p of rootsOf(a.id)) {
-        const y = byId.get(p).year;
-        if (y <= year && !back.has(p)) back.set(p, { id: p, why: `an early step toward ${lcName(a.id)}`, rel: false, y });
-      }
-      list = [...back.values()];
-    } else list = ok;
+    const ok = list.filter(a => a.y <= year), back = new Map();
+    if (!ok.length) for (const a of list) if (a.y - year <= SLIP) for (const [p, why] of Object.entries(byId.get(a.id).needs))
+      if (byId.get(p).year <= year && !back.has(p)) back.set(p, { id: p, why, rel: false, y: byId.get(p).year });
+    list = ok.length ? ok : [...back.values()];
   } else if (est != null) { const ok = list.filter(a => a.y <= est); if (ok.length) list = ok; }
   list = tidy(list);
   const icons = [...rows].map(r => CONCEPTS[r]).filter(r => list.some(a => a.id === r[0])).map(r => r[3]);
@@ -260,6 +273,59 @@ for (const [k, it] of items) {
   for (const x of a.list) assert(byId.has(x.id) && (year == null || byId.get(x.id).year <= year), `Q${k}: bad step ${x.id}`);
 }
 
+// ---------- people, for search: everyone named on a catalog item, and the people named in data.js ----------
+// data.js names a person by name only: take the best-known person with that name who was alive at the time, or else
+// a well-known one within a lifetime of it (Leeuwenhoek after the first microscopes, Feynman before quantum computers)
+const when = new Map(), nameBest = new Map(), nearBest = new Map();
+for (const n of INVENTIONS) for (const p of n.people) push(when, p, n.year);
+for (const [n, q, s, im, b, d] of read("faces")) {
+  const ys = when.get(n), lo = Math.min(...ys), hi = Math.max(...ys), born = b === "" ? null : +b, died = d === "" ? null : +d;
+  const alive = !((born != null && (born > hi || born < lo - 100)) || (died != null && died < lo - 5));
+  const near = +s >= 10 && !((born != null && born > hi + 150) || (died != null && died < lo - 50));
+  const best = alive ? nameBest : near ? nearBest : null;
+  if (best && !(best.get(n)?.s >= +s)) best.set(n, { q, s: +s, img: im ? im.replace(/%20/g, "_") : 0, born, died });
+}
+for (const [n, b] of nearBest) if (!nameBest.has(n)) nameBest.set(n, b);
+// the few the name search missed (Marie Curie): the one person on a catalog list whose portrait file is named after them
+const decodeFile = f => { try { return decodeURIComponent(f); } catch { return f; } };
+for (const n of when.keys()) if (!nameBest.has(n)) {
+  const f = fold(n), hits = [...people].filter(([, [im]]) => im && fold(decodeFile(im).replace(/_/g, " ")).startsWith(f));
+  // ponytail: their fame is unknown, so a middling 50 Wikipedias; a download of their own counts would rank them right
+  if (hits.length === 1) { const [q, [img, born, died]] = hits[0]; nameBest.set(n, { q, s: 50, img, born, died }); }
+}
+// person record: [name, portrait (0 = none), born, died, hand-made chart ids, [[qid number, name, year, kind index, role]], more]
+const PSHARDS = 500, MAX_THINGS = 100, persons = new Map();
+const personOf = (q, name, img, born, died) => persons.get(q) || persons.set(q, { name, img: img || 0, born, died, s: 0, charts: [], things: [] }).get(q);
+for (const n of INVENTIONS) for (const name of n.people) {
+  const b = nameBest.get(name);
+  if (!b) continue;
+  const per = personOf(b.q, name, b.img, b.born, b.died);
+  per.s = Math.max(per.s, b.s);
+  if (!per.charts.includes(n.id)) per.charts.push(n.id);
+}
+for (const [k, rec] of records) { // records are best known first, so each person's things are too
+  const done = new Set();
+  for (const [p, ag, al] of who.get(k) || []) {
+    if (!people.has(ag) || done.has(ag) || /^(group of authors|various authors|anonymous|unknown)/i.test(al)) continue;
+    done.add(ag);
+    const per = personOf(ag, al, ...people.get(ag));
+    // ponytail: a person's fame is guessed from their best-known thing (halved), unless data.js names them;
+    // a download of people's own Wikipedia counts would rank them better
+    per.s = Math.max(per.s, Math.round(items.get(k).s / 2));
+    per.things.push([k, rec[0], rec[2] ?? null, rec[5], p === "P61" && anchors.get(k).discovery ? "f" : ROLE[p]]);
+  }
+}
+const PERSON = kinds.size;
+kinds.set("person", PERSON);
+kindIcons.set(PERSON, new Map([["👤", 1]]));
+KIND_NAME.person = "Person";
+const yr = y => y < 0 ? `${-y} BCE` : String(y);
+const lifeOf = (b, d) => b == null ? (d == null ? "" : `died ${yr(d)}`) : d == null ? `born ${yr(b)}` : `${yr(b)}–${yr(d)}`;
+function personEntry(q, per) { // a search entry like an item's: [qid number, name, kind, no year, fame, life and count]
+  const n = per.charts.length + per.things.length;
+  return [qn(q), per.name, PERSON, null, per.s, [lifeOf(per.born, per.died), `${n} thing${n > 1 ? "s" : ""}`].filter(Boolean).join(" · ")];
+}
+
 // ---------- search shards ----------
 const alias = pick("alias", (m, k, r) => push(m, k, r[1]));
 for (const [k, list] of pick("malias", (m, k, r) => push(m, k, r[1]))) alias.set(k, [...(alias.get(k) || []), ...list]);
@@ -290,17 +356,20 @@ function entry(k) { // [qid number, name, kind, year or null, Wikipedias, descri
   if (al) e.push(al.join("|"));
   return e;
 }
-const count = new Map(); // prefix -> items with a word starting with it
-for (const k of items.keys()) {
+// everything searchable, best known first (sort is stable, so items keep their order), so every shard is too
+const ranked = [...[...items.keys()].map(k => ({ e: entry(k), toks: tokens(k), s: items.get(k).s })),
+  ...[...persons].map(([q, per]) => ({ e: personEntry(q, per), toks: [...new Set(words(per.name))], s: per.s }))].sort((a, b) => b.s - a.s);
+const count = new Map(); // prefix -> entries with a word starting with it
+for (const { toks } of ranked) {
   const pre = new Set();
-  for (const w of tokens(k)) for (let n = 2; n <= Math.min(w.length, 8); n++) pre.add(w.slice(0, n));
+  for (const w of toks) for (let n = 2; n <= Math.min(w.length, 8); n++) pre.add(w.slice(0, n));
   for (const p of pre) count.set(p, (count.get(p) || 0) + 1);
 }
 const split = new Set([...count].filter(([p, c]) => c > MAX_SHARD && p.length < 8).map(([p]) => p));
 const shards = new Map();
-for (const k of items.keys()) { // items are in rank order, so every shard is too
-  const e = entry(k), keys = new Set();
-  for (const w of tokens(k)) {
+for (const { e, toks } of ranked) {
+  const keys = new Set();
+  for (const w of toks) {
     let n = 2;
     while (split.has(w.slice(0, n)) && w.length > n) n++;
     keys.add(w.slice(0, n));
@@ -313,26 +382,25 @@ for (const k of items.keys()) { // items are in rank order, so every shard is to
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, "s"), { recursive: true });
 fs.mkdirSync(path.join(OUT, "i"), { recursive: true });
+fs.mkdirSync(path.join(OUT, "p"), { recursive: true });
 let bytes = 0;
 const write = (file, data) => { const s = JSON.stringify(data); bytes += Buffer.byteLength(s); fs.writeFileSync(path.join(OUT, file), s); };
 for (const [key, list] of shards) write(`s/${key}_.json`, list);
 const byShard = new Map();
 for (const [k, rec] of records) (byShard.get(k % SHARDS) || byShard.set(k % SHARDS, {}).get(k % SHARDS))[k] = rec;
 for (const [n, obj] of byShard) write(`i/${n}.json`, obj);
-const kindList = [...kinds.keys()].map((c, i) => [KIND_NAME[c] || nice(clsLabel.get(c)), [...kindIcons.get(i)].sort((a, b) => b[1] - a[1])[0][0]]);
-write("meta.json", { count: items.size, shards: SHARDS, fields: FIELDS, split: [...split].sort(), kinds: kindList });
-
-// portraits of the people in data.js: the best-known person with that name who was alive at the time
-const when = new Map();
-for (const n of INVENTIONS) for (const p of n.people) push(when, p, n.year);
-const faceBest = new Map();
-for (const [n, q, s, im, b, d] of read("faces")) {
-  const ys = when.get(n), lo = Math.min(...ys), hi = Math.max(...ys), born = b === "" ? null : +b, died = d === "" ? null : +d;
-  if (!im || (born != null && (born > hi || born < lo - 100)) || (died != null && died < lo - 5)) continue;
-  const cur = faceBest.get(n);
-  if (!cur || +s > cur.s) faceBest.set(n, { s: +s, v: [im.replace(/%20/g, "_"), born, died, q] });
+const byPShard = new Map();
+for (const [q, { name, img, born, died, charts, things }] of persons) {
+  const rec = [name, img, born, died, charts, things.slice(0, MAX_THINGS), Math.max(0, things.length - MAX_THINGS)];
+  while (rec.length > 4 && (!rec[rec.length - 1] || rec[rec.length - 1].length === 0)) rec.pop();
+  (byPShard.get(qn(q) % PSHARDS) || byPShard.set(qn(q) % PSHARDS, {}).get(qn(q) % PSHARDS))[qn(q)] = rec;
 }
-const faces = Object.fromEntries([...faceBest].sort().map(([n, f]) => [n, f.v]));
+for (const [n, obj] of byPShard) write(`p/${n}.json`, obj);
+const kindList = [...kinds.keys()].map((c, i) => [KIND_NAME[c] || nice(clsLabel.get(c)), [...kindIcons.get(i)].sort((a, b) => b[1] - a[1])[0][0]]);
+write("meta.json", { count: items.size, shards: SHARDS, fields: FIELDS, split: [...split].sort(), kinds: kindList, person: PERSON, pshards: PSHARDS });
+
+// portraits of the people in data.js (the same person as their person entry)
+const faces = Object.fromEntries([...nameBest].filter(([, b]) => b.img).sort().map(([n, b]) => [n, [b.img, b.born, b.died, b.q]]));
 fs.writeFileSync(path.join(ROOT, "faces.js"), `// Portraits (Wikimedia Commons file names) for people named in data.js, and a picture for each chart.
 // Generated by tools/build-catalog.js from Wikidata. FACES: name -> [file, born, died, Wikidata id].
 const FACES = ${JSON.stringify(faces)};
@@ -341,6 +409,7 @@ const PICS = ${JSON.stringify(Object.fromEntries(curImg))};
 
 const pct = n => `${(100 * n / items.size).toFixed(0)}%`;
 console.log(`\n${items.size} items in ${byShard.size} item shards and ${shards.size} search shards (${split.size} split prefixes), ${(bytes / 1e6).toFixed(0)} MB`);
+console.log(`${persons.size} people (${[...persons.values()].filter(p => p.img).length} with a portrait) in ${byPShard.size} people shards`);
 console.log(`steps from its kind ${pct(stats.byKind)}, plain tools ${pct(stats.tools)}, other names ${aliasesOf.size}`);
 console.log(`dated ${pct(stats.year)}, with a picture ${pct(stats.img)}, with named people ${pct(stats.people)} (faces ${pct(stats.faces)}), with links ${pct(stats.links)}`);
 console.log(`kinds: ${kinds.size} (meta.json ${(fs.statSync(path.join(OUT, "meta.json")).size / 1e3).toFixed(0)} KB); faces for ${Object.keys(faces).length} of ${when.size} people in data.js; chart pictures: ${curImg.size}`);

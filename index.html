@@ -217,6 +217,18 @@ button { font: inherit; color: inherit; }
 .w-person { padding: 10px 13px 11px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, .03); }
 .w-person h4 { margin: 0 0 3px; font: 600 15px/1.3 var(--ui); }
 .w-person button { padding: 0; border: 0; background: none; color: var(--text-2); font: 13px/1.5 var(--ui); text-align: left; cursor: pointer; }
+.w-person .w-name { color: var(--text); font: inherit; }
+button.pp { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.pe-head { display: flex; align-items: center; gap: 14px; margin: 18px 0 0; }
+.pe-head .pp-face { width: 64px; height: 64px; }
+.pe-life { margin: 0; font: 13px/1.5 var(--mono); color: var(--text-3); }
+.pe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pe-list a { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .03); color: var(--text); text-decoration: none; }
+.pe-list a:hover { background: rgba(255, 255, 255, .08); }
+.pe-list i { grid-row: span 2; font-style: normal; font-size: 18px; line-height: 1.4; }
+.pe-list b { overflow: hidden; font: 600 14px/1.35 var(--ui); text-overflow: ellipsis; white-space: nowrap; }
+.pe-list small { font: 12px/1.4 var(--mono); color: var(--text-3); }
+.pe-wiki { display: inline-block; margin-top: 18px; font-size: 14px; color: var(--gold); }
 .w-person button:hover { color: var(--text); text-decoration: underline; }
 .w-note { margin: 14px 0 0; font-size: 14px; line-height: 1.55; color: var(--text-3); }
 
@@ -411,6 +423,10 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
   <div class="dl-head"><h2 id="who-title"></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="dl-body" id="who-body"></div>
 </dialog>
+<dialog id="person" aria-labelledby="person-title">
+  <div class="dl-head"><h2 id="person-title"></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dl-body" id="person-body"></div>
+</dialog>
 <dialog id="browse" aria-labelledby="browse-title">
   <div class="dl-head"><h2 id="browse-title">Everything on the map</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="dl-body" id="browse-body"></div>
@@ -477,19 +493,35 @@ const commons = (file, w) => `https://commons.wikimedia.org/wiki/Special:FilePat
 // ---------- search ----------
 const fold = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const key = s => fold(s).replace(/['’‘`]/g, ""); // for search: "Rubik's" = "rubiks"
-const clean = raw => raw.trim().replace(/^(an?|the)\s+/i, "").replace(/\?$/, "");
-const index = INVENTIONS.map(n => ({ n, name: key(n.name), alias: key(ALIASES[n.id] || ""), more: key(n.who + " " + n.text) }));
+const toks = s => { // a name's search words, with hyphenated words also joined: "AK-47" -> ak, 47, ak47; "Wi-Fi" -> wifi
+  const f = key(s), w = f.split(/[^a-z0-9]+/).filter(Boolean);
+  for (const c of f.split(/\s+/)) if (/[^a-z0-9]/.test(c)) w.push(c.replace(/[^a-z0-9]/g, ""));
+  return w;
+};
+// Questions become their subject: "who invented the telephone" -> "telephone", "how is chocolate made" -> "chocolate"
+const QUESTION = /^(how|who|what|when|where|why|which)\b|\b(invented|discovered|invention of|history of|origin of)\b/i;
+const FILLER = new Set(("how who what when where why which whom whose is are was were be been do does did it its they to of for in " +
+  "on by the a an and or make made makes making invent invented invention inventor discover discovered discovery create created " +
+  "build built first ever take took takes taken need needed work works come came start started history origin story").split(" "));
+const clean = raw => {
+  let s = raw.trim().replace(/[?!.]+$/, "");
+  if (QUESTION.test(s)) { const kept = s.split(/\s+/).filter(w => !FILLER.has(key(w))); if (kept.length) s = kept.join(" "); }
+  return s.replace(/^(an?|the)\s+/i, "");
+};
+// what people call a chart: its name, its everyday names in data.js ("fridge", "phone") and its whole id ("tv", "xray", "penicillin")
+const index = INVENTIONS.map(n => {
+  const alias = (ALIASES[n.id] || "").split(",").map(a => key(a.trim())).filter(Boolean); // whole names: "cell phone" is not "phone"
+  return { n, name: key(n.name), words: toks(n.name), id: n.id.replace(/_/g, " "), alias, aliasWords: alias.flatMap(a => a.split(" ")),
+    more: key(n.who + " " + n.text) };
+});
 function search(raw) { // the hand-made charts; .weak holds the ones that only mention it in their text
   const q = key(clean(raw)), out = [];
   out.weak = new Set();
   if (!q) return out;
   const hits = [];
-  const one = q => it => {
-    const words = it.name.split(/[^a-z0-9]+/), alias = it.alias.split(" ");
-    return it.name === q ? 100 : it.name.startsWith(q) ? 70 : words.some(w => w.startsWith(q)) ? 55
-      : alias.some(w => w.startsWith(q)) || it.alias.includes(q) ? 50 : it.name.includes(q) ? 35
-      : q.length > 3 && it.more.includes(q) ? 8 : 0;
-  };
+  const one = q => it => it.name === q ? 100 : it.id === q || it.alias.includes(q) ? 90 : it.name.startsWith(q) ? 70
+    : it.words.some(w => w.startsWith(q)) ? 55 : it.alias.some(a => a.startsWith(q)) || it.aliasWords.some(w => w.startsWith(q)) ? 50 : it.name.includes(q) ? 35
+    : q.length > 3 && it.more.includes(q) ? 8 : 0;
   const sing = q.length > 3 && q.endsWith("s") ? one(q.slice(0, -1)) : () => 0, plain = one(q); // "cars" finds "Car"
   for (const it of index) {
     const s = Math.max(plain(it), sing(it));
@@ -501,15 +533,11 @@ function search(raw) { // the hand-made charts; .weak holds the ones that only m
 // ---------- the big catalog: half a million made things from Wikidata, built by tools/build-catalog.js ----------
 // Search shards hold [Wikidata number, name, kind, year, Wikipedias, ...] for every name word starting with a prefix, best known first.
 // Files are revalidated on each load (no-cache), so a new build never mixes with cached files from an old one.
-const CAT = { meta: null, s: new Map(), i: new Map() };
+const CAT = { meta: null, s: new Map(), i: new Map(), p: new Map() };
 const getJSON = url => fetch(url, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
 const catMeta = () => CAT.meta || (CAT.meta = getJSON("catalog/meta.json").then(m => ({ ...m, split: new Set(m.split) })));
 const words = s => key(s).split(/[^a-z0-9]+/).filter(Boolean);
-const toks = s => { // a name's search words, with hyphenated words also joined: "AK-47" -> ak, 47, ak47
-  const f = key(s), w = words(s);
-  for (const c of f.split(/\s+/)) if (/[^a-z0-9]/.test(c)) w.push(c.replace(/[^a-z0-9]/g, ""));
-  return w;
-};
+const singular = x => x.length > 3 && x.endsWith("s") ? [x.slice(0, -1), ...(x.endsWith("es") ? [x.slice(0, -2)] : [])] : []; // "pencils", "boxes"
 function lev(a, b, max) { // edit distance, or max + 1 as soon as it is over max
   if (Math.abs(a.length - b.length) > max) return max + 1;
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -526,17 +554,18 @@ const shard = k => CAT.s.get(k) || CAT.s.set(k, getJSON(`catalog/s/${k}_.json`).
 async function catSearch(raw) {
   const ws = words(clean(raw)), w = ws.reduce((a, b) => b.length > a.length ? b : a, "");
   if (w.length < 2) return [];
-  const m = await catMeta(), q = ws.join(" "), hits = [], seen = new Set();
+  const m = await catMeta(), q = ws.join(" "), q1 = ws.map(x => singular(x)[0] || x).join(" "), hits = [], seen = new Set();
   const keyOf = x => { let k = 2; while (k < x.length && m.split.has(x.slice(0, k))) k++; return x.slice(0, k); };
   const add = (e, fuzzy) => { // e: [qid number, name, kind, year, Wikipedias, short description, other names]
-    const [id, name, kind, year, s = 0, desc, also] = e, names = [name, ...(also ? also.split("|") : [])];
-    const t = names.flatMap(toks), ok = fuzzy ? x => t.some(y => y.startsWith(x) || near(x, y)) : x => t.some(y => y.startsWith(x));
-    if (seen.has(id) || !ws.every(ok)) return;
+    const [id, name, kind, year, s = 0, desc, also] = e, names = [name, ...(also ? also.split("|") : [])], person = kind === m.person;
+    const t = names.flatMap(toks), has = x => t.some(y => y.startsWith(x)) || singular(x).some(y => t.includes(y));
+    if (seen.has(id) || !ws.every(fuzzy ? x => has(x) || t.some(y => near(x, y)) : has)) return;
     seen.add(id);
     const full = names.map(x => words(x).join(" ").replace(/^(the|an?) /, "")), flat = q.replace(/ /g, ""); // "The Beatles" = "beatles"
-    const exact = full.some(x => x === q || x.replace(/ /g, "") === flat);
-    hits.push({ hit: true, id: "Q" + id, name, icon: m.kinds[kind]?.[1] || "🔹", kind: m.kinds[kind]?.[0] || "", desc: desc || "",
-      when: year == null ? "" : fmtYear(year), score: Math.log2(s + 1) + (exact ? 3 : full.some(x => x.startsWith(q)) ? 1.5 : 0) });
+    const exact = full.some(x => x === q || x === q1 || x.replace(/ /g, "") === flat) || (person && full[0].endsWith(" " + q)); // "edison"
+    const lead = full.some(x => x.startsWith(q));
+    hits.push({ hit: true, id: "Q" + id, person, name, icon: m.kinds[kind]?.[1] || "🔹", kind: m.kinds[kind]?.[0] || "", desc: desc || "",
+      when: year == null ? "" : fmtYear(year), score: Math.log2(s + 1) + (exact ? 3 : lead ? 1.5 : 0) });
   };
   for (const e of await shard(keyOf(w))) add(e, false);
   if (!hits.length) { // nothing: allow a typo or two, looking in every word's list and the best-known list above it
@@ -631,7 +660,46 @@ function combobox(input, list, onPick) {
   list.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) pick(items[+li.dataset.i]); });
   return go;
 }
-const open = n => { location.hash = "#/" + n.id; };
+const open = n => { if (n.person) openPerson(n.id); else location.hash = "#/" + n.id; };
+
+// ---------- people: everything a person is credited with ----------
+// record: [name, portrait, born, died, hand-made chart ids, [[qid number, name, year, kind index, role]], how many more]
+const lifeOf = (born, died) => born == null ? (died == null ? "" : `died ${fmtYear(died)}`) : died == null ? `born ${fmtYear(born)}` : `${fmtYear(born)}–${fmtYear(died)}`;
+async function openPerson(id) {
+  const m = await catMeta().catch(() => null);
+  if (!m?.pshards) return;
+  const f = +id.slice(1) % m.pshards;
+  if (!CAT.p.has(f)) CAT.p.set(f, getJSON(`catalog/p/${f}.json`).catch(e => { CAT.p.delete(f); throw e; }));
+  const rec = (await CAT.p.get(f).catch(() => ({})))[id.slice(1)];
+  if (!rec) return;
+  const [name, img, born, died, charts = [], things = [], more = 0] = rec, body = $("person-body");
+  $("person-title").textContent = name;
+  const head = el("div", "pe-head");
+  const count = charts.length + things.length + more;
+  head.append(faceEl(name, img), el("p", "pe-life", [lifeOf(born, died), `${count.toLocaleString("en")} thing${count === 1 ? "" : "s"} on this site`].filter(Boolean).join(" · ")));
+  const rows = [...charts.map(c => byId.get(c)).filter(Boolean).map(n => ({ id: n.id, icon: n.icon, name: n.name, y: n.year, what: `${n.when} · hand-made chart` })),
+    ...things.map(([q, nm, y, k, r]) => ({ id: "Q" + q, icon: m.kinds[k]?.[1] || "🔹", name: nm, y: y ?? Infinity, what: [(ROLE[r] || ROLE.m)[1], y == null ? "" : fmtYear(y)].filter(Boolean).join(" · ") }))]
+    .sort((a, b) => a.y - b.y);
+  const list = el("ul", "pe-list");
+  for (const r of rows) {
+    const a = el("a");
+    a.href = "#/" + r.id;
+    a.append(el("i", "", r.icon), el("b", "", r.name), el("small", "", r.what));
+    const li = el("li");
+    li.append(a);
+    list.append(li);
+  }
+  const wiki = el("a", "pe-wiki", "Read about them on Wikipedia ↗");
+  wiki.href = `https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/${id}`;
+  wiki.target = "_blank";
+  wiki.rel = "noopener";
+  body.replaceChildren(head, el("h3", "w-sec", "What they made or found"), list);
+  if (more) body.append(el("p", "w-note", `And ${more.toLocaleString("en")} more, less well known.`));
+  body.append(wiki);
+  for (const d of document.querySelectorAll("dialog[open]")) d.close();
+  $("person").showModal();
+  $("person").scrollTop = 0;
+}
 
 // ---------- home ----------
 const home = $("home"), chartEl = $("chart");
@@ -1081,17 +1149,31 @@ function linkItem(n, why, inChart) {
   li.append(b);
   return li;
 }
-function personCard(name, face, born, died, role) { // a face from Wikimedia Commons, or initials
-  const a = el("a", "pp"), info = el("span");
-  a.href = `https://en.wikipedia.org/w/index.php?title=Special:Search&go=Go&search=${encodeURIComponent(name)}`;
-  a.target = "_blank";
-  a.rel = "noopener";
+function faceEl(name, face) { // a face from Wikimedia Commons, or initials
   const initials = () => el("span", "pp-face", name.split(/\s+/).filter(w => /^\p{Lu}/u.test(w)).map(w => w[0]).slice(0, 2).join(""));
-  let pic = initials();
-  if (face) { pic = el("img", "pp-face"); pic.alt = ""; pic.loading = "lazy"; pic.src = commons(face, 120); pic.onerror = () => pic.replaceWith(initials()); }
-  const life = born == null ? "" : died == null ? `born ${fmtYear(born)}` : `${fmtYear(born)}–${fmtYear(died)}`;
-  info.append(el("b", "", name), el("small", "", [ROLE[role]?.[0], life].filter(Boolean).join(" · ")));
-  a.append(pic, info);
+  if (!face) return initials();
+  const pic = el("img", "pp-face");
+  pic.alt = "";
+  pic.loading = "lazy";
+  pic.src = commons(face, 120);
+  pic.onerror = () => pic.replaceWith(initials());
+  return pic;
+}
+function personCard(name, face, born, died, role, qid) { // opens everything they made when we know who they are, else Wikipedia
+  let a;
+  if (qid) {
+    a = el("button", "pp");
+    a.type = "button";
+    a.onclick = () => openPerson("Q" + String(qid).replace(/^Q/, ""));
+  } else {
+    a = el("a", "pp");
+    a.href = `https://en.wikipedia.org/w/index.php?title=Special:Search&go=Go&search=${encodeURIComponent(name)}`;
+    a.target = "_blank";
+    a.rel = "noopener";
+  }
+  const info = el("span");
+  info.append(el("b", "", name), el("small", "", [ROLE[role]?.[0], lifeOf(born, died)].filter(Boolean).join(" · ")));
+  a.append(faceEl(name, face), info);
   return a;
 }
 const REL = { k: "A kind of", m: "Made of", u: "Uses", p: "Its parts", b: "Based on", a: "Came after", n: "Followed by" };
@@ -1130,7 +1212,7 @@ function select(v, fly = true) {
   $("d-name").textContent = n.name;
   $("d-who").textContent = n.who;
   $("d-people").replaceChildren(...(n.cat ? n.cat.ppl.map(p => personCard(...p))
-    : n.people.map(p => { const f = FACES[p] || []; return personCard(p, f[0], f[1], f[2]); })));
+    : n.people.map(p => { const f = FACES[p] || []; return personCard(p, f[0], f[1], f[2], null, f[3]); })));
   const pic = n.cat ? n.cat.img : PICS[n.id];
   $("d-pic").hidden = !pic;
   if (pic) { $("d-img").src = commons(pic, 500); $("d-img").alt = n.name; $("d-img-src").href = `https://commons.wikimedia.org/wiki/File:${pic}`; }
@@ -1260,7 +1342,7 @@ $("who-btn").onclick = () => {
   const countries = [...places].filter(([p]) => !GENERIC.has(p)).sort((a, b) => b[1] - a[1]);
   const unnamed = list.filter(n => !n.people.length).length;
   $("who-title").textContent = c.ahead ? `Who built on it: ${c.T.name}` : `Who made it possible: ${c.T.name}`;
-  body.replaceChildren(el("p", "w-sum", `${people.size} named people, and many more whose names were never written down, in ${countries.length} countries across ${regions.size} parts of the world.`));
+  body.replaceChildren(el("p", "w-sum", `${people.size} named ${people.size === 1 ? "person" : "people"}, and many more whose names were never written down, in ${countries.length} countries across ${regions.size} parts of the world.`));
   const bars = el("div", "w-bars"), max = Math.max(...regions.values());
   for (const [r, k] of [...regions].sort((a, b) => b[1] - a[1])) {
     const row = el("div", "w-bar"), track = el("span", "w-track"), fill = el("i");
@@ -1275,7 +1357,10 @@ $("who-btn").onclick = () => {
   for (const [name, did] of [...people].sort((a, b) => a[1][0].year - b[1][0].year)) {
     const card = el("div", "w-person"), face = FACES[name]?.[0] || c.T.cat?.ppl.find(p => p[0] === name)?.[1];
     if (face) { const img = el("img"); img.alt = ""; img.loading = "lazy"; img.src = commons(face, 120); card.append(img); }
-    card.append(el("h4", "", name));
+    const qid = FACES[name]?.[3] || c.T.cat?.ppl.find(p => p[0] === name)?.[5], h = el("h4");
+    if (qid) { const b = el("button", "w-name", name); b.type = "button"; b.dataset.person = "Q" + String(qid).replace(/^Q/, ""); h.append(b); }
+    else h.textContent = name;
+    card.append(h);
     did.forEach((n, i) => {
       if (i) card.append(", ");
       const b = el("button", "", `${n.name} (${n.when})`);
@@ -1292,6 +1377,8 @@ $("who-btn").onclick = () => {
   $("who").scrollTop = 0;
 };
 $("who-body").addEventListener("click", e => {
+  const p = e.target.closest("[data-person]");
+  if (p) return openPerson(p.dataset.person);
   const b = e.target.closest("[data-id]");
   if (b) { $("who").close(); select(chart.V.get(b.dataset.id)); }
 });

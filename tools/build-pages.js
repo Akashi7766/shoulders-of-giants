@@ -76,7 +76,7 @@ ${needs ? `<h2>Built directly on</h2>\n<ul>\n${needs}\n</ul>\n` : ""}${steps.len
 
 // ---------- the best-known catalog things ----------
 const meta = JSON.parse(fs.readFileSync(path.join(CAT, "meta.json"), "utf8")), known = new Map(); // qid number -> Wikipedias
-for (const f of fs.readdirSync(path.join(CAT, "s"))) for (const e of JSON.parse(fs.readFileSync(path.join(CAT, "s", f), "utf8"))) if (e[4] != null) known.set(e[0], e[4]);
+for (const f of fs.readdirSync(path.join(CAT, "s"))) for (const e of JSON.parse(fs.readFileSync(path.join(CAT, "s", f), "utf8"))) if (e[4] != null && e[2] !== meta.person) known.set(e[0], e[4]); // people get no page
 const top = [...known].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([k]) => k), shards = new Map(), made = [];
 const recOf = k => { const f = k % meta.shards; if (!shards.has(f)) shards.set(f, JSON.parse(fs.readFileSync(path.join(CAT, "i", f + ".json"), "utf8"))); return shards.get(f)[k]; };
 const ROLE = { i: "Invented", f: "Discovered", c: "Created", a: "Designed", d: "Designed", m: "Made", v: "Developed", w: "Written", r: "Directed", o: "Composed", s: "Performed" };
