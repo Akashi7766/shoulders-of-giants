@@ -6,6 +6,13 @@
 <title>Shoulders of Giants · what did it take to make it?</title>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1441304920349217" crossorigin="anonymous"></script>
 <meta name="description" content="Search anything people have made and see every discovery and invention it took, from the first stick tools 3.3 million years ago.">
+<link rel="canonical" href="https://akashi7766.github.io/shoulders-of-giants/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shoulders of Giants">
+<meta property="og:title" content="Shoulders of Giants · what did it take to make it?">
+<meta property="og:description" content="Search anything people have made and see every discovery and invention it took, from the first stick tools 3.3 million years ago.">
+<meta property="og:url" content="https://akashi7766.github.io/shoulders-of-giants/">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='24' cy='16' r='5' fill='%23ffcf7a'/%3E%3Cpath d='M2 6C12 6 12 16 19 16M2 26C12 26 12 16 19 16M2 16H19' stroke='%23eef1f7' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,11 +57,12 @@ button { font: inherit; color: inherit; }
 .search { position: relative; }
 .search input { width: 100%; color: var(--text); outline: none; }
 .suggest { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40; max-height: min(60vh, 460px); overflow: auto; margin: 0; padding: 6px; list-style: none; text-align: left; background: var(--panel); border: 1px solid var(--line-2); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); backdrop-filter: blur(16px); }
-.opt { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; cursor: pointer; }
+.opt { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; cursor: pointer; }
+.ot { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .opt[aria-selected="true"], .opt:hover { background: rgba(255, 255, 255, .08); }
 .oi { font: 24px/1 var(--emoji); text-align: center; }
 .on { font: 600 16px/1.25 var(--ui); }
-.ow { font: 12px var(--mono); color: var(--text-3); white-space: nowrap; }
+.ow { font: 12px var(--mono); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .suggest .none { padding: 12px 14px; color: var(--text-2); }
 
 /* ---------- home ---------- */
@@ -82,6 +90,8 @@ button { font: inherit; color: inherit; }
 .pn { margin-top: 10px; font: 600 15px/1.25 var(--ui); }
 .ps { margin-top: 3px; font: 12px var(--mono); color: var(--text-3); }
 .foot { margin-top: 40px; text-align: center; color: var(--text-3); font-size: 13px; }
+.foot.links { margin-top: 10px; }
+.foot a { color: var(--text-2); }
 
 /* ---------- chart page ---------- */
 #chart { position: fixed; inset: 0; }
@@ -307,6 +317,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
     <h2>Or start with one of these · <button class="btn plain" id="surprise" type="button">Surprise me</button></h2>
     <div class="grid" id="picks"></div>
     <p class="foot" id="foot"></p>
+    <p class="foot links"><a href="p/">Every chart as a page</a> · <a href="privacy.html">Privacy</a> · <a href="https://github.com/Akashi7766/shoulders-of-giants">GitHub</a></p>
   </section>
 </main>
 
@@ -465,44 +476,78 @@ const commons = (file, w) => `https://commons.wikimedia.org/wiki/Special:FilePat
 
 // ---------- search ----------
 const fold = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-const index = INVENTIONS.map(n => ({ n, name: fold(n.name), alias: fold(ALIASES[n.id] || ""), more: fold(n.who + " " + n.text) }));
-function search(raw) {
-  const q = fold(raw.trim().replace(/^(an?|the)\s+/i, "").replace(/\?$/, ""));
-  if (!q) return [];
+const key = s => fold(s).replace(/['’‘`]/g, ""); // for search: "Rubik's" = "rubiks"
+const clean = raw => raw.trim().replace(/^(an?|the)\s+/i, "").replace(/\?$/, "");
+const index = INVENTIONS.map(n => ({ n, name: key(n.name), alias: key(ALIASES[n.id] || ""), more: key(n.who + " " + n.text) }));
+function search(raw) { // the hand-made charts; .weak holds the ones that only mention it in their text
+  const q = key(clean(raw)), out = [];
+  out.weak = new Set();
+  if (!q) return out;
   const hits = [];
-  for (const it of index) {
+  const one = q => it => {
     const words = it.name.split(/[^a-z0-9]+/), alias = it.alias.split(" ");
-    const s = it.name === q ? 100 : it.name.startsWith(q) ? 70 : words.some(w => w.startsWith(q)) ? 55
+    return it.name === q ? 100 : it.name.startsWith(q) ? 70 : words.some(w => w.startsWith(q)) ? 55
       : alias.some(w => w.startsWith(q)) || it.alias.includes(q) ? 50 : it.name.includes(q) ? 35
       : q.length > 3 && it.more.includes(q) ? 8 : 0;
+  };
+  const sing = q.length > 3 && q.endsWith("s") ? one(q.slice(0, -1)) : () => 0, plain = one(q); // "cars" finds "Car"
+  for (const it of index) {
+    const s = Math.max(plain(it), sing(it));
     if (s) hits.push([it.n, s + Math.min(12, steps(it.n) / 12)]);
   }
-  return hits.sort((a, b) => b[1] - a[1]).slice(0, 8).map(h => h[0]);
+  for (const [n, sc] of hits.sort((a, b) => b[1] - a[1]).slice(0, 8)) { out.push(n); if (sc < 35) out.weak.add(n); }
+  return out;
 }
 // ---------- the big catalog: half a million made things from Wikidata, built by tools/build-catalog.js ----------
-// Search shards hold [Wikidata number, name, kind, year?] for every name word starting with a prefix, best known first.
+// Search shards hold [Wikidata number, name, kind, year, Wikipedias, ...] for every name word starting with a prefix, best known first.
+// Files are revalidated on each load (no-cache), so a new build never mixes with cached files from an old one.
 const CAT = { meta: null, s: new Map(), i: new Map() };
-const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
+const getJSON = url => fetch(url, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
 const catMeta = () => CAT.meta || (CAT.meta = getJSON("catalog/meta.json").then(m => ({ ...m, split: new Set(m.split) })));
+const words = s => key(s).split(/[^a-z0-9]+/).filter(Boolean);
+const toks = s => { // a name's search words, with hyphenated words also joined: "AK-47" -> ak, 47, ak47
+  const f = key(s), w = words(s);
+  for (const c of f.split(/\s+/)) if (/[^a-z0-9]/.test(c)) w.push(c.replace(/[^a-z0-9]/g, ""));
+  return w;
+};
+function lev(a, b, max) { // edit distance, or max + 1 as soon as it is over max
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (Math.min(...cur) > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+const near = (x, t) => { const max = x.length >= 8 ? 2 : x.length >= 4 ? 1 : 0; return max > 0 && (lev(x, t, max) <= max || lev(x, t.slice(0, x.length), max) <= max); };
+const shard = k => CAT.s.get(k) || CAT.s.set(k, getJSON(`catalog/s/${k}_.json`).catch(() => [])).get(k);
 async function catSearch(raw) {
-  const words = fold(raw.trim().replace(/^(an?|the)\s+/i, "").replace(/\?$/, "")).split(/[^a-z0-9]+/).filter(Boolean);
-  const w = words.reduce((a, b) => b.length > a.length ? b : a, "");
+  const ws = words(clean(raw)), w = ws.reduce((a, b) => b.length > a.length ? b : a, "");
   if (w.length < 2) return [];
-  const m = await catMeta();
-  let k = 2;
-  while (k < w.length && m.split.has(w.slice(0, k))) k++;
-  const key = w.slice(0, k), q = words.join(" "), hits = [];
-  if (!CAT.s.has(key)) CAT.s.set(key, getJSON(`catalog/s/${key}_.json`).catch(() => []));
-  for (const [id, name, kind, year] of await CAT.s.get(key)) {
-    const f = fold(name), toks = f.split(/[^a-z0-9]+/);
-    if (!words.every(x => toks.some(t => t.startsWith(x)))) continue;
-    hits.push({ hit: true, id: "Q" + id, name, icon: m.kinds[kind]?.[1] || "🔹", kind: m.kinds[kind]?.[0] || "",
-      when: year == null ? "" : fmtYear(year), score: f === q ? 2 : f.startsWith(q) ? 1 : 0 });
+  const m = await catMeta(), q = ws.join(" "), hits = [], seen = new Set();
+  const keyOf = x => { let k = 2; while (k < x.length && m.split.has(x.slice(0, k))) k++; return x.slice(0, k); };
+  const add = (e, fuzzy) => { // e: [qid number, name, kind, year, Wikipedias, short description, other names]
+    const [id, name, kind, year, s = 0, desc, also] = e, names = [name, ...(also ? also.split("|") : [])];
+    const t = names.flatMap(toks), ok = fuzzy ? x => t.some(y => y.startsWith(x) || near(x, y)) : x => t.some(y => y.startsWith(x));
+    if (seen.has(id) || !ws.every(ok)) return;
+    seen.add(id);
+    const full = names.map(x => words(x).join(" ").replace(/^(the|an?) /, "")), flat = q.replace(/ /g, ""); // "The Beatles" = "beatles"
+    const exact = full.some(x => x === q || x.replace(/ /g, "") === flat);
+    hits.push({ hit: true, id: "Q" + id, name, icon: m.kinds[kind]?.[1] || "🔹", kind: m.kinds[kind]?.[0] || "", desc: desc || "",
+      when: year == null ? "" : fmtYear(year), score: Math.log2(s + 1) + (exact ? 3 : full.some(x => x.startsWith(q)) ? 1.5 : 0) });
+  };
+  for (const e of await shard(keyOf(w))) add(e, false);
+  if (!hits.length) { // nothing: allow a typo or two, looking in every word's list and the best-known list above it
+    const keys = new Set(ws.filter(x => x.length >= 2).flatMap(x => { const k = keyOf(x); return k.length > 2 ? [k, k.slice(0, -1)] : [k]; }));
+    for (const k of keys) for (const e of await shard(k)) add(e, true);
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 const ROLE = { i: ["Inventor", "Invented"], f: ["Discoverer", "Discovered"], c: ["Creator", "Created"], a: ["Architect", "Designed"],
-  d: ["Designer", "Designed"], m: ["Maker", "Made"], v: ["Developer", "Developed"] };
+  d: ["Designer", "Designed"], m: ["Maker", "Made"], v: ["Developer", "Developed"], w: ["Author", "Written"], r: ["Director", "Directed"],
+  o: ["Composer", "Composed"], s: ["Performer", "Performed"] };
 function catNode(id, rec, m) { // a catalog record becomes a chart step that hangs off the hand-made charts
   const [name, desc, year, title, img, kind, icon, built = [], ppl = [], makers = [], at = [], links = []] = rec;
   const needs = {};
@@ -538,8 +583,9 @@ function combobox(input, list, onPick) {
       li.dataset.i = i;
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", String(i === active));
-      li.append(el("span", "oi", n.icon), el("span", "on", n.name),
-        el("span", "ow", n.hit ? [n.kind, n.when].filter(Boolean).join(" · ") : `${n.when} · ${steps(n)} steps`));
+      const t = el("span", "ot");
+      t.append(el("span", "on", n.name), el("span", "ow", n.hit ? [n.kind, n.when, n.desc].filter(Boolean).join(" · ") : `${n.when} · ${steps(n)} steps`));
+      li.append(el("span", "oi", n.icon), t);
       return li;
     }));
     if (input.value.trim() && !items.length && !waiting) list.append(el("li", "none", "Nothing matches yet. Try “phone”, “plane”, “vaccine” or “internet”."));
@@ -550,19 +596,21 @@ function combobox(input, list, onPick) {
   };
   const update = () => { // the hand-made charts first, then the catalog when its shard arrives
     const s = ++seq, raw = input.value;
-    items = search(raw); active = items.length ? 0 : -1; waiting = true; render();
+    const cur = search(raw);
+    items = cur; active = items.length ? 0 : -1; waiting = true; render();
     catSearch(raw).catch(() => []).then(more => {
       if (s !== seq) return;
-      const have = new Set(items.map(n => fold(n.name)));
-      items = items.concat(more.filter(n => !have.has(fold(n.name)))).slice(0, 14);
-      if (active < 0 && items.length) active = 0;
+      const have = new Set(cur.map(n => fold(n.name)));
+      items = [...cur.filter(n => !cur.weak.has(n)), ...more.filter(n => !have.has(fold(n.name))), ...cur.filter(n => cur.weak.has(n))].slice(0, 14);
+      active = items.length ? 0 : -1;
       waiting = false;
       render();
     });
   };
   const pick = n => { input.value = ""; items = []; seq++; close(); input.blur(); onPick(n); };
   const go = async () => {
-    const raw = input.value, n = items[active] || search(raw)[0] || (await catSearch(raw).catch(() => []))[0];
+    const raw = input.value, cur = search(raw);
+    const n = items[active] || cur.find(x => !cur.weak.has(x)) || (await catSearch(raw).catch(() => []))[0] || cur[0];
     if (n) pick(n); else input.focus();
   };
   input.addEventListener("input", update);
@@ -808,7 +856,7 @@ function draw(T, ahead) {
   }
   // header: name, numbers, the short version, which way we're looking
   $("tc-icon").textContent = T.icon;
-  $("tc-kicker").textContent = ahead ? "What it made possible" : "What it took to make";
+  $("tc-kicker").textContent = ahead ? "What it made possible" : T.cat ? "What it took to make · built automatically from Wikidata" : "What it took to make";
   $("tc-name").textContent = T.name;
   const fields = new Set(c.order.map(n => n.lane)), N = c.order.length, fieldsText = `${fields.size} field${fields.size > 1 ? "s" : ""} of knowledge`;
   const recent = Math.round(c.order.filter(n => n.year >= 1825).length / N * 100);

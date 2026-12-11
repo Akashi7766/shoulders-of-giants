@@ -1,0 +1,23 @@
+/* Plain pages: privacy policy and the one-page summaries in p/ (the app itself is index.html) */
+:root { color-scheme: dark; --bg: #0a0d13; --text: #eef1f7; --text-2: #aab3c3; --text-3: #6f798c; --gold: #ffcf7a; --line: rgba(255, 255, 255, .1); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.65 "Instrument Sans", system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 28px 22px 64px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; text-decoration: none; }
+.brand svg { width: 28px; height: 28px; }
+h1 { margin: 0 0 10px; font: 500 clamp(32px, 6vw, 48px)/1.1 "Fraunces", Georgia, serif; letter-spacing: -.02em; }
+h2 { margin: 40px 0 10px; font: 500 24px/1.25 "Fraunces", Georgia, serif; }
+p, li { color: var(--text-2); }
+a { color: var(--gold); }
+.lead { font-size: 19px; color: var(--text); }
+.meta { color: var(--text-3); font-size: 14px; }
+.btn { display: inline-block; margin: 22px 0 8px; padding: 12px 20px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 700; text-decoration: none; }
+ol.steps { padding-left: 0; list-style: none; border-left: 2px solid var(--line); }
+ol.steps li { position: relative; margin: 0 0 18px; padding-left: 22px; }
+ol.steps li::before { content: ""; position: absolute; left: -7px; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); }
+ol.steps b { color: var(--text); }
+ol.steps .yr { display: block; color: var(--text-3); font: 13px "IBM Plex Mono", ui-monospace, monospace; }
+ul.cols { columns: 2 260px; padding-left: 18px; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 14px; }
+footer a { color: var(--text-2); }

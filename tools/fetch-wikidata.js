@@ -36,37 +36,59 @@ const wikiTitles = [...new Set([...curatedTitles, ...CONCEPTS.flatMap(r => title
 // Ways a Wikipedia title may appear in Wikidata: the article itself, or a label ("Table (furniture)" -> "table").
 const variants = t => { const b = t.replace(/ \([^)]*\)$/, ""), lc = x => x[0].toLowerCase() + x.slice(1); return [...new Set([t, lc(t), b, lc(b)])]; };
 
+// Well-known works (paintings, films, TV, albums, songs, books, plays, comics): only items in 10+ Wikipedias.
+const WORKS = `wd:Q3305213 wd:Q11424 wd:Q202866 wd:Q24869 wd:Q93204 wd:Q5398426 wd:Q581714 wd:Q1259759 wd:Q15416 wd:Q482994
+  wd:Q208569 wd:Q209939 wd:Q222910 wd:Q169930 wd:Q7366 wd:Q134556 wd:Q105543609 wd:Q204370 wd:Q1344 wd:Q7725634 wd:Q8261 wd:Q571
+  wd:Q5185279 wd:Q25379 wd:Q49084 wd:Q149537 wd:Q47461344 wd:Q14406742 wd:Q21198342 wd:Q179461 wd:Q2743`;
+const WORK_FROM = `VALUES ?wc { ${WORKS} } ?item wdt:P31 ?wc ; wikibase:sitelinks ?s FILTER(?s >= 10)
+    ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/>`;
+const WSET = `{ SELECT DISTINCT ?item WHERE { ${WORK_FROM} . } }`;
+
+// the earliest year an item has for each of the date properties
+const dateQ = (S, props) => `SELECT ?itemq ?p (MIN(?y) AS ?yr) WHERE { ${S}
+    ${union(props, "?item", "?d")}
+    BIND(YEAR(?d) AS ?y) BIND(STRAFTER(STR(?item), "entity/") AS ?itemq) } GROUP BY ?itemq ?p`;
+// The tables kept for every item of a set S; who = the roles of the people worth naming.
+const perSet = (S, who) => ({
+  label: () => `SELECT ${QID("item")} ?l WHERE { ${S} ?item @en@rdfs:label ?l }`,
+  // names that are the same in every language ("iPhone 5") are often kept only as the multilingual label
+  mul: () => `SELECT ${QID("item")} ?l WHERE { ${S} ?item @mul@rdfs:label ?l }`,
+  desc: () => `SELECT ${QID("item")} ?d WHERE { ${S} ?item @en@schema:description ?d }`,
+  cls: () => `SELECT ${QID("item")} ?p ${QID("v")} WHERE { ${S} ${union(["P31", "P279"], "?item", "?v")} }`,
+  clslabel: () => `SELECT ${QID("v")} ?vl WHERE {
+    { SELECT DISTINCT ?v WHERE { ${S} ?item wdt:P31|wdt:P279 ?v } } ?v @en@rdfs:label ?vl }`,
+  rel: () => `SELECT ${QID("item")} ?p ${QID("v")} ?vl WHERE { ${S}
+    ${union(["P186", "P2283", "P527", "P144", "P155", "P156"], "?item", "?v")} ?v @en@rdfs:label ?vl }`,
+  date: () => dateQ(S, ["P575", "P571", "P577", "P1619", "P729"]),
+  img: () => `SELECT ?itemq (SAMPLE(?f) AS ?file) WHERE { ${S}
+    ?item wdt:P18 ?im BIND(STRAFTER(STR(?im), "FilePath/") AS ?f) BIND(STRAFTER(STR(?item), "entity/") AS ?itemq) } GROUP BY ?itemq`,
+  who: () => `SELECT ${QID("item")} ?p ${QID("a")} ?al WHERE { ${S}
+    ${union(who, "?item", "?a")} ?a @en@rdfs:label ?al }`,
+  people: () => `SELECT ?aq (SAMPLE(?f) AS ?img) (MIN(?by) AS ?born) (MIN(?dy) AS ?died) WHERE {
+    { SELECT DISTINCT ?a WHERE { ${S} ?item ${who.map(p => "wdt:" + p).join("|")} ?a . ?a wdt:P31 wd:Q5 } }
+    OPTIONAL { ?a wdt:P18 ?im BIND(STRAFTER(STR(?im), "FilePath/") AS ?f) }
+    OPTIONAL { ?a wdt:P569 ?b BIND(YEAR(?b) AS ?by) }
+    OPTIONAL { ?a wdt:P570 ?dd BIND(YEAR(?dd) AS ?dy) }
+    BIND(STRAFTER(STR(?a), "entity/") AS ?aq) } GROUP BY ?aq`,
+  place: () => `SELECT DISTINCT ${QID("item")} ?cl WHERE { ${S}
+    { ?item wdt:P495 ?c } UNION { ?item wdt:P17 ?c } ?c @en@rdfs:label ?cl }`,
+  // more kinds of date, for things that have none of the above: first flight, first performance, date of the first one,
+  // start time, earliest written record
+  date2: () => dateQ(S, ["P606", "P1191", "P7124", "P580", "P1249"]),
+  // other English names, for search ("PS5"); only for well-known items (15+ Wikipedias), to keep the download small
+  alias: () => `SELECT ${QID("item")} ?a WHERE { ${S} ?item wikibase:sitelinks ?s FILTER(?s >= 15) ?item @en@skos:altLabel ?a FILTER(STRLEN(?a) <= 30) }`,
+  // the same for names kept only as multilingual aliases ("PS5" for PlayStation 5)
+  malias: () => `SELECT ${QID("item")} ?a WHERE { ${S} ?item wikibase:sitelinks ?s FILTER(?s >= 15) ?item @mul@skos:altLabel ?a FILTER(STRLEN(?a) <= 30) }`,
+});
+
 const QUERIES = {
   set: () => `SELECT ${QID("item")} ?s ?t WHERE {
     { SELECT DISTINCT ?item ?t WHERE {
       { VALUES ?root { ${ROOTS} } ?item wdt:P31|wdt:P279 ?c . ?c wdt:P279* ?root } UNION { ?item wdt:P61 ?x }
       ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?t . } }
     ?item wikibase:sitelinks ?s }`,
-  label: () => `SELECT ${QID("item")} ?l WHERE { ${SET} ?item @en@rdfs:label ?l }`,
-  // names that are the same in every language ("iPhone 5") are often kept only as the multilingual label
-  mul: () => `SELECT ${QID("item")} ?l WHERE { ${SET} ?item @mul@rdfs:label ?l }`,
-  desc: () => `SELECT ${QID("item")} ?d WHERE { ${SET} ?item @en@schema:description ?d }`,
-  cls: () => `SELECT ${QID("item")} ?p ${QID("v")} WHERE { ${SET} ${union(["P31", "P279"], "?item", "?v")} }`,
-  clslabel: () => `SELECT ${QID("v")} ?vl WHERE {
-    { SELECT DISTINCT ?v WHERE { ${SET} ?item wdt:P31|wdt:P279 ?v } } ?v @en@rdfs:label ?vl }`,
-  rel: () => `SELECT ${QID("item")} ?p ${QID("v")} ?vl WHERE { ${SET}
-    ${union(["P186", "P2283", "P527", "P144", "P155", "P156"], "?item", "?v")} ?v @en@rdfs:label ?vl }`,
+  ...perSet(SET, ["P61", "P170", "P84", "P287", "P176", "P178"]),
   p279: null, // subclass-of links above the classes in cls and rel, fetched level by level: see p279() below
-  date: () => `SELECT ?itemq ?p (MIN(?y) AS ?yr) WHERE { ${SET}
-    ${union(["P575", "P571", "P577", "P1619", "P729"], "?item", "?d")}
-    BIND(YEAR(?d) AS ?y) BIND(STRAFTER(STR(?item), "entity/") AS ?itemq) } GROUP BY ?itemq ?p`,
-  img: () => `SELECT ?itemq (SAMPLE(?f) AS ?file) WHERE { ${SET}
-    ?item wdt:P18 ?im BIND(STRAFTER(STR(?im), "FilePath/") AS ?f) BIND(STRAFTER(STR(?item), "entity/") AS ?itemq) } GROUP BY ?itemq`,
-  who: () => `SELECT ${QID("item")} ?p ${QID("a")} ?al WHERE { ${SET}
-    ${union(["P61", "P170", "P84", "P287", "P176", "P178"], "?item", "?a")} ?a @en@rdfs:label ?al }`,
-  people: () => `SELECT ?aq (SAMPLE(?f) AS ?img) (MIN(?by) AS ?born) (MIN(?dy) AS ?died) WHERE {
-    { SELECT DISTINCT ?a WHERE { ${SET} ?item wdt:P61|wdt:P170|wdt:P84|wdt:P287|wdt:P176|wdt:P178 ?a . ?a wdt:P31 wd:Q5 } }
-    OPTIONAL { ?a wdt:P18 ?im BIND(STRAFTER(STR(?im), "FilePath/") AS ?f) }
-    OPTIONAL { ?a wdt:P569 ?b BIND(YEAR(?b) AS ?by) }
-    OPTIONAL { ?a wdt:P570 ?dd BIND(YEAR(?dd) AS ?dy) }
-    BIND(STRAFTER(STR(?a), "entity/") AS ?aq) } GROUP BY ?aq`,
-  place: () => `SELECT DISTINCT ${QID("item")} ?cl WHERE { ${SET}
-    { ?item wdt:P495 ?c } UNION { ?item wdt:P17 ?c } ?c @en@rdfs:label ?cl }`,
   curated: () => `SELECT ?t ?itemq (SAMPLE(?f) AS ?img) WHERE {
     VALUES ?t { ${curatedTitles.map(lit).join(" ")} }
     ?art schema:name ?t ; schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> .
@@ -88,6 +110,10 @@ const QUERIES = {
     OPTIONAL { ?p wdt:P569 ?b BIND(YEAR(?b) AS ?by) }
     OPTIONAL { ?p wdt:P570 ?dd BIND(YEAR(?dd) AS ?dy) }
     BIND(STRAFTER(STR(?p), "entity/") AS ?pq) } GROUP BY ?n ?pq ?s ?t`,
+  // the works: the same tables, saved as w-<name>.tsv; their people are creators, authors, directors, composers, performers
+  "w-set": () => `SELECT ${QID("item")} ?s ?t WHERE { { SELECT DISTINCT ?item ?s ?t WHERE { ${WORK_FROM} ; schema:name ?t . } } }`,
+  ...Object.fromEntries(Object.entries(perSet(WSET, ["P170", "P50", "P57", "P86", "P175"])).map(([k, q]) => ["w-" + k, q])),
+  "w-p279": null,
 };
 
 // SPARQL TSV -> rows of plain strings ("Q42", "Eiffel Tower", "1889").
@@ -148,25 +174,26 @@ async function sparql(name, file) {
 }
 // Every subclass-of link above the classes the catalog uses (its items' classes and what they're made of,
 // use or are based on), one level at a time in batches: QLever's P279* from that many classes runs out of time.
-async function p279(file) {
+async function p279(file, pre = "") { // pre "w-": only the classes the works add
   const seen = new Set(), links = [];
   let next = [];
+  if (pre) for (const [c] of tsv(path.join(out, "p279.tsv"))) seen.add(c);
   const add = q => { if (/^Q\d+$/.test(q) && !seen.has(q)) { seen.add(q); next.push(q); } };
-  for (const r of tsv(path.join(out, "cls.tsv"))) add(r[2]);
-  for (const r of tsv(path.join(out, "rel.tsv"))) if (["P186", "P2283", "P527", "P144"].includes(r[1])) add(r[2]);
+  for (const r of tsv(path.join(out, pre + "cls.tsv"))) add(r[2]);
+  for (const r of tsv(path.join(out, pre + "rel.tsv"))) if (["P186", "P2283", "P527", "P144"].includes(r[1])) add(r[2]);
   for (let level = 1; next.length; level++) {
     const now = next;
     next = [];
     for (let i = 0; i < now.length; i += 10000) {
       const vals = now.slice(i, i + 10000).map(q => "wd:" + q).join(" ");
-      const { text } = await query("p279", `SELECT ${QID("c")} ${QID("p")} WHERE { VALUES ?c { ${vals} } ?c wdt:P279 ?p }`);
+      const { text } = await query(pre + "p279", `SELECT ${QID("c")} ${QID("p")} WHERE { VALUES ?c { ${vals} } ?c wdt:P279 ?p }`);
       for (const [c, p] of parse(text)) { links.push(`${c}\t${p}`); add(p); }
       await sleep(1000);
     }
-    console.log(`p279: level ${level} done, ${links.length} links, ${next.length} classes for the next level`);
+    console.log(`${pre}p279: level ${level} done, ${links.length} links, ${next.length} classes for the next level`);
   }
   save(file, "?c\t?p\n" + links.join("\n") + "\n");
-  console.log(`p279: ${links.length} rows, ${seen.size} classes`);
+  console.log(`${pre}p279: ${links.length} rows, ${seen.size} classes`);
 }
 
 if (require.main === module) (async () => {
@@ -176,6 +203,6 @@ if (require.main === module) (async () => {
     if (only.size && !only.has(name)) continue;
     const file = path.join(out, name + ".tsv");
     if (fs.existsSync(file) && fs.statSync(file).size > 0) { console.log(`${name}: already downloaded`); continue; }
-    await (name === "p279" ? p279(file) : sparql(name, file));
+    await (name.endsWith("p279") ? p279(file, name.slice(0, -4)) : sparql(name, file));
   }
 })().catch(e => { console.error(e.message); process.exit(1); });

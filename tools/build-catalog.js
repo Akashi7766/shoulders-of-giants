@@ -1,6 +1,6 @@
 // Builds the static catalog from the Wikidata tables that fetch-wikidata.js downloaded:
 //   catalog/meta.json       item count, shard layout, kinds of thing
-//   catalog/s/<prefix>_.json search shards: [qid number, name, kind index, year?], best known first
+//   catalog/s/<prefix>_.json search shards: [qid number, name, kind index, year or null, Wikipedias, short description?, other names?], best known first
 //   catalog/i/<n>.json       items by qid number % SHARDS (record layout: see FIELDS below)
 //   faces.js                 portraits for the people named in data.js
 // Usage: node tools/build-catalog.js <raw-dir>
@@ -19,11 +19,11 @@ const FIELDS = ["name", "description", "year", "wikipedia title (0 = same as nam
   "icon", "built on [[chart id, why]]", "people [[name, image, born, died, role, qid]]", "makers [[name, role]]",
   "countries", "links [[code, label, qid number or chart id or 0]]"];
 // Wikidata classes that are services, broadcasts, works, wiki pages or other non-things: being any of these drops an item
-// (radio and TV, schools, train and bus services, proteins and enzymes, wiki pages, films, TV, music, papers,
+// (radio and TV, schools, train and bus services, proteins and enzymes, wiki pages, scientific papers,
 // asteroids, comets, galaxies, star clusters and exoplanets, taxa and anatomy, diseases, "X in country" overviews, speeches).
 const EXCLUDE = new Set(`Q14350 Q2001305 Q561068 Q1555508 Q2635894 Q526877 Q1080794 Q4671329 Q5155053 Q269770 Q15141321
   Q91908084 Q67454740 Q5421693 Q3240003 Q98374631 Q8054 Q2023000 Q17146139 Q18711811 Q15184295 Q116152754 Q1616075
-  Q11424 Q5398426 Q482994 Q7366 Q134556 Q13442814 Q4167410 Q4167836 Q13406463
+  Q13442814 Q4167410 Q4167836 Q13406463
   Q3863 Q217526 Q265392 Q59423687 Q6592 Q12136 Q112193867 Q929833 Q67015883 Q84467700 Q67101749 Q417841
   Q10876391 Q554211 Q64801076 Q104666804 Q74817647
   Q2488 Q192078 Q318 Q184348 Q195577 Q44559 Q11416914 Q1060455 Q1632885 Q11387 Q11276 Q168845 Q13632 Q11282
@@ -31,11 +31,24 @@ const EXCLUDE = new Set(`Q14350 Q2001305 Q561068 Q1555508 Q2635894 Q526877 Q1080
 // Organisations, honours, places and natural features: an item that is only these is dropped
 // (a museum that is also a charity stays).
 const NOT_MADE = new Set(`Q43229 Q4830453 Q6881511 Q891723 Q783794 Q163740 Q192283 Q249556 Q708676 Q2742167 Q4287745
-  Q3918 Q3914 Q917182 Q618779 Q193622 Q223371 Q486972 Q7725634
+  Q3918 Q3914 Q917182 Q618779 Q193622 Q223371 Q486972
   Q23397 Q4022 Q8502 Q23442 Q34038 Q35509 Q35666 Q8072 Q39594 Q37901 Q54050 Q46831 Q165 Q9430 Q40080 Q12089225`.split(/\s+/));
 const JUNK = /^(Template|Module|Category|Wikipedia|Portal|Help|File|Draft|Book|TimedText|MediaWiki|User|Special|List of|Lists of|Index of|Outline of|Timeline of)\b/;
 
-const read = name => { const t0 = Date.now(), rows = tsv(path.join(RAW, name + ".tsv")); console.log(`read ${name}: ${rows.length} rows (${Date.now() - t0} ms)`); return rows; };
+// Each table may have a works part (w-<name>.tsv, from the second download); rows about items already in the main set are skipped.
+const ITEM_TABLES = new Set(["set", "label", "mul", "desc", "cls", "rel", "date", "date2", "img", "who", "place", "alias", "malias"]);
+let mainQ = null;
+function read(name) {
+  const t0 = Date.now(), file = path.join(RAW, name + ".tsv"), wfile = path.join(RAW, "w-" + name + ".tsv");
+  let rows = fs.existsSync(file) ? tsv(file) : [];
+  if (fs.existsSync(wfile)) {
+    if (!mainQ) mainQ = new Set(tsv(path.join(RAW, "set.tsv")).map(r => r[0]));
+    const more = tsv(wfile);
+    rows = rows.concat(ITEM_TABLES.has(name) ? more.filter(r => !mainQ.has(r[0])) : more);
+  }
+  console.log(`read ${name}: ${rows.length} rows (${Date.now() - t0} ms)`);
+  return rows;
+}
 const qn = q => +q.slice(1);
 const push = (m, k, v) => (m.get(k) || m.set(k, []).get(k)).push(v);
 const fold = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
@@ -100,7 +113,9 @@ const pick = (name, f) => { const m = new Map(); for (const r of read(name)) { c
 const label = pick("label", (m, k, r) => m.set(k, r[1])), mul = pick("mul", (m, k, r) => m.set(k, r[1]));
 const desc = pick("desc", (m, k, r) => m.set(k, r[1]));
 const img = pick("img", (m, k, r) => m.set(k, r[1].replace(/%20/g, "_")));
-const dates = pick("date", (m, k, [, p, y]) => { if (y !== "" && +y >= -3.5e6 && +y <= 2026) (m.get(k) || m.set(k, {}).get(k))[p] = +y; });
+const addDate = (m, k, [, p, y]) => { if (y !== "" && +y >= -3.5e6 && +y <= 2026) (m.get(k) || m.set(k, {}).get(k))[p] = +y; };
+const dates = pick("date", addDate);
+for (const [k, d] of pick("date2", addDate)) dates.set(k, Object.assign(d, dates.get(k)));
 const rels = pick("rel", (m, k, [, p, v, vl]) => push(m, k, [p, v, vl]));
 const who = pick("who", (m, k, [, p, a, al]) => push(m, k, [p, a, al]));
 // Wikidata's names for the countries data.js already has, so they count toward the right part of the world
@@ -112,7 +127,8 @@ const clsLabel = new Map(read("clslabel"));
 const people = new Map(read("people").map(([a, im, b, d]) => [a, [im ? im.replace(/%20/g, "_") : 0, b === "" ? null : +b, d === "" ? null : +d]]));
 
 // ---------- per item ----------
-const YEAR_FROM = ["P575", "P571", "P577", "P1619", "P729"];
+// first found wins; P1249 (earliest written record) is downloaded but not used: it dates the word, not the thing (pencil sharpener 8 BCE)
+const YEAR_FROM = ["P575", "P571", "P577", "P1619", "P729", "P606", "P1191", "P7124", "P580"];
 const yearOf = k => { const d = dates.get(k); if (d) for (const p of YEAR_FROM) if (p in d) return d[p]; return null; };
 const REL_WHY = { P186: l => `made of ${l}`, P2283: l => `uses ${l}`, P527: l => `its ${l}`, P144: l => `based on ${l}` };
 const DISCOVERY = new Set(["telescope", "space_telescope", "microscope", "germ_theory", "euclid", "turing", "newton", "electron",
@@ -124,7 +140,7 @@ function rowsOf(k) { // the closest concept rows to the thing itself or the clas
   for (const [, v] of cls.get(k) || []) for (const [r, d] of rowsOfClass(v)) closer(rows, r, d + 1);
   return nearest(rows);
 }
-function anchorsOf(k, year) {
+function anchorsOf(k, year, est) { // est: a likely early year for an undated item
   const found = new Map(), rows = rowsOf(k);
   for (const [p, v, vl] of rels.get(k) || []) {
     if (!REL_WHY[p]) continue;
@@ -145,14 +161,14 @@ function anchorsOf(k, year) {
       }
       list = [...back.values()];
     } else list = ok;
-  }
-  if (!list.length) list = [year != null && year < -3.3e6 ? { id: "sticks", why: "the simplest tools", y: -3.5e6 } : { id: "stone_tools", why: "made with tools", y: -3.3e6 }];
-  list = list.filter(a => !list.some(b => b !== a && rootsOf(b.id).has(a.id)));
-  list.sort((a, b) => b.y - a.y || b.rel - a.rel);
+  } else if (est != null) { const ok = list.filter(a => a.y <= est); if (ok.length) list = ok; }
+  list = tidy(list);
   const icons = [...rows].map(r => CONCEPTS[r]).filter(r => list.some(a => a.id === r[0])).map(r => r[3]);
   const discovery = [...rows].some(r => DISCOVERY.has(CONCEPTS[r][0]));
-  return { list: list.slice(0, 3), icon: icons[0] || byId.get(list[0].id).icon, discovery };
+  return { list, icon: icons[0] || (list.length ? byId.get(list[0].id).icon : null), discovery };
 }
+// drop steps that are already behind another step, newest first, at most three
+const tidy = list => list.filter(a => !list.some(b => b !== a && rootsOf(b.id).has(a.id))).sort((a, b) => b.y - a.y || b.rel - a.rel).slice(0, 3);
 
 // kind = the item's most common class across the catalog (P31, or P279 for kinds of things)
 const freq = new Map();
@@ -175,13 +191,39 @@ function commonKind(c) { // the kind itself if enough items share it, else its c
   return null;
 }
 
-const ROLE = { P61: "i", P170: "c", P84: "a", P287: "d", P176: "m", P178: "v" };
+const ROLE = { P61: "i", P170: "c", P84: "a", P287: "d", P176: "m", P178: "v", P50: "w", P57: "r", P86: "o", P175: "s" };
 const LINK = { P279: "k", P186: "m", P2283: "u", P527: "p", P144: "b", P155: "a", P156: "n" };
 const nice = s => /^[a-z][^A-Z]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s;
-const kinds = new Map(), kindIcons = new Map(), records = new Map(), stats = { img: 0, year: 0, people: 0, faces: 0, links: 0, anchors: new Map() };
+const kinds = new Map(), kindIcons = new Map(), records = new Map();
+const stats = { img: 0, year: 0, people: 0, faces: 0, links: 0, anchors: new Map(), byKind: 0, tools: 0 };
+const kindC = new Map([...items.keys()].map(k => [k, kindRaw.get(k) && commonKind(kindRaw.get(k))]));
+// an undated item is checked against an early year for its kind (the 10th percentile of its dated ones),
+// so undated toilet paper does not get antiseptic surgery behind it
+const kindYears = new Map();
+for (const k of items.keys()) { const y = yearOf(k), c = kindC.get(k); if (y != null && c) push(kindYears, c, y); }
+const estYear = new Map([...kindYears].filter(([, ys]) => ys.length >= 10).map(([c, ys]) => [c, ys.sort((a, b) => a - b)[Math.floor(ys.length / 10)]]));
+const anchors = new Map(), kindSteps = new Map(), kindAnchored = new Map(); // kind -> chart id -> [items, why]; kind -> items with steps
+for (const k of items.keys()) {
+  const year = yearOf(k), c = kindC.get(k), a = anchorsOf(k, year, year == null && c ? estYear.get(c) : null);
+  anchors.set(k, a);
+  if (c && a.list.length) {
+    kindAnchored.set(c, (kindAnchored.get(c) || 0) + 1);
+    const m = kindSteps.get(c) || kindSteps.set(c, new Map()).get(c);
+    for (const x of a.list) (m.get(x.id) || m.set(x.id, [0, x.why]).get(x.id))[0]++;
+  }
+}
+for (const [k, a] of anchors) { // nothing found: the steps most things of its kind share (if they do), else plain tools
+  if (a.list.length) continue;
+  const c = kindC.get(k), year = yearOf(k) ?? estYear.get(c), m = kindSteps.get(c) || new Map(), most = 0.4 * (kindAnchored.get(c) || 0);
+  a.list = tidy([...m].filter(([id, [n]]) => n >= 5 && n >= most && (year == null || byId.get(id).year <= year))
+    .sort((x, y) => y[1][0] - x[1][0]).slice(0, 2).map(([id, [, why]]) => ({ id, why, y: byId.get(id).year, rel: false })));
+  if (a.list.length) stats.byKind++;
+  else { stats.tools++; a.list = [year != null && year < -3.3e6 ? { id: "sticks", why: "the simplest tools", y: -3.5e6 } : { id: "stone_tools", why: "made with tools", y: -3.3e6 }]; }
+  a.icon = byId.get(a.list[0].id).icon;
+}
 for (const [k, it] of items) {
-  const name = nice(label.get(k) || mul.get(k) || it.t.replace(/ \([^)]*\)$/, "")), year = yearOf(k), a = anchorsOf(k, year);
-  const kc = kindRaw.get(k) && commonKind(kindRaw.get(k));
+  const name = nice(label.get(k) || mul.get(k) || it.t.replace(/ \([^)]*\)$/, "")), year = yearOf(k), a = anchors.get(k);
+  const kc = kindC.get(k);
   let ki = -1;
   if (kc) {
     if (!kinds.has(kc)) kinds.set(kc, kinds.size);
@@ -191,7 +233,7 @@ for (const [k, it] of items) {
   }
   const ppl = [], makers = [], seen = new Set();
   for (const [p, ag, al] of who.get(k) || []) {
-    if (seen.has(ag)) continue;
+    if (seen.has(ag) || /^(group of authors|various authors|anonymous|unknown)/i.test(al)) continue;
     seen.add(ag);
     const role = p === "P61" && a.discovery ? "f" : ROLE[p];
     if (people.has(ag)) { if (ppl.length < 4) ppl.push([al, ...people.get(ag), role, qn(ag)]); }
@@ -219,7 +261,35 @@ for (const [k, it] of items) {
 }
 
 // ---------- search shards ----------
-const tokens = k => [...new Set(fold(records.get(k)[0]).split(/[^a-z0-9]+/).filter(w => w.length >= 2))];
+const alias = pick("alias", (m, k, r) => push(m, k, r[1]));
+for (const [k, list] of pick("malias", (m, k, r) => push(m, k, r[1]))) alias.set(k, [...(alias.get(k) || []), ...list]);
+const words = s => { // search words: folded, apostrophes dropped, hyphenated words also joined ("ak47", "xray")
+  const f = fold(s).replace(/['’‘`]/g, ""), w = f.split(/[^a-z0-9]+/);
+  for (const c of f.split(/\s+/)) if (/[^a-z0-9]/.test(c)) w.push(c.replace(/[^a-z0-9]/g, ""));
+  return w.filter(x => x.length >= 2);
+};
+const aliasesOf = new Map(); // up to three short other names that add new words ("PS5")
+for (const [k, list] of alias) {
+  const have = new Set(words(records.get(k)[0])), out = [];
+  for (const a of [...new Set(list)].sort((x, y) => x.length - y.length)) {
+    const w = words(a).filter(x => !have.has(x));
+    if (!w.length || out.length >= 3) continue;
+    out.push(a);
+    for (const x of w) have.add(x);
+  }
+  if (out.length) aliasesOf.set(k, out);
+}
+const tokens = k => [...new Set([...words(records.get(k)[0]), ...(aliasesOf.get(k) || []).flatMap(words)])];
+const nameN = new Map();
+for (const rec of records.values()) { const f = fold(rec[0]); nameN.set(f, (nameN.get(f) || 0) + 1); }
+const short = d => d.length <= 48 ? d : d.slice(0, 47).replace(/[\s,;:(]+\S*$/, "") + "…";
+function entry(k) { // [qid number, name, kind, year or null, Wikipedias, description if the name is shared, other names]
+  const rec = records.get(k), e = [k, rec[0], rec[5], rec[2] ?? null, items.get(k).s];
+  const d = nameN.get(fold(rec[0])) > 1 && rec[1] ? short(rec[1]) : 0, al = aliasesOf.get(k);
+  if (d || al) e.push(d);
+  if (al) e.push(al.join("|"));
+  return e;
+}
 const count = new Map(); // prefix -> items with a word starting with it
 for (const k of items.keys()) {
   const pre = new Set();
@@ -229,14 +299,14 @@ for (const k of items.keys()) {
 const split = new Set([...count].filter(([p, c]) => c > MAX_SHARD && p.length < 8).map(([p]) => p));
 const shards = new Map();
 for (const k of items.keys()) { // items are in rank order, so every shard is too
-  const rec = records.get(k), entry = rec[2] == null ? [k, rec[0], rec[5]] : [k, rec[0], rec[5], rec[2]], keys = new Set();
+  const e = entry(k), keys = new Set();
   for (const w of tokens(k)) {
     let n = 2;
     while (split.has(w.slice(0, n)) && w.length > n) n++;
     keys.add(w.slice(0, n));
     for (let m = 2; m <= n; m++) if (split.has(w.slice(0, m))) keys.add(w.slice(0, m)); // the short lists behind each split
   }
-  for (const key of keys) { const s = shards.get(key) || shards.set(key, []).get(key); if (!split.has(key) || s.length < TOP) s.push(entry); }
+  for (const key of keys) { const s = shards.get(key) || shards.set(key, []).get(key); if (!split.has(key) || s.length < TOP) s.push(e); }
 }
 
 // ---------- write ----------
@@ -271,6 +341,7 @@ const PICS = ${JSON.stringify(Object.fromEntries(curImg))};
 
 const pct = n => `${(100 * n / items.size).toFixed(0)}%`;
 console.log(`\n${items.size} items in ${byShard.size} item shards and ${shards.size} search shards (${split.size} split prefixes), ${(bytes / 1e6).toFixed(0)} MB`);
+console.log(`steps from its kind ${pct(stats.byKind)}, plain tools ${pct(stats.tools)}, other names ${aliasesOf.size}`);
 console.log(`dated ${pct(stats.year)}, with a picture ${pct(stats.img)}, with named people ${pct(stats.people)} (faces ${pct(stats.faces)}), with links ${pct(stats.links)}`);
 console.log(`kinds: ${kinds.size} (meta.json ${(fs.statSync(path.join(OUT, "meta.json")).size / 1e3).toFixed(0)} KB); faces for ${Object.keys(faces).length} of ${when.size} people in data.js; chart pictures: ${curImg.size}`);
 console.log(`biggest search shard: ${Math.max(...[...shards.values()].map(s => s.length))} entries`);
