@@ -4,7 +4,7 @@ Search anything people have made and see every discovery it took to get there, f
 
 - **Open it:** the live site is https://akashi7766.github.io/shoulders-of-giants/. Locally, serve the folder (`python -m http.server`) and open it in a browser. Double-clicking `index.html` still works for the 333 hand-made charts, but browsers block the catalog files on `file://`.
 - **Use it:** type an object on the home page, pick a tile, or press "Surprise me". Questions work too ("who invented the telephone", "how is chocolate made"), and so do people ("edison", "marie curie"): a person opens a list of everything on the site they made or found.
-  - **How we got here:** the chart grows from the left; earlier discoveries flow like streams into the object. "The short version" at the top picks the biggest turning points.
+  - **How we got here:** the chart grows from the left; earlier discoveries flow like streams into the object. "The short version" at the top picks the biggest turning points (on automatic charts, the nearest steps of the thing’s own stream).
   - **What it made possible:** flip any hand-made chart forward to see everything later that was built on it.
   - **Who & where:** the named people behind a chart, the countries and parts of the world where its steps happened.
   - Hover a step to trace its roots; click it for its story, the faces of the people behind it, a picture, where it happened, what it was built on and led to, and a Wikipedia link. "Watch it grow" walks every step in date order; "Read the story" shows the same path as text.

@@ -209,7 +209,7 @@ const INVENTIONS = [
   who: "Glassmakers of Pisa and Venice, Italy",
   at: ["Italy"], people: [], wiki: "Glasses",
   text: "Italian craftsmen ground convex glass lenses into the first eyeglasses. Lens-making grew into microscopes and telescopes, and into the precision optics that now project the patterns of billions of transistors onto silicon.",
-  needs: { glass: "clear glass to grind" } },
+  needs: { glass: "clear glass to grind", euclid: "the geometry of light rays, carried on by Ibn al-Haytham" } },
 
 { id: "clock", icon: "🕰️", name: "Mechanical clock", year: 1300, when: "c. 1300", lane: "machine",
   who: "European towns and monasteries",
@@ -1024,6 +1024,12 @@ const INVENTIONS = [
   text: "Bell Labs made the first practical silicon solar cell, turning about 6% of sunlight into electricity; it soon powered satellites. Panels now convert over 20%, and solar is the cheapest new electricity in much of the world.",
   needs: { pn_junction: "a p–n junction", silicon_crystal: "pure silicon", photoelectric: "light freeing electrons" } },
 
+{ id: "atomic_bomb", icon: "💣", name: "Atomic bomb", year: 1945, when: "1945", lane: "science",
+  who: "The Manhattan Project, Los Alamos, led by J. Robert Oppenheimer and General Leslie Groves",
+  at: ["USA"], people: ["J. Robert Oppenheimer", "Leslie Groves"], wiki: "Nuclear weapon",
+  text: "Physicists who feared Nazi Germany would build one first urged the United States to turn fission into a weapon. The Trinity test lit up the New Mexico desert in July 1945; weeks later two bombs destroyed Hiroshima and Nagasaki, killing well over 100,000 people, and the world has lived with nuclear weapons ever since.",
+  needs: { fission: "a chain reaction of splitting atoms", reactor: "reactors at Hanford that made plutonium", electromagnet: "giant magnets at Oak Ridge that sorted out uranium-235", hollerith: "IBM punched-card machines that ran the implosion sums" } },
+
 { id: "nuclear_power", icon: "⚛️", name: "Nuclear power plant", year: 1954, when: "1954", lane: "energy",
   who: "Obninsk, USSR (1954); Calder Hall, UK (1956)",
   at: ["Russia","UK"], people: [], wiki: "Obninsk Nuclear Power Plant",
@@ -1193,14 +1199,20 @@ const INVENTIONS = [
   text: "A receiver listens to time signals from at least four satellites and works out where it is to within metres. The first satellite launched in 1978 and the system was complete in 1995; anyone can use it free.",
   needs: { satellite: "satellites", atomic_clock: "ultra-precise clocks", relativity: "clock corrections", microprocessor: "receivers that calculate position" } },
 
-{ id: "electric_car", icon: "🚘", name: "Electric car", year: 2008, when: "2008", lane: "machine",
+{ id: "early_ev", icon: "🚕", name: "Early electric car", year: 1890, when: "1888–1900", lane: "machine",
+  who: "Andreas Flocken (Germany, 1888), William Morrison (Iowa, 1890) and New York’s electric taxis (1897)",
+  at: ["Germany","USA"], people: ["Andreas Flocken"], wiki: "History of the electric vehicle",
+  text: "Quiet, clean and easy to start, electric cars were among the very first cars: around 1900 about a third of the cars in the United States ran on batteries, and in 1899 an electric car was the first to pass 100 km/h. Cheap oil, Ford’s Model T and the electric starter (1912) pushed them aside for most of a century.",
+  needs: { battery: "rechargeable batteries", motor: "the electric motor", car: "the horseless carriage", grid: "electricity to recharge from" } },
+
+{ id: "electric_car", icon: "🚘", name: "Modern electric car", year: 2008, when: "2008", lane: "machine",
   who: "Tesla Roadster (2008), Nissan Leaf (2010) and many others",
   at: ["USA","Japan"], people: [], wiki: "Electric car",
   text: "Electric cars existed around 1900 but lost out to petrol; lithium-ion batteries brought them back with a useful range. The Tesla Roadster ran on thousands of laptop-style cells, and today millions of electric cars are sold every year.",
-  needs: { liion: "lithium-ion cells", motor: "electric motors", car: "the car", microprocessor: "battery management" } },
+  needs: { liion: "lithium-ion cells", motor: "electric motors", car: "the car", microprocessor: "battery management", early_ev: "the electric cars of 1900" } },
 
 { id: "reusable_rocket", icon: "🚀", name: "Reusable rocket", year: 2015, when: "2015", lane: "machine",
-  who: "SpaceX (Falcon 9); Blue Origin",
+  who: "SpaceX (Falcon 9) and Blue Origin, after the partly reusable Space Shuttle (1981)",
   at: ["USA"], people: [], wiki: "Falcon 9",
   text: "In December 2015 a Falcon 9 booster sent satellites to orbit and then landed upright back on Earth. Reusing boosters slashed the cost of reaching space; flight computers steer each landing using GPS and throttled engines.",
   needs: { liquid_rocket: "liquid-fuel engines", gps: "precise positioning", microprocessor: "flight computers" } },
@@ -1357,7 +1369,7 @@ const INVENTIONS = [
   needs: { deep_learning: "deep neural networks", gpu: "parallel hardware" } },
 
 { id: "ai_chatbot", icon: "🤖", name: "AI chatbot", year: 2022, when: "2022", lane: "compute",
-  who: "OpenAI’s ChatGPT (2022), followed by Claude, Gemini and others",
+  who: "OpenAI’s ChatGPT (2022), followed by Claude, Gemini and others; the first chatbot, ELIZA, dates from 1966",
   at: ["USA"], people: [], wiki: "ChatGPT",
   text: "Large language models trained on huge amounts of text can answer questions, write and code in plain language. ChatGPT reached an estimated 100 million users in about two months, one of the fastest adoptions of any technology.",
   needs: { transformer: "the transformer", www: "text to learn from", gpu: "huge clusters of GPUs" } },
@@ -1385,7 +1397,7 @@ const INVENTIONS = [
   who: "Edward Jenner, England",
   at: ["UK"], people: ["Edward Jenner"], wiki: "Edward Jenner",
   text: "Jenner noticed that milkmaids who caught mild cowpox didn’t get smallpox; he inoculated a boy with cowpox and showed he was protected. Vaccination eventually wiped smallpox off the Earth in 1980.",
-  needs: { variolation: "inoculation", agriculture: "cows, and the milkmaids’ observation" } },
+  needs: { variolation: "inoculation", agriculture: "cows, and the milkmaids’ observation", printing: "Jenner’s 1798 booklet spread vaccination worldwide" } },
 
 { id: "vapor_compression", icon: "❄️", name: "Mechanical refrigeration", year: 1834, when: "1834", lane: "machine",
   who: "Jacob Perkins (patent); later Carl von Linde",
@@ -1435,9 +1447,9 @@ const INVENTIONS = [
   text: "Carrier designed a system to control the humidity in a printing plant so the paper wouldn’t swell. Air conditioning made hot regions comfortable all year and keeps data centres running.",
   needs: { vapor_compression: "refrigeration", motor: "fans", grid: "electric power" } },
 
-{ id: "washing_machine", icon: "🧺", name: "Washing machine", year: 1908, when: "1908", lane: "machine",
-  who: "Alva Fisher (Thor), Hurley Machine Company",
-  at: ["USA"], people: ["Alva J. Fisher"], wiki: "Washing machine",
+{ id: "washing_machine", icon: "🧺", name: "Washing machine", year: 1908, when: "1900s", lane: "machine",
+  who: "Electric washers sold in the US from about 1904, such as Hurley’s Thor (1908)",
+  at: ["USA"], people: [], wiki: "Washing machine",
   text: "An electric motor took over the hours of scrubbing and wringing that laundry had always needed. It freed up days of work every month, mostly for women.",
   needs: { motor: "an electric motor", grid: "household electricity", weaving: "clothes to wash" } },
 
@@ -1463,7 +1475,7 @@ const INVENTIONS = [
   who: "Alexander Fleming; mass-produced by Howard Florey, Ernst Chain and Norman Heatley",
   at: ["UK"], people: ["Alexander Fleming","Howard Florey","Ernst Chain","Norman Heatley"], wiki: "Penicillin",
   text: "Fleming noticed mould killing the bacteria on a forgotten culture plate. Florey and Chain’s team purified it in the 1940s, and penicillin turned deadly infections into curable ones.",
-  needs: { germ_theory: "bacteria cause disease", microscope: "seeing bacteria", chemistry: "purifying the drug" } },
+  needs: { germ_theory: "bacteria cause disease", microscope: "seeing bacteria", chemistry: "purifying the drug", fermentation: "brewing-style tanks to grow the mould by the tonne", xray_crystallography: "Dorothy Hodgkin’s map of its molecule (1945), the key to newer antibiotics" } },
 
 { id: "magnetron", icon: "🌀", name: "Cavity magnetron", year: 1940, when: "1940", lane: "elec",
   who: "John Randall and Harry Boot, Birmingham",
@@ -1518,6 +1530,36 @@ const INVENTIONS = [
   at: ["USA"], people: ["Kary Mullis"], wiki: "Polymerase chain reaction",
   text: "PCR copies a stretch of DNA billions of times in a few hours by cycling the temperature up and down. It made genetic testing, forensics and COVID tests possible.",
   needs: { dna: "DNA", chemistry: "heat-proof enzymes" } },
+
+{ id: "dialysis", icon: "🫘", name: "Kidney dialysis", year: 1943, when: "1943", lane: "life",
+  who: "Willem Kolff, Kampen, the Netherlands, during the German occupation; Belding Scribner, Seattle (1960)",
+  at: ["Netherlands", "USA"], people: ["Willem Kolff", "Belding Scribner"], wiki: "Kidney dialysis",
+  text: "Kolff improvised an artificial kidney from sausage casings, drink cans and parts of a washing machine: blood ran through the casing, which let waste out into a salty bath but kept the blood cells in. In 1945 it saved its first patient, and Scribner’s permanent tube in the arm (1960) let people with failed kidneys live for years.",
+  needs: { blood_transfusion: "handling blood outside the body; Kolff ran Europe’s first blood bank", chemistry: "drawing waste out through a membrane", washing_machine: "built partly from a washing machine" } },
+
+{ id: "transplant", icon: "❤️‍🩹", name: "Organ transplant", year: 1954, when: "1954", lane: "life",
+  who: "Joseph Murray’s team, Boston: a kidney from Ronald Herrick to his identical twin Richard",
+  at: ["USA", "South Africa"], people: ["Joseph Murray", "Christiaan Barnard"], wiki: "Transplantation (medicine)",
+  text: "Murray moved a kidney between identical twins, whose bodies could not reject each other’s organs. Christiaan Barnard’s heart transplant in Cape Town (1967) made headlines worldwide, and drugs that calm the immune system, above all ciclosporin (1983), made transplants between strangers routine.",
+  needs: { anesthesia: "hours-long operations", antiseptic: "preventing infection", blood_transfusion: "replacing lost blood", dialysis: "keeping kidney patients alive until surgery" } },
+
+{ id: "pill", icon: "♀️", name: "Contraceptive pill", year: 1960, when: "1960", lane: "life",
+  who: "Gregory Pincus and John Rock, urged on by Margaret Sanger and funded by Katharine McCormick; hormones developed by Carl Djerassi’s team in Mexico City",
+  at: ["USA", "Mexico"], people: ["Gregory Pincus", "John Rock", "Margaret Sanger", "Carl Djerassi"], wiki: "Combined oral contraceptive pill",
+  text: "Chemists in Mexico learned to make hormones cheaply from wild yams, and a daily tablet of a similar hormone stops the body releasing eggs. Approved in the United States in 1960, the pill gave women reliable control over when to have children, and changed education, work and family life.",
+  needs: { chemistry: "making hormones from wild yams", aspirin: "drugs mass-produced as tablets", microscope: "finding the mammal egg cell (von Baer, 1827)" } },
+
+{ id: "ivf", icon: "🥚", name: "IVF (test-tube baby)", year: 1978, when: "1978", lane: "life",
+  who: "Robert Edwards, Patrick Steptoe and Jean Purdy, Oldham, England",
+  at: ["UK"], people: ["Robert G. Edwards", "Patrick Steptoe", "Jean Purdy"], wiki: "In vitro fertilisation",
+  text: "Edwards, Steptoe and Purdy fertilised an egg in a glass dish and placed the tiny embryo back in the mother. Louise Brown, the first ‘test-tube baby’, was born in 1978; more than ten million people have since been born this way.",
+  needs: { microscope: "handling eggs and embryos", anesthesia: "the operation to collect an egg", antiseptic: "keeping everything sterile", chemistry: "a fluid that keeps embryos alive" } },
+
+{ id: "crispr", icon: "✂️", name: "CRISPR gene editing", year: 2012, when: "2012", lane: "life",
+  who: "Jennifer Doudna and Emmanuelle Charpentier, after Francisco Mojica found the repeats in microbes",
+  at: ["USA", "Sweden", "Spain"], people: ["Jennifer Doudna", "Emmanuelle Charpentier", "Francisco Mojica"], wiki: "CRISPR gene editing",
+  text: "Bacteria fight viruses by keeping snippets of their DNA and sending an enzyme, Cas9, to cut anything that matches. Doudna and Charpentier showed that Cas9 can be pointed at any stretch of DNA, so genes can be edited cheaply and precisely; in 2023 it became an approved treatment for sickle-cell disease.",
+  needs: { dna_sequencing: "spotting odd repeats in microbes’ DNA", pcr: "copying and checking edited genes", germ_theory: "studying bacteria and the viruses that attack them" } },
 
 { id: "mrna_vaccine", icon: "🧫", name: "mRNA vaccine", year: 2020, when: "2020", lane: "life",
   who: "Katalin Karikó and Drew Weissman (research); Pfizer–BioNTech and Moderna",
@@ -1618,7 +1660,7 @@ const INVENTIONS = [
   needs: { gears: "toothed rollers", agriculture: "cotton" } },
 
 { id: "sewing_machine", icon: "🧷", name: "Sewing machine", year: 1846, when: "1846", lane: "make",
-  who: "Elias Howe; Isaac Singer (1851)",
+  who: "Elias Howe; Isaac Singer (1851); after Barthélemy Thimonnier’s chain-stitch machine (1830)",
   at: ["USA"], people: ["Elias Howe", "Isaac Singer"], wiki: "Sewing machine",
   text: "Howe’s machine used a needle with its eye at the point and a second thread below to lock each stitch. Singer’s improved model, sold on instalments, put one in millions of homes.",
   needs: { needle: "the needle", lathe: "precision parts", textile_factory: "cheap cloth to sew" } },
@@ -1773,7 +1815,7 @@ const INVENTIONS = [
   who: "Alexander Cumming, London (after John Harington, 1596)",
   at: ["UK"], people: ["Alexander Cumming", "John Harington"], wiki: "Flush toilet",
   text: "Cumming’s S-bend kept a little water in the pipe to block sewer smells, the trick still used in every toilet. With sewers like London’s (1865), it beat cholera and typhoid.",
-  needs: { iron: "metal pipes and valves", brick: "sewers" } },
+  needs: { iron: "metal pipes and valves", brick: "sewers", steam: "steam pumps that piped water into towns" } },
 
 { id: "steamship", icon: "🚢", name: "Steamship", year: 1807, when: "1807", lane: "machine",
   who: "Robert Fulton (the Clermont), New York",
@@ -1842,7 +1884,7 @@ const INVENTIONS = [
   needs: { steel: "a precision steel ball", chemistry: "quick-drying ink", writing: "writing" } },
 
 { id: "helicopter", icon: "🚁", name: "Helicopter", year: 1939, when: "1939", lane: "machine",
-  who: "Igor Sikorsky (VS-300)",
+  who: "Igor Sikorsky (VS-300), after the twin-rotor Focke-Wulf Fw 61 (1936)",
   at: ["USA"], people: ["Igor Sikorsky"], wiki: "Sikorsky VS-300",
   text: "Sikorsky’s VS-300 had one main rotor and a small tail rotor to stop it spinning, the layout of most helicopters since. Helicopters reach places no plane can land, from mountain rescues to oil rigs.",
   needs: { airplane: "powered flight", combustion_engine: "a light engine", bernoulli: "rotor aerodynamics" } },
@@ -1932,10 +1974,10 @@ const INVENTIONS = [
   text: "An encyclopedia anyone can edit grew to millions of articles in hundreds of languages, written by volunteers. Every step on this site links to it.",
   needs: { www: "the web", unicode: "many languages" } },
 
-{ id: "video_call", icon: "📹", name: "Video call", year: 2003, when: "2003", lane: "info",
-  who: "Skype, built by Ahti Heinla, Priit Kasesalu and Jaan Tallinn in Estonia",
-  at: ["Estonia"], people: ["Ahti Heinla", "Priit Kasesalu", "Jaan Tallinn"], wiki: "Videotelephony",
-  text: "Engelbart demonstrated a video link in 1968, but it took webcams, broadband and compression for Skype to make free video calls ordinary. During the 2020 pandemic, much of the world met this way.",
+{ id: "video_call", icon: "📹", name: "Video call", year: 2003, when: "2000s", lane: "info",
+  who: "Skype (built in Estonia by Ahti Heinla, Priit Kasesalu and Jaan Tallinn) and Apple’s iChat",
+  at: ["Estonia", "USA"], people: ["Ahti Heinla", "Priit Kasesalu", "Jaan Tallinn"], wiki: "Videotelephony",
+  text: "Germany ran video-phone booths in the 1930s and AT&T sold a Picturephone in 1970, but it took webcams, broadband and compression for free internet services like Skype to make video calls ordinary. During the 2020 pandemic, much of the world met this way.",
   needs: { cmos_sensor: "webcams", dct: "video compression", tcpip: "the internet" } },
 
 { id: "social_media", icon: "👥", name: "Social media", year: 2004, when: "2004", lane: "info",
@@ -1945,7 +1987,7 @@ const INVENTIONS = [
   needs: { www: "the web", digital_camera: "photos to share" } },
 
 { id: "video_streaming", icon: "▶️", name: "Video streaming", year: 2005, when: "2005", lane: "info",
-  who: "YouTube (Chad Hurley, Steve Chen and Jawed Karim)",
+  who: "YouTube (Chad Hurley, Steve Chen and Jawed Karim), after RealVideo (1997)",
   at: ["USA"], people: ["Chad Hurley", "Steve Chen", "Jawed Karim"], wiki: "YouTube",
   text: "The first YouTube video, “Me at the zoo”, was 19 seconds long. Compressed video and fast connections made streaming the biggest use of the internet.",
   needs: { dct: "video compression", www: "the web", fiber: "fast connections" } },
@@ -1981,8 +2023,8 @@ const INVENTIONS = [
   text: "Tang and Van Slyke made thin layers of carbon-based molecules glow brightly when current flows. OLED screens need no backlight, so they can be thin and bendable and show true black.",
   needs: { led: "light-emitting diodes", chemistry: "organic chemistry", lcd: "flat-panel displays" } },
 
-{ id: "space_telescope", icon: "🌌", name: "Space telescope", year: 1990, when: "1990", lane: "science",
-  who: "NASA and ESA (Hubble), proposed by Lyman Spitzer in 1946",
+{ id: "space_telescope", icon: "🌌", name: "Hubble Space Telescope", year: 1990, when: "1990", lane: "science",
+  who: "NASA and ESA, proposed by Lyman Spitzer in 1946; smaller space telescopes flew from 1968",
   at: ["USA", "Europe"], people: ["Lyman Spitzer"], wiki: "Hubble Space Telescope",
   text: "Above the blurring air, Hubble took the sharpest pictures of the universe ever seen and helped pin its age at about 13.8 billion years. The James Webb telescope (2021) now sees some of the first galaxies.",
   needs: { telescope: "the telescope", satellite: "orbiting spacecraft", ccd: "digital image sensors" } },
@@ -1999,8 +2041,8 @@ const INVENTIONS = [
   text: "Sojourner, the size of a microwave oven, rolled onto Mars in 1997; later car-sized rovers drilled rocks looking for signs of ancient life. Each takes orders from Earth with a delay of several minutes.",
   needs: { satellite: "spaceflight", robot: "robotics", solar_cell: "solar power", ccd: "cameras" } },
 
-{ id: "space_station", icon: "🧑‍🚀", name: "Space station", year: 1998, when: "1998", lane: "machine",
-  who: "International Space Station: NASA, Roscosmos, ESA, JAXA and CSA",
+{ id: "space_station", icon: "🧑‍🚀", name: "International Space Station", year: 1998, when: "1998", lane: "machine",
+  who: "NASA, Roscosmos, ESA, JAXA and CSA, after Salyut 1 (1971), Skylab and Mir",
   at: ["USA", "Russia", "Europe", "Japan", "Canada"], people: [], wiki: "International Space Station",
   text: "The ISS was assembled in orbit from modules launched by several countries, and people have lived aboard continuously since November 2000. Solar wings wider than a football pitch power it.",
   needs: { satellite: "orbiting spacecraft", solar_cell: "solar power", liquid_rocket: "launch rockets", microprocessor: "control computers" } },
@@ -2011,8 +2053,8 @@ const INVENTIONS = [
   text: "A short-range radio that hops between frequencies 1,600 times a second to dodge interference, named after a Viking king, Harald Bluetooth. It links earbuds, keyboards, watches and cars.",
   needs: { freq_hopping: "frequency hopping", ic: "radio chips", mobile_phone: "phones to connect" } },
 
-{ id: "drone", icon: "🛸", name: "Drone", year: 2013, when: "2010s", lane: "machine",
-  who: "DJI (Phantom, 2013) and many others",
+{ id: "drone", icon: "🛸", name: "Consumer drone", year: 2013, when: "2010s", lane: "machine",
+  who: "DJI (Phantom, 2013) and many others; military target drones flew in the 1930s",
   at: ["China", "USA"], people: [], wiki: "Unmanned aerial vehicle",
   text: "Cheap motion sensors, GPS, light batteries and smart chips made four-rotor drones stable enough for anyone to fly. They film movies, inspect bridges, spray crops and deliver parcels.",
   needs: { mems: "motion sensors", gps: "positioning", liion: "light batteries", motor: "electric motors", microprocessor: "flight control" } },
@@ -2036,7 +2078,7 @@ const INVENTIONS = [
   needs: { bluetooth: "Bluetooth", liion: "tiny batteries", mems: "motion and voice sensors", loudspeaker: "miniature speakers" } },
 
 { id: "quantum_computer", icon: "🎲", name: "Quantum computer", year: 2019, when: "2019", lane: "compute",
-  who: "Google (Sycamore), IBM and others, after an idea by Richard Feynman (1981)",
+  who: "Google (Sycamore), IBM and others; tiny ones from 1998, after an idea by Richard Feynman (1981)",
   at: ["USA"], people: ["Richard Feynman"], wiki: "Quantum computing",
   text: "Feynman suggested building computers from quantum particles to simulate nature. In 2019 Google’s superconducting chip finished in minutes a task chosen to be extremely slow for ordinary supercomputers; useful quantum computers are still being built.",
   needs: { quantum: "quantum mechanics", superconductivity: "superconducting circuits", ic: "chip-making" } },
@@ -2060,7 +2102,7 @@ const FEATURED = ["smartphone", "computer", "ai_chatbot", "www", "jet_airliner",
 const ALIASES = { // other names people search by, comma-separated
   computer: "laptop, pc, desktop, notebook", smartphone: "iphone, android", mobile_phone: "cellphone, cell phone",
   telephone: "phone, landline", jet_airliner: "plane, airplane, aeroplane, airliner, jet, flight", airplane: "plane, aeroplane, aircraft, wright",
-  modern_car: "car, automobile, vehicle", car: "automobile, benz", electric_car: "ev", ai_chatbot: "ai, artificial intelligence, chatgpt, claude, llm, language model",
+  modern_car: "car, automobile, vehicle", car: "automobile, benz", electric_car: "ev, electric car, tesla", early_ev: "ev, electric car", ai_chatbot: "ai, artificial intelligence, chatgpt, claude, llm, language model",
   www: "internet, web, website, browser", tcpip: "internet", tv: "television", fridge: "refrigerator, freezer", air_conditioner: "ac, aircon",
   microwave_oven: "microwave", solar_cell: "solar panel, photovoltaic", nuclear_power: "nuclear reactor, power plant, atomic energy",
   reusable_rocket: "rocket, spacex, falcon, space", moon_landing: "apollo, moon, space", gps: "satellite navigation, sat nav, maps",
@@ -2080,7 +2122,11 @@ const ALIASES = { // other names people search by, comma-separated
   wikipedia: "encyclopedia, wiki", cloud: "aws, servers, data centre, data center", synthesizer: "synth, moog", white_led: "led",
   frozen_food: "freezer", canning: "tin can, can", thermometer: "temperature", barometer: "air pressure", weather_forecast: "weather",
   ballpoint: "pen, biro", matches: "match, fire", stethoscope: "doctor", insulin: "diabetes", blood_transfusion: "blood",
-  ultrasound: "pregnancy scan, sonogram", aspirin: "painkiller, pill", soap: "washing, hygiene", sewing_machine: "sewing",
+  ultrasound: "pregnancy scan, sonogram", aspirin: "painkiller", soap: "washing, hygiene", sewing_machine: "sewing",
+  phonograph: "phonograph, gramophone, record player, records, vinyl", atomic_bomb: "nuclear bomb, nuclear weapon, a-bomb, manhattan project, oppenheimer",
+  crispr: "gene editing, cas9, genetic engineering", pill: "birth control, birth control pill, the pill, contraception, oral contraceptive",
+  ivf: "in vitro fertilisation, in vitro fertilization, test tube baby, fertility treatment", transplant: "transplantation, kidney transplant, heart transplant, organ donation",
+  dialysis: "artificial kidney, kidney, haemodialysis, hemodialysis", space_telescope: "james webb, jwst",
 };
 
 // The big turning points; each chart's "short version" picks from these.

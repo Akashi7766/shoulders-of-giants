@@ -87,7 +87,8 @@ for (const n of INVENTIONS) {
 }
 // a chart is also the best-known thing with its own name (the tv chart's article is "History of television", but it is Television too),
 // and the same thing as these, so the catalog never shows a second copy of it
-const SAME = { Q44: "fermentation", Q282: "fermentation", Q195: "cacao", Q22657: "concrete", Q12493: "arch" };
+const SAME = { Q44: "fermentation", Q282: "fermentation", Q195: "cacao", Q22657: "concrete", Q12493: "arch",
+  Q25956: "space_station", Q148578: "space_telescope" }; // the ISS and Hubble charts tell the story of space stations and telescopes
 const plain = t => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").map(w => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w).join(" ");
 const chartOfName = new Map(INVENTIONS.map(n => [plain(n.name), n.id])), sameName = new Map();
 for (const [q, sl, t] of setRows) { const id = chartOfName.get(plain(t)); if (id && +sl >= 20 && !(sameName.get(id)?.[1] >= +sl)) sameName.set(id, [q, +sl]); } // 20+: not "Power Grid" the board game
@@ -286,7 +287,8 @@ for (const k of items.keys()) {
 for (const [k, a] of anchors) { // nothing found: the steps most things of its kind share (if they do), else plain tools
   if (a.list.length) continue;
   const c = kindC.get(k), year = yearOf(k) ?? estOf(k), m = kindSteps.get(c) || new Map(), most = 0.4 * (kindAnchored.get(c) || 0);
-  a.list = tidy([...m].filter(([id, [n]]) => n >= 5 && n >= most && (year == null || byId.get(id).year <= year))
+  // a weapon is not what a kind is built on: nuclear tests are filed under military exercises, so every war game would get the bomb
+  a.list = tidy([...m].filter(([id, [n]]) => n >= 5 && n >= most && id !== "atomic_bomb" && (year == null || byId.get(id).year <= year))
     .sort((x, y) => y[1][0] - x[1][0]).slice(0, 2).map(([id, [, why]]) => ({ id, why, y: byId.get(id).year, rel: false })));
   if (a.list.length) stats.byKind++;
   else { stats.tools++; a.list = [year != null && year < -3.3e6 ? { id: "sticks", why: "the simplest tools", y: -3.5e6 } : { id: "stone_tools", why: "made with tools", y: -3.3e6 }]; }

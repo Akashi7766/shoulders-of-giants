@@ -510,6 +510,9 @@ function shortVersion(c) {
     const ms = c.order.filter(n => n !== c.T && MILE.has(n.id)).sort((a, b) => laterOf(b).size - laterOf(a).size).slice(0, 6);
     return [c.T, ...ms.sort((a, b) => a.year - b.year)];
   }
+  // an automatic chart: the nearest steps of its own main stream, "Copper smelting → … → Cheap steel → Eiffel Tower",
+  // not history's biggest turning points, which may have little to do with it
+  if (c.T.cat) return [...c.main.slice(1, 5).reverse(), c.T];
   const best = new Map();
   for (const n of c.order) {
     if (n === c.T || !MILE.has(n.id)) continue;
@@ -517,7 +520,7 @@ function shortVersion(c) {
     if (!cur || laterOf(n).size > laterOf(cur).size) best.set(s, n);
   }
   const picks = [...best.values()];
-  // few turning points (a catalog thing): also follow its own newest steps back, "Controlled fire → Bricks → Arches and domes → Taj Mahal"
+  // few turning points (an early invention): also follow its own newest steps back
   for (let n = c.T; picks.length < 3;) {
     const prev = Object.keys(n.needs).map(id => byId.get(id)).filter(Boolean).sort((a, b) => b.year - a.year)[0];
     if (!prev || picks.includes(prev)) break;
@@ -949,10 +952,12 @@ function build(T, ahead) {
   const rows = new Map(), HALF = 74;
   const free = (r, a, b) => !(rows.get(r) || []).some(([p, q]) => a < q && b > p);
   const queue = [{ head: V.get(T.id), row: 0 }];
+  let main = [];
   while (queue.length) {
     queue.sort((a, b) => b.head.size - a.head.size);
     const { head, row } = queue.shift(), chain = [];
     for (let c = head; c; c = c.kids.reduce((m, k) => !m || k.size > m.size ? k : m, null)) chain.push(c);
+    if (!head.parent) main = chain.map(v => v.n); // the object's own stream, nearest step first
     const a = Math.min(...chain.map(v => v.x)) - HALF, b = Math.max(...chain.map(v => v.x)) + HALF;
     let r = row;
     if (head.parent) for (let d = 1; ; d++) { if (free(row - d, a, b)) { r = row - d; break; } if (free(row + d, a, b)) { r = row + d; break; } }
@@ -968,7 +973,7 @@ function build(T, ahead) {
     for (let i = 1; i < ks.length; i++) if (y <= ks[i]) return PADX + X.get(ks[i - 1]) + (X.get(ks[i]) - X.get(ks[i - 1])) * (y - ks[i - 1]) / (ks[i] - ks[i - 1]);
     return W;
   };
-  return { T, V, order, W, H, yearX, ahead: !!ahead };
+  return { T, V, order, main, W, H, yearX, ahead: !!ahead };
 }
 
 // ---------- chart drawing ----------
