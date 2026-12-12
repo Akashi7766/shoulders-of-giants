@@ -30,17 +30,39 @@ const EXCLUDE = new Set(`Q14350 Q2001305 Q561068 Q1555508 Q2635894 Q526877 Q1080
   Q3863 Q217526 Q265392 Q59423687 Q6592 Q12136 Q112193867 Q929833 Q67015883 Q84467700 Q67101749 Q417841
   Q10876391 Q554211 Q64801076 Q104666804 Q74817647
   Q2488 Q192078 Q318 Q184348 Q195577 Q44559 Q11416914 Q1060455 Q1632885 Q11387 Q11276 Q168845 Q13632 Q11282
-  Q16521 Q55983715 Q112826905 Q5058355 Q21296145 Q420927 Q81505329 Q1356230 Q429795 Q55276680 Q110812553`.split(/\s+/));
+  Q16521 Q55983715 Q112826905 Q5058355 Q21296145 Q420927 Q81505329 Q1356230 Q429795 Q55276680 Q110812553
+  Q6256 Q3624078 Q5107 Q2418896 Q5852411 Q1620908 Q46395 Q11687019 Q14192199 Q161243 Q183273 Q429088 Q25295 Q17272482 Q12143
+  Q22675015 Q104934 Q264647 Q14860489 Q751989 Q118733587 Q2996394 Q483247 Q1816844 Q16317911 Q7257 Q12909644 Q130583773
+  Q1795024 Q131024057 Q6171451 Q23038290 Q18347143 Q465299 Q7881 Q28947902 Q26401003 Q988343 Q936531 Q20011319 Q7187 Q172847
+  Q78782478 Q3965281 Q1936581 Q126678382 Q14946528 Q15632617 Q1748957 Q2324916 Q7132456 Q17561488 Q238354 Q11483816 Q18340514
+  Q16945799 Q9262 Q13411064 Q89918337 Q89876803 Q88904619 Q69502391 Q1022147 Q50331459 Q964162 Q10874184 Q60442637 Q12068123
+  Q2583015 Q124126697 Q152018 Q152081 Q328468 Q153813 Q1070290 Q5996900 Q628505 Q22706 Q1507792 Q1758690 Q872181 Q66742026`.split(/\s+/));
+// (and from the third review: countries, continents and territories, time zones, particles and quantities, ideologies,
+// star signs, fossils and remains, anatomy and genes, mineral groups, fictional people, state visits and summits,
+// events, military units and train services; ghettos, concentration and prison camps ("what did it take to make" is no
+// question to ask of them), number plates, police forces and scouting groups)
 // Organisations, honours, places and natural features: an item that is only these is dropped
 // (a museum that is also a charity stays).
 const NOT_MADE = new Set(`Q43229 Q4830453 Q6881511 Q891723 Q783794 Q163740 Q192283 Q249556 Q708676 Q2742167 Q4287745
   Q3918 Q3914 Q917182 Q618779 Q193622 Q223371 Q486972
-  Q23397 Q4022 Q8502 Q23442 Q34038 Q35509 Q35666 Q8072 Q39594 Q37901 Q54050 Q46831 Q165 Q9430 Q40080 Q12089225 Q24034552 Q1293220`.split(/\s+/));
+  Q23397 Q4022 Q8502 Q23442 Q34038 Q35509 Q35666 Q8072 Q39594 Q37901 Q54050 Q46831 Q165 Q9430 Q40080 Q12089225 Q24034552 Q1293220
+  Q82794 Q2221906 Q34763 Q33837 Q1402592 Q7631958 Q2399626 Q107539372 Q5872288 Q11514315 Q15401633 Q30634609 Q192909
+  Q11862829 Q2465832 Q26256810 Q2267705 Q1936384 Q28640 Q12737077 Q211364 Q1550643 Q18673030 Q165740 Q7299618 Q2180497 Q1370617
+  Q1406161 Q1114461 Q3658341 Q15831596 Q1569167 Q4551254 Q5001853 Q22687823 Q3406098`.split(/\s+/));
+// (also regions, periods, designations, fields of study, professions, principles, characters, funds, prayers: Cybernetics, Tenor,
+// but Education is also a service and Rapid transit also a network)
 // Things nobody made, and ideas: stars, galaxies, moons, comets, meteorites and sky sources; theorems, laws, hypotheses,
 // theories and paradoxes. Being one of these or of any subclass of them drops an item (the CfA2 Great Wall, Jeans instability).
 const NATURAL = new Set(`Q318 Q42372 Q1133705 Q15922837 Q27521 Q845371 Q1491746 Q204107 Q523 Q3937 Q11276 Q168845 Q83373 Q4360
   Q2537 Q60186 Q3863 Q3559 Q44559 Q1022867 Q2199 Q8928 Q101600 Q1931185 Q67206691 Q2154519 Q41872 Q207436 Q22247
-  Q41719 Q65943 Q319141 Q214070 Q408891 Q9357058 Q3239681 Q11345 Q483372 Q207505 Q28113351 Q9357091 Q159535 Q899137 Q186150 Q7189713 Q785260 Q2347178 Q173227 Q1396667`.split(/\s+/));
+  Q41719 Q65943 Q319141 Q214070 Q408891 Q9357058 Q3239681 Q11345 Q483372 Q207505 Q28113351 Q9357091 Q159535 Q899137 Q186150 Q7189713 Q785260 Q2347178 Q173227 Q1396667
+  Q634 Q13890 Q55818 Q25276 Q12143 Q180184 Q12748`.split(/\s+/)); // planets, double stars, craters, isotopes, time zones, sediment, fossil fuels
+// Mountains, minerals and rocks (and their subclasses): an item that is nothing else is dropped (Mount Etna, Granite),
+// but not a mosque on a hill (Temple Mount) or a synthetic diamond
+const ROCKY = new Set("Q8502 Q7946 Q8063".split(" "));
+// Quantities, radiation and diseases: an item that is one of these, or a direct subclass, is an idea or nature (Velocity, Tumor);
+// deeper down Wikidata's links go astray (a book is a "quantity" of text, coffee a "number")
+const ABSTRACT = new Set("Q107715 Q71550700 Q11349892 Q1094654 Q1216998 Q12136 Q18335".split(" "));
 // Airports, stations and currencies (and their subclasses): their codes (GPS, TV$) are not names people search them by
 const CODED = new Set("Q1248784 Q55488 Q928830 Q494829 Q8142".split(" "));
 const JUNK = /^(Template|Module|Category|Wikipedia|Portal|Help|File|Draft|Book|TimedText|MediaWiki|User|Special|List of|Lists of|Index of|Outline of|Timeline of)\b/;
@@ -88,7 +110,7 @@ for (const n of INVENTIONS) {
 // a chart is also the best-known thing with its own name (the tv chart's article is "History of television", but it is Television too),
 // and the same thing as these, so the catalog never shows a second copy of it
 const SAME = { Q44: "fermentation", Q282: "fermentation", Q195: "cacao", Q22657: "concrete", Q12493: "arch",
-  Q25956: "space_station", Q148578: "space_telescope" }; // the ISS and Hubble charts tell the story of space stations and telescopes
+  Q25956: "space_station", Q148578: "space_telescope", Q296955: "oil_paint" }; // the ISS and Hubble charts tell the story of space stations and telescopes
 const plain = t => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").map(w => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w).join(" ");
 const chartOfName = new Map(INVENTIONS.map(n => [plain(n.name), n.id])), sameName = new Map();
 for (const [q, sl, t] of setRows) { const id = chartOfName.get(plain(t)); if (id && +sl >= 20 && !(sameName.get(id)?.[1] >= +sl)) sameName.set(id, [q, +sl]); } // 20+: not "Power Grid" the board game
@@ -106,7 +128,7 @@ const within = roots => { // is a class one of the roots or a subclass of one (a
   const memo = new Map(), up = c => { if (!memo.has(c)) { memo.set(c, false); memo.set(c, roots.has(c) || (parents.get(c) || []).some(up)); } return memo.get(c); };
   return up;
 };
-const natural = within(NATURAL), coded = within(CODED);
+const natural = within(NATURAL), coded = within(CODED), rocky = within(ROCKY);
 const closer = (rows, r, d) => { if (!(rows.get(r) <= d)) rows.set(r, d); };
 function rowsOfClass(c) { // concept rows reached by walking up subclass-of links from c (c itself included)
   if (!classRows.has(c)) {
@@ -126,9 +148,10 @@ let cand = [];
 const dropped = [];
 for (const [q, s, t] of setRows) {
   if (JUNK.test(t) || curQ.has(q)) continue;
-  const c = cls.get(qn(q)) || [], p31 = c.filter(([p]) => p === "P31").map(([, v]) => v);
+  const c = cls.get(qn(q)) || [], p31 = c.filter(([p]) => p === "P31").map(([, v]) => v), p279 = c.filter(([p]) => p === "P279").map(([, v]) => v);
   if (p31.some(v => EXCLUDE.has(v)) || (p31.length && p31.every(v => NOT_MADE.has(v)))) continue;
-  if (natural(q) || c.some(([, v]) => natural(v))) { dropped.push([+s, t]); continue; } // a galaxy, or a kind of galaxy
+  if (natural(q) || c.some(([, v]) => natural(v) || ABSTRACT.has(v)) // a galaxy, or a kind of galaxy
+    || (p31.length ? p31.every(v => NOT_MADE.has(v) || rocky(v)) : p279.length && p279.every(v => rocky(v)))) { dropped.push([+s, t]); continue; }
   cand.push({ q: qn(q), s: +s, t });
 }
 console.log(`not things: ${dropped.length}, best known: ${dropped.sort((a, b) => b[0] - a[0]).slice(0, 30).map(x => x[1]).join(" | ")}`);
@@ -166,6 +189,8 @@ const people = new Map(read("people").map(([a, im, b, d]) => [a, [im ? im.replac
 // first found wins; P1249 (earliest written record) is downloaded but not used: it dates the word, not the thing (pencil sharpener 8 BCE)
 const YEAR_FROM = ["P575", "P571", "P577", "P1619", "P729", "P606", "P1191", "P7124", "P580"];
 const yearOf = k => { const d = dates.get(k); if (d) for (const p of YEAR_FROM) if (p in d) return d[p]; return null; };
+// chemical elements were found, not made, except those first made in reactors and accelerators: technetium (1937) and after
+for (const k of [...items.keys()]) if ((cls.get(k) || []).some(([p, v]) => p === "P31" && v === "Q11344") && !(yearOf(k) >= 1937)) items.delete(k);
 const REL_WHY = { P186: l => `made of ${l}`, P2283: l => `uses ${l}`, P527: l => `its ${l}`, P144: l => `based on ${l}` };
 // A linked thing names a step only when it is close to one: a chart itself, listed in concepts.js, or (for materials
 // and what it is based on, like Windows 11 on Windows 10) one subclass-of step below a listed class.
@@ -212,14 +237,19 @@ function anchorsOf(k, year, est) { // est: a likely early year for an undated it
     if (!ok.length) for (const a of list) if (a.y - year <= SLIP) for (const [p, why] of Object.entries(byId.get(a.id).needs))
       if (byId.get(p).year <= year && !back.has(p)) back.set(p, { id: p, why, rel: false, y: byId.get(p).year });
     list = ok.length ? ok : [...back.values()];
-  } else if (est != null) { // concepts.js rows naming this very thing are trusted (a nylon umbrella)
-    const own = new Set((rowsByQ.get("Q" + k) || []).map(r => CONCEPTS[r][0])), ok = list.filter(a => a.y <= est || own.has(a.id));
+  } else { // concepts.js rows naming this very thing date it (scissors are as old as forged blades, not their plastic handles)
+    const own = new Set((rowsByQ.get("Q" + k) || []).map(r => CONCEPTS[r][0]));
+    if (own.size) { const top = Math.max(...[...own].map(id => byId.get(id).year)); list = list.filter(a => !a.rel || a.y <= top); }
+    const ok = est == null ? list : list.filter(a => a.y <= est || own.has(a.id)); // and are trusted over its kind's early year (a nylon umbrella)
     if (ok.length) list = ok;
   }
+  const dated = list;
   list = tidy(list);
-  const icons = [...rows].map(r => CONCEPTS[r]).filter(r => list.some(a => a.id === r[0])).map(r => r[3]);
-  const discovery = [...rows].some(r => DISCOVERY.has(CONCEPTS[r][0]));
-  return { list, icon: icons[0] || (list.length ? byId.get(list[0].id).icon : null), discovery };
+  // its icon is its own concept row's, even when that step is behind another (a chair is 🪑 though weaving came later);
+  // a row whose chart is newer than the thing was a wrong match
+  const own = rows.map(r => CONCEPTS[r]), rowIcon = (own.find(r => list.some(a => a.id === r[0])) || own.find(r => dated.some(a => a.id === r[0])))?.[3] || null;
+  const discovery = rows.some(r => DISCOVERY.has(CONCEPTS[r][0]));
+  return { list, rowIcon, icon: rowIcon || (list.length ? byId.get(list[0].id).icon : null), discovery };
 }
 // drop steps that are already behind another step, newest first, at most three
 const tidy = list => list.filter(a => !list.some(b => b !== a && rootsOf(b.id).has(a.id))).sort((a, b) => b.y - a.y || b.rel - a.rel).slice(0, 3);
@@ -309,8 +339,9 @@ for (const [k, it] of items) {
   if (kc) {
     if (!kinds.has(kc)) kinds.set(kc, kinds.size);
     ki = kinds.get(kc);
-    const ic = kindIcons.get(ki) || kindIcons.set(ki, new Map()).get(ki);
-    ic.set(a.icon, (ic.get(a.icon) || 0) + 1);
+    const ic = kindIcons.get(ki) || kindIcons.set(ki, { rows: new Map(), steps: new Map() }).get(ki), si = byId.get(a.list[0].id).icon;
+    if (a.rowIcon) ic.rows.set(a.rowIcon, (ic.rows.get(a.rowIcon) || 0) + 1);
+    ic.steps.set(si, (ic.steps.get(si) || 0) + 1);
   }
   const ppl = [], makers = [], seen = new Set();
   for (const [p, ag, al] of who.get(k) || []) {
@@ -340,6 +371,23 @@ for (const [k, it] of items) {
   for (const x of a.list) stats.anchors.set(x.id, (stats.anchors.get(x.id) || 0) + 1);
   for (const x of a.list) assert(byId.has(x.id) && (year == null || byId.get(x.id).year <= year), `Q${k}: bad step ${x.id}`);
 }
+// A kind's icon: one picked by hand for kinds whose things share no chart (devices, products) or whose charts' icons
+// mislead (a bus is not a truck), else the icon most of its things' own concept rows have, else most of their first steps.
+// Things with no concept row of their own show their kind's icon, not their first step's (coffee is not a stew).
+const KIND_ICON = { Device: "🔧", Material: "🧱", Product: "📦", Service: "🛎️", Technology: "🔬", Equipment: "🧰", "Work of art": "🖼️",
+  "Extended play": "💿", Bus: "🚌", Medal: "🏅", "Military decoration": "🎖️", Lighthouse: "🗼", Drink: "🥤", "Amusement ride": "🎢",
+  "Steel roller coaster": "🎢", "Roller coaster": "🎢", "Rolling stock": "🚃", Road: "🛣️", Street: "🛣️", Highway: "🛣️",
+  "Human settlement": "🏘️", Organization: "🏢", Shipwreck: "⚓", "Art genre": "🎨", "Painting series": "🖼️", "Installation artwork": "🖼️",
+  "Building material": "🧱", "Laboratory equipment": "🧪", "Trolleybus system": "🚎", "Protected area": "🏞️", "Planned community": "🏘️",
+  Industry: "🏭", Education: "🎓", Trophy: "🏆", "Information system": "💾", "Technical system": "⚙️", "Computing platform": "💻",
+  "Ship element": "⚓", "Themed area": "🎢", "Transit district": "🚉", Advertising: "📣", Marketing: "📣" };
+// an icon most things share, not one a few happen to have (a painting series is not a chair); else a plain dot
+const topOf = (m, n) => { const [ic, c] = [...m].sort((a, b) => b[1] - a[1])[0] || []; return c >= 0.3 * n && ic !== "🪨" ? ic : null; };
+const sizeOf = m => [...m.values()].reduce((a, b) => a + b, 0);
+const kindLabel = c => KIND_NAME[c] || nice(clsLabel.get(c));
+const kindIcon = [...kinds.keys()].map((c, i) => { const { rows, steps } = kindIcons.get(i), n = sizeOf(steps);
+  return KIND_ICON[kindLabel(c)] || topOf(rows, n) || topOf(steps, n) || "🔹"; });
+for (const [k, rec] of records) if (rec[5] >= 0 && !anchors.get(k).rowIcon) rec[6] = kindIcon[rec[5]];
 
 // ---------- people, for search: everyone named on a catalog item, and the people named in data.js ----------
 // data.js names a person by name only: take the best-known person with that name who was alive at the time, or else
@@ -385,7 +433,7 @@ for (const [k, rec] of records) { // records are best known first, so each perso
 }
 const PERSON = kinds.size;
 kinds.set("person", PERSON);
-kindIcons.set(PERSON, new Map([["👤", 1]]));
+kindIcon[PERSON] = "👤";
 KIND_NAME.person = "Person";
 // ---------- search filters: a kind's group is the nearest of these roots it is a subclass of (a tie goes to the group listed first) ----------
 const GROUPS = [
@@ -414,9 +462,9 @@ function groupOf(level) { // level: the classes to start from; -1 = no group
   }
   return -1;
 }
-// [name, icon, group] per kind: the icon most of its things have
+// [name, icon, group] per kind
 const kindList = [...kinds.keys()].map((c, i) => {
-  const k = [KIND_NAME[c] || nice(clsLabel.get(c)), [...kindIcons.get(i)].sort((a, b) => b[1] - a[1])[0][0]], g = c === "person" ? -1 : groupOf([c]);
+  const k = [kindLabel(c), kindIcon[i]], g = c === "person" ? -1 : groupOf([c]);
   return g < 0 ? k : [...k, g];
 });
 // A hand-made chart's group: that of the thing with its name (Telephone), else of the catalog things whose first step it is,

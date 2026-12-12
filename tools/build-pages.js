@@ -87,10 +87,12 @@ const ROLE = { i: "Invented", f: "Discovered", c: "Created", a: "Designed", d: "
 for (const k of top) {
   if (made.length >= CATALOG_PAGES) break;
   const [name, desc, year, , img, kind, , built = [], ppl = [], makers = [], at = []] = recOf(k);
-  if (!desc || !built.length) continue;
+  if (!desc || !built.length || !(kind >= 0)) continue; // a thing of no known kind is often not a made thing at all
+  const steps = pathOf(built.map(b => b[0]));
+  if (steps.length < 3) continue; // too thin a page to send to Google
   const by = new Map();
   for (const [who, role] of [...ppl.map(p => [p[0], p[4]]), ...makers]) (by.get(ROLE[role] || "Made") || by.set(ROLE[role] || "Made", []).get(ROLE[role] || "Made")).push(who);
-  const who = [...by].map(([verb, names]) => `${verb} by ${names.join(" and ")}`).join(" · "), steps = pathOf(built.map(b => b[0]));
+  const who = [...by].map(([verb, names]) => `${verb} by ${names.join(" and ")}`).join(" · ");
   const text = desc[0].toUpperCase() + desc.slice(1) + (/[.!?]$/.test(desc) ? "" : ".");
   page({
     file: `Q${k}.html`, ads: false, img,

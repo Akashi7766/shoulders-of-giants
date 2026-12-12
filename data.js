@@ -60,6 +60,12 @@ const INVENTIONS = [
   text: "A piece of red ochre carefully engraved with a cross-hatched pattern is among the oldest known symbols. Marks that stand for ideas are the seed of counting, of writing, and of every bit of data a computer stores.",
   needs: { stone_tools: "a sharp point to engrave with" } },
 
+{ id: "oil_paint", icon: "🎨", name: "Oil painting", year: 650, when: "c. 650 CE", lane: "info",
+  who: "Buddhist painters at Bamiyan, Afghanistan; Flemish painters such as Jan van Eyck",
+  at: ["Afghanistan", "Belgium"], people: ["Jan van Eyck"], wiki: "Oil painting",
+  text: "The oldest surviving oil paintings are Buddhist murals of about 650 CE in caves at Bamiyan, Afghanistan. In the 1400s Flemish painters such as Jan van Eyck made pigment ground in oil their usual medium; it dried slowly and could be laid on in thin glazes for deep colour and fine detail, and it spread south through Venice.",
+  needs: { symbols: "the first painted marks", agriculture: "linseed oil from flax" } },
+
 { id: "tally", icon: "🦴", name: "Tally marks", year: -42000, when: "c. 44,000 years ago", lane: "compute",
   who: "Lebombo Mountains, southern Africa",
   at: ["South Africa"], people: [], wiki: "Lebombo bone",
@@ -101,6 +107,12 @@ const INVENTIONS = [
   at: ["Iraq","Slovenia"], people: [], wiki: "Wheel",
   text: "Potters’ turntables came first; within a few centuries, wheels on axles were carrying carts. A wheel turning on an axle is the start of all rotating machinery: gears, clockwork and, in time, calculating machines.",
   needs: { pottery: "potters’ turntables were the first wheels" } },
+
+{ id: "paved_road", icon: "🛣️", name: "Paved roads", year: -312, when: "312 BCE", lane: "machine",
+  who: "Roman engineers (the Appian Way)",
+  at: ["Italy"], people: [], wiki: "Roman roads",
+  text: "Roman engineers dug a trench, filled it with rubble and gravel, bedded paving stones on layers of lime mortar and crowned the surface to shed rain. The Appian Way, begun in 312 BCE, was among the first; over 80,000 km were stone-paved. In the 1800s John McAdam’s cheap crushed-stone roads spread, and sealed with tar (tarmac, 1902) they became the smooth roads cars needed.",
+  needs: { wheel: "carts and wagons", arch: "arched bridges and drains" } },
 
 { id: "bronze", icon: "🥉", name: "Bronze", year: -3300, when: "c. 3300 BCE", lane: "make",
   who: "Near East",
@@ -856,6 +868,12 @@ const INVENTIONS = [
   text: "The first towns were built of sun-dried mud bricks; firing them in kilns later made them weatherproof. Standard building blocks are the start of all architecture.",
   needs: { agriculture: "settled villages", pottery: "shaping clay" } },
 
+{ id: "carpentry", icon: "🪚", name: "Carpentry", year: -5300, when: "c. 5300 BCE", lane: "make",
+  who: "Early farmers in Germany; later Egypt’s carpenters",
+  at: ["Germany", "Egypt"], people: [], wiki: "Woodworking",
+  text: "People had shaped wood for hundreds of thousands of years, but the first farmers felled oaks with stone adzes and notched the timbers together: wells lined this way in Germany are over 7,000 years old. Egyptian carpenters, with copper saws and chisels, pegged mortise-and-tenon joints for furniture, coffins and ships.",
+  needs: { stone_tools: "stone adzes and axes", agriculture: "farmers building houses and wells" } },
+
 { id: "weaving", icon: "🧶", name: "Weaving", year: -7000, when: "c. 7000 BCE", lane: "make",
   who: "Middle East (Nahal Hemar, Çatalhöyük)",
   at: ["Middle East"], people: [], wiki: "Weaving",
@@ -1060,6 +1078,12 @@ const INVENTIONS = [
   at: ["China"], people: [], wiki: "Gunpowder",
   text: "Searching for an elixir of life, Chinese alchemists mixed saltpetre, sulphur and charcoal and got a powder that burned explosively. It powered fireworks, then rockets, and later mining and road-building.",
   needs: { fire: "charcoal and flame" } },
+
+{ id: "dynamite", icon: "💥", name: "Dynamite", year: 1867, when: "1867", lane: "science",
+  who: "Alfred Nobel, Sweden",
+  at: ["Sweden"], people: ["Alfred Nobel"], wiki: "Dynamite",
+  text: "Nitroglycerin, first made by Ascanio Sobrero in 1847, was far stronger than gunpowder but could explode at a knock. Nobel soaked it into diatomaceous earth, a crumbly rock of fossil algae, making sticks that were safe to carry and set off with a blasting cap. Dynamite blasted mines, railway cuttings, tunnels and canals, and Nobel’s fortune endowed the Nobel Prizes.",
+  needs: { chemistry: "nitroglycerin, first made in 1847", gunpowder: "blasting rock with black powder" } },
 
 { id: "rocket", icon: "🧨", name: "Rockets", year: 1232, when: "c. 1232", lane: "machine",
   who: "Song dynasty China",
@@ -1586,11 +1610,23 @@ const INVENTIONS = [
   text: "Pottery sieves from Poland still carry milk fats from cheese-making about 7,000 years ago. Turning milk into cheese kept it from spoiling and made it digestible for adults who couldn’t drink milk.",
   needs: { agriculture: "dairy animals", pottery: "sieves and pots" } },
 
-{ id: "cacao", icon: "☕", name: "Chocolate drink", year: -3300, when: "c. 3300 BCE", lane: "life",
+{ id: "cacao", icon: "🫘", name: "Chocolate drink", year: -3300, when: "c. 3300 BCE", lane: "life",
   who: "Mayo-Chinchipe culture, Ecuador; later the Olmec, Maya and Aztecs",
   at: ["Ecuador", "Mexico"], people: [], wiki: "History of chocolate",
   text: "Residues in 5,300-year-old pots from Ecuador show cacao was used long before the Maya made it a frothy, spicy drink for rulers and gods. Spanish traders brought it to Europe in the 1500s.",
   needs: { agriculture: "cacao trees", pottery: "vessels" } },
+
+{ id: "coffee", icon: "☕", name: "Coffee", year: 1475, when: "Late 1400s", lane: "life",
+  who: "Sufi communities in Yemen",
+  at: ["Yemen"], people: [], wiki: "History of coffee",
+  text: "Sufis in Yemen roasted and brewed the seeds of an Ethiopian shrub to stay awake through their religious rituals. Coffeehouses opened in Istanbul in 1555 and in Venice in 1647, and became places to talk business, argue politics and read the news.",
+  needs: { agriculture: "coffee shrubs", fire: "roasting the beans" } },
+
+{ id: "tea", icon: "🍵", name: "Tea", year: -141, when: "2nd century BCE", lane: "life",
+  who: "Han dynasty China",
+  at: ["China"], people: [], wiki: "History of tea",
+  text: "Tea leaves buried with the Han emperor Jing, who died in 141 BCE, are the oldest yet found, though legend credits the emperor Shennong around 2737 BCE. Tea spread to Korea and Japan, Dutch ships brought it to Europe in the early 1600s, and in 1836 the British began growing it in India.",
+  needs: { agriculture: "tea bushes", fire: "boiling water", pottery: "cups and kettles" } },
 
 { id: "noodles", icon: "🍜", name: "Noodles", year: -2000, when: "c. 2000 BCE", lane: "life",
   who: "Lajia, northwest China",
@@ -1640,6 +1676,12 @@ const INVENTIONS = [
   at: ["Russia"], people: [], wiki: "Sewing needle",
   text: "A needle carved from bird bone, about 50,000 years old, is among the oldest ever found. Needles let people sew fitted clothes and survive in cold climates.",
   needs: { stone_tools: "tools to carve bone", cordage: "thread" } },
+
+{ id: "leather", icon: "👞", name: "Leather", year: -3500, when: "c. 3500 BCE", lane: "make",
+  who: "Areni-1 cave, Armenia (oldest leather shoe)",
+  at: ["Armenia"], people: [], wiki: "Tanning (leather)",
+  text: "Raw hide rots or dries stiff; tanning it with tree bark, oil or smoke makes leather that stays supple and lasts. People scraped hides for hundreds of thousands of years, and a cowhide shoe from Areni-1 cave in Armenia, tanned with vegetable oil about 5,500 years ago, is the oldest leather shoe yet found.",
+  needs: { stone_tools: "scrapers to clean hides" } },
 
 { id: "spinning_wheel", icon: "🎡", name: "Spinning wheel", year: 1000, when: "c. 1000 CE", lane: "make",
   who: "India or China; it reached Europe by the 1200s",
@@ -2101,7 +2143,8 @@ const FEATURED = ["smartphone", "computer", "ai_chatbot", "www", "jet_airliner",
 // Extra words people might type when searching.
 const ALIASES = { // other names people search by, comma-separated
   computer: "laptop, pc, desktop, notebook", smartphone: "iphone, android", mobile_phone: "cellphone, cell phone",
-  telephone: "phone, landline", jet_airliner: "plane, airplane, aeroplane, airliner, jet, flight", airplane: "plane, aeroplane, aircraft, wright",
+  telephone: "phone, landline", paved_road: "road, roads, asphalt, tarmac, macadam, highway, street", carpentry: "woodworking, woodwork, joinery, carpenter",
+  leather: "tanning, tannery", dynamite: "explosive, explosives, nitroglycerin", coffee: "cafe, coffeehouse, espresso", tea: "chai", jet_airliner: "plane, airplane, aeroplane, airliner, jet, flight", airplane: "plane, aeroplane, aircraft, wright",
   modern_car: "car, automobile, vehicle", car: "automobile, benz", electric_car: "ev, electric car, tesla", early_ev: "ev, electric car", ai_chatbot: "ai, artificial intelligence, chatgpt, claude, llm, language model",
   www: "internet, web, website, browser", tcpip: "internet", tv: "television", fridge: "refrigerator, freezer", air_conditioner: "ac, aircon",
   microwave_oven: "microwave", solar_cell: "solar panel, photovoltaic", nuclear_power: "nuclear reactor, power plant, atomic energy",
@@ -2142,6 +2185,7 @@ const MILESTONES = ["stone_tools", "fire", "agriculture", "pottery", "weaving", 
 const PLACES = {
   Africa: "Africa", Kenya: "Africa", "South Africa": "Africa", Zambia: "Africa",
   "Middle East": "Middle East & North Africa", Egypt: "Middle East & North Africa", Iraq: "Middle East & North Africa",
+  Yemen: "Middle East & North Africa", Armenia: "Middle East & North Africa", Afghanistan: "South Asia", Belgium: "Europe",
   Iran: "Middle East & North Africa", Turkey: "Middle East & North Africa", Jordan: "Middle East & North Africa",
   Europe: "Europe", Greece: "Europe", Italy: "Europe", France: "Europe", Germany: "Europe", UK: "Europe", Netherlands: "Europe",
   Denmark: "Europe", Sweden: "Europe", Switzerland: "Europe", Austria: "Europe", Poland: "Europe", Czechia: "Europe",

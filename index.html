@@ -585,10 +585,17 @@ function search(raw) { // the hand-made charts; .weak holds the ones that only m
   out.weak = new Set();
   if (!q) return out;
   const hits = [];
-  const one = q => it => it.name === q ? 100 : it.id === q || it.alias.includes(q) ? 90 : it.name.startsWith(q) ? 70
-    : it.words.some(w => w.startsWith(q)) ? 55 : it.alias.some(a => a.startsWith(q)) || it.aliasWords.some(w => w.startsWith(q)) ? 50 : it.name.includes(q) ? 35
-    : q.length > 3 && it.more.includes(q) ? 8 : 0;
-  const sing = q.length > 3 && q.endsWith("s") ? one(q.slice(0, -1)) : () => 0, plain = one(q); // "cars" finds "Car"
+  // words count from their start only: "tea" is not in "steam", "cola" not in "chocolate", "chai" not in "blockchain"
+  const at = (s, x) => { for (let i = s.indexOf(x); i >= 0; i = s.indexOf(x, i + 1)) if (!i || !/[a-z0-9]/.test(s[i - 1])) return true; return false; };
+  const one = q => { // every word of a longer search starting a word of the name: "led bulb" is LED light bulb
+    const qw = q.split(/[^a-z0-9]+/).filter(Boolean), all = ws => qw.length > 1 && qw.every(x => ws.some(w => w.startsWith(x)));
+    return it => it.name === q ? 100 : it.id === q || it.alias.includes(q) ? 90 : it.name.startsWith(q) ? 70
+      : it.words.some(w => w.startsWith(q)) ? 55 : it.alias.some(a => a.startsWith(q)) || it.aliasWords.some(w => w.startsWith(q)) ? 50
+      : all(it.words) || all(it.aliasWords) ? 45 : at(it.name, q) ? 35 : q.length > 3 && at(it.more, q) ? 8 : 0;
+  };
+  // "cars" finds "Car" and "Motor car" (whole words only: not "Carpentry"), but "chess", "glass" and "dress" are not plurals
+  const q1 = q.length > 3 && q.endsWith("s") && !q.endsWith("ss") ? q.slice(0, -1) : null, plain = one(q);
+  const sing = it => !q1 ? 0 : it.name === q1 ? 100 : it.alias.includes(q1) ? 90 : it.words.includes(q1) || it.aliasWords.includes(q1) ? 60 : 0;
   for (const it of index) {
     const s = Math.max(plain(it), sing(it));
     if (s) hits.push([it.n, s + Math.min(12, steps(it.n) / 12)]);
@@ -610,7 +617,7 @@ let filter = "";
 const inFilter = n => !filter || (filter === "made" ? !n.hit : filter === "people" ? !!n.person : n.group === filter);
 const filterNames = m => [["", "All"], ["made", "Hand-made"], ...m.groups, ["people", "People"]];
 const words = s => key(s).split(/[^a-z0-9]+/).filter(Boolean);
-const singular = x => x.length > 3 && x.endsWith("s") ? [x.slice(0, -1), ...(x.endsWith("es") ? [x.slice(0, -2)] : [])] : []; // "pencils", "boxes"
+const singular = x => x.length > 3 && x.endsWith("s") && !x.endsWith("ss") ? [x.slice(0, -1), ...(x.endsWith("es") ? [x.slice(0, -2)] : [])] : []; // "pencils", "boxes"
 function lev(a, b, max) { // edit distance, or max + 1 as soon as it is over max
   if (Math.abs(a.length - b.length) > max) return max + 1;
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -638,19 +645,23 @@ async function catSearch(raw) {
     if (seen.has(id) || !match(names)) return;
     seen.add(id);
     const full = names.map(x => words(x).join(" ").replace(/^(the|an?) /, "")), flat = q.replace(/ /g, ""); // "The Beatles" = "beatles"
-    const exact = full.some(x => x === q || x === q1 || x.replace(/ /g, "") === flat) || (person && full[0].endsWith(" " + q)); // "edison"
-    // found through another name only (a stadium's old sponsor): below things with that name, unless it is exactly that name ("PS5")
-    const bonus = exact ? 3 : !match([name]) ? -2 : full[0].startsWith(q) ? 1.5 : 0;
+    const is = x => x === q || x === q1 || x.replace(/ /g, "") === flat, exact = full.some(is) || (person && full[0].endsWith(" " + q)); // "edison"
+    // found through another name only (a stadium's old sponsor): below things with that name, unless it is exactly that name ("PS5"),
+    // and even then below a thing that is called that ("ink": Ink before Tattoo)
+    const bonus = exact ? (is(full[0]) || person ? 3 : 2) : !match([name]) ? -2 : full[0].startsWith(q) ? 1.5 : 0;
     const h = { hit: true, id: "Q" + id, person, name, icon: icon || m.kinds[kind]?.[1] || "🔹", kind: m.kinds[kind]?.[0] || "", desc: desc || "",
       when: year == null ? "" : fmtYear(year), group: m.groups?.[m.kinds[kind]?.[2]]?.[0], score: Math.log2(s + 1) + bonus };
     if (inFilter(h)) hits.push(h);
   };
-  for (const e of await shard(keyOf(w))) add(e, false);
-  if (!hits.length) { // nothing: allow a typo or two, looking in every word's list and the best-known list above it
+  for (const k of new Set([w, ...singular(w)].map(keyOf))) for (const e of await shard(k)) add(e, false); // "roads": Road is in the list for "road"
+  const fuzzy = !hits.length;
+  if (fuzzy) { // nothing: allow a typo or two, looking in every word's list and the best-known list above it
     const keys = new Set(ws.filter(x => x.length >= 2).flatMap(x => { const k = keyOf(x); return k.length > 2 ? [k, k.slice(0, -1)] : [k]; }));
     for (const k of keys) for (const e of await shard(k)) add(e, true);
   }
-  return hits.sort((a, b) => b.score - a.score).slice(0, 10);
+  const out = hits.sort((a, b) => b.score - a.score).slice(0, 10);
+  out.fuzzy = fuzzy; // only near spellings were found
+  return out;
 }
 const ROLE = { i: ["Inventor", "Invented"], f: ["Discoverer", "Discovered"], c: ["Creator", "Created"], a: ["Architect", "Designed"],
   d: ["Designer", "Designed"], m: ["Maker", "Made"], v: ["Developer", "Developed"], w: ["Author", "Written"], r: ["Director", "Directed"],
@@ -714,8 +725,9 @@ function combobox(input, list, onPick) {
     items = mine; active = items.length ? 0 : -1; waiting = true; render();
     catSearch(raw).catch(() => []).then(more => {
       if (s !== seq) return;
-      const have = new Set(mine.map(n => fold(n.name)));
-      items = [...mine.filter(n => !cur.weak.has(n)), ...more.filter(n => !have.has(fold(n.name))), ...mine.filter(n => cur.weak.has(n))].slice(0, 14);
+      // a chart whose text has the very words typed ("george boole") beats near spellings in the catalog (George Bodley)
+      const have = new Set(mine.map(n => fold(n.name))), weak = mine.filter(n => cur.weak.has(n));
+      items = [...mine.filter(n => !cur.weak.has(n)), ...(more.fuzzy ? weak : []), ...more.filter(n => !have.has(fold(n.name))), ...(more.fuzzy ? [] : weak)].slice(0, 14);
       active = items.length ? 0 : -1;
       waiting = false;
       render();
