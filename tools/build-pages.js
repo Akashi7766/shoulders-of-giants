@@ -22,7 +22,10 @@ for (const n of INVENTIONS) for (const p in n.needs) users.get(p).push(n);
 const rootsOf = (ids, seen = new Set()) => { for (const id of ids) for (const p in byId.get(id).needs) if (!seen.has(p)) { seen.add(p); rootsOf([p], seen); } return seen; };
 const pathOf = ids => [...rootsOf(ids)].map(id => byId.get(id)).sort((a, b) => a.year - b.year || a.name.localeCompare(b.name));
 
-function page({ file, title, desc, h1, meta, body, ads }) {
+// the picture shown when a page is shared: its Wikimedia Commons photo, else the site card
+const shareImg = file => file ? `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=1200` : SITE + "og.png";
+const PICS = JSON.parse(fs.readFileSync(path.join(ROOT, "faces.js"), "utf8").match(/^const PICS = (.*);$/m)[1]); // chart id -> picture
+function page({ file, title, desc, h1, meta, body, ads, img }) {
   fs.writeFileSync(path.join(OUT, file), `<!doctype html>
 <html lang="en">
 <head>
@@ -36,7 +39,8 @@ function page({ file, title, desc, h1, meta, body, ads }) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${SITE}p/${file}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${esc(shareImg(img))}">
+<meta name="twitter:card" content="summary_large_image">
 ${ads ? AD + "\n" : ""}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono&display=swap">
 <link rel="stylesheet" href="../page.css">
 </head>
@@ -63,7 +67,7 @@ for (const n of INVENTIONS) {
   const steps = pathOf([n.id]), led = users.get(n.id);
   const needs = Object.entries(n.needs).map(([p, why]) => `<li><a href="${p}.html">${esc(byId.get(p).name)}</a>: ${esc(why)}</li>`).join("\n");
   page({
-    file: `${n.id}.html`, ads: true,
+    file: `${n.id}.html`, ads: true, img: PICS[n.id],
     title: `What did it take to make ${n.name}? · Shoulders of Giants`,
     desc: clip(`${n.name} (${n.when}): ${firstSentence(n.text)} See the ${steps.length} discoveries and inventions it took.`, 300),
     h1: n.name, meta: [n.when, n.who, lane.get(n.lane)].filter(Boolean).join(" · "),
@@ -82,14 +86,14 @@ const recOf = k => { const f = k % meta.shards; if (!shards.has(f)) shards.set(f
 const ROLE = { i: "Invented", f: "Discovered", c: "Created", a: "Designed", d: "Designed", m: "Made", v: "Developed", w: "Written", r: "Directed", o: "Composed", s: "Performed" };
 for (const k of top) {
   if (made.length >= CATALOG_PAGES) break;
-  const [name, desc, year, , , kind, , built = [], ppl = [], makers = [], at = []] = recOf(k);
+  const [name, desc, year, , img, kind, , built = [], ppl = [], makers = [], at = []] = recOf(k);
   if (!desc || !built.length) continue;
   const by = new Map();
   for (const [who, role] of [...ppl.map(p => [p[0], p[4]]), ...makers]) (by.get(ROLE[role] || "Made") || by.set(ROLE[role] || "Made", []).get(ROLE[role] || "Made")).push(who);
   const who = [...by].map(([verb, names]) => `${verb} by ${names.join(" and ")}`).join(" · "), steps = pathOf(built.map(b => b[0]));
   const text = desc[0].toUpperCase() + desc.slice(1) + (/[.!?]$/.test(desc) ? "" : ".");
   page({
-    file: `Q${k}.html`, ads: false,
+    file: `Q${k}.html`, ads: false, img,
     title: `What did it take to make ${name}? · Shoulders of Giants`,
     desc: clip(`${name}: ${text} The inventions and discoveries it was built on, step by step.`, 300),
     h1: name, meta: [meta.kinds[kind]?.[0], year == null ? "" : fmtYear(year), at.join(", ")].filter(Boolean).join(" · "),

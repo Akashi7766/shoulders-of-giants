@@ -384,8 +384,66 @@ const PERSON = kinds.size;
 kinds.set("person", PERSON);
 kindIcons.set(PERSON, new Map([["👤", 1]]));
 KIND_NAME.person = "Person";
-// [name, icon] per kind: the icon most of its things have
-const kindList = [...kinds.keys()].map((c, i) => [KIND_NAME[c] || nice(clsLabel.get(c)), [...kindIcons.get(i)].sort((a, b) => b[1] - a[1])[0][0]]);
+// ---------- search filters: a kind's group is the nearest of these roots it is a subclass of (a tie goes to the group listed first) ----------
+const GROUPS = [
+  ["films", "Films & TV", "Q11424 Q15416 Q5398426 Q21191270 Q1259759"],
+  ["music", "Music", "Q2188189 Q105543609 Q482994 Q134556 Q169930 Q7366 Q34379 Q273057"],
+  ["software", "Software & games", "Q7889 Q131436 Q7397 Q35127 Q9143 Q166142 Q11410 Q8366 Q235557 Q132364 Q15836568 Q1668024"],
+  ["books", "Books & art", "Q7725634 Q47461344 Q838948 Q3305213 Q860861 Q1002697 Q41298 Q5633421 Q87167 Q571 Q1004 Q11032"],
+  ["vehicles", "Vehicles", "Q42889 Q11446 Q1229765 Q11436 Q1420 Q93301 Q40218 Q1414135 Q41291 Q26540 Q852190 Q59773381"],
+  ["places", "Buildings & places", `Q41176 Q811979 Q811430 Q4989906 Q34442 Q12280 Q55488 Q1248784 Q62447 Q12323 Q839954 Q486972 Q174782 Q79007
+    Q33506 Q728937 Q376799 Q22698 Q1107656 Q131681 Q57821 Q12284 Q44377 Q1370598 Q1076486 Q483110 Q39614 Q1497375 Q358`],
+  ["machines", "Machines & devices", "Q1183543 Q11019 Q39546 Q728 Q22645 Q68 Q16798631 Q44167 Q11653 Q10273457 Q1751850"],
+  ["food", "Food & drink", "Q2095 Q40050 Q746549 Q8195619 Q25403900 Q154 Q3314483 Q10943 Q7802 Q42527"],
+  ["chemicals", "Chemicals & medicine", "Q11173 Q79529 Q214609 Q11344 Q37756 Q12140 Q134808 Q8386 Q17339814 Q28885102 Q169336 Q43460564 Q113145171 Q59199015 Q47154513 Q15711994"],
+];
+// no group, though Wikidata files them under art, documents or tools: money, medals and awards, standards, clothing
+const UNGROUPED = new Set("Q8142 Q41207 Q47433 Q131647 Q618779 Q1788716 Q317623 Q15087423 Q11460 Q1065579".split(" "));
+const rootGroup = new Map();
+GROUPS.forEach(([, , roots], g) => { for (const q of roots.split(/\s+/)) rootGroup.set(q, g); });
+function groupOf(level) { // level: the classes to start from; -1 = no group
+  const seen = new Set(level);
+  for (let d = 0; level.length && d < 10; d++) {
+    const hits = level.filter(x => rootGroup.has(x)).map(x => rootGroup.get(x));
+    if (hits.length) return Math.min(...hits);
+    if (level.some(x => UNGROUPED.has(x))) return -1;
+    level = level.flatMap(x => parents.get(x) || []).filter(x => !seen.has(x) && seen.add(x));
+  }
+  return -1;
+}
+// [name, icon, group] per kind: the icon most of its things have
+const kindList = [...kinds.keys()].map((c, i) => {
+  const k = [KIND_NAME[c] || nice(clsLabel.get(c)), [...kindIcons.get(i)].sort((a, b) => b[1] - a[1])[0][0]], g = c === "person" ? -1 : groupOf([c]);
+  return g < 0 ? k : [...k, g];
+});
+// A hand-made chart's group: that of the thing with its name (Telephone), else of the catalog things whose first step it is,
+// when nearly all of them share one (Movies: films). Places don't count: roads hang off the wheel, airports off the airplane.
+const CHART_GROUP = { // charts those rules miss or get wrong ("" = no group)
+  machines: `wheel radio computer telegraph alto mouse lcd led oled white_led gpu modern_cpu mainframe hollerith z3 colossus ccd cmos_sensor
+    arm_chip printer_3d quartz_watch vr_headset earbuds mems bulb clock abacus combustion_engine air_conditioner elevator vapor_compression
+    seatbelt zipper ct_scan mri ecg ultrasound electromagnet`,
+  vehicles: "bicycle modern_car liquid_rocket reusable_rocket draisine",
+  software: "mp3 search_engine video_streaming online_shopping video_call ai_chatbot transformer bitcoin fortran public_key",
+  books: "writing alphabet",
+  food: "cacao fermentation pasteurization",
+  chemicals: "nichrome aluminium steel iron copper synthetic_dye insulin anesthesia antiseptic",
+  places: "arch hydroelectric textile_factory oil_well",
+  "": "photoelectric",
+};
+const chartGroup = new Map(Object.entries(CHART_GROUP).flatMap(([key, ids]) => ids.split(/\s+/).map(id => [id, GROUPS.findIndex(([k]) => k === key)])));
+for (const id of chartGroup.keys()) assert(byId.has(id), `CHART_GROUP: unknown chart id ${id}`);
+const firstSteps = new Map(); // chart id -> group -> catalog things whose first step it is
+for (const rec of records.values()) {
+  const m = firstSteps.get(rec[7][0][0]) || firstSteps.set(rec[7][0][0], new Map()).get(rec[7][0][0]), g = kindList[rec[5]]?.[2] ?? -1;
+  m.set(g, (m.get(g) || 0) + 1);
+}
+const chartGroups = {}, PLACES = GROUPS.findIndex(([k]) => k === "places");
+for (const n of INVENTIONS) {
+  const q = sameName.get(n.id)?.[0], m = firstSteps.get(n.id), all = m ? [...m.values()].reduce((a, b) => a + b, 0) : 0;
+  let g = chartGroup.get(n.id) ?? (!q || UNGROUPED.has(q) ? -1 : rootGroup.has(q) ? rootGroup.get(q) : groupOf((cls.get(qn(q)) || []).map(([, v]) => v)));
+  if (g < 0 && !chartGroup.has(n.id) && all >= 30) { const [bg, bn] = [...m].sort((a, b) => b[1] - a[1])[0]; if (bn >= 0.8 * all && bg !== PLACES) g = bg; }
+  if (g >= 0) chartGroups[n.id] = g;
+}
 const yr = y => y < 0 ? `${-y} BCE` : String(y);
 const lifeOf = (b, d) => b == null ? (d == null ? "" : `died ${yr(d)}`) : d == null ? `born ${yr(b)}` : `${yr(b)}–${yr(d)}`;
 function personEntry(q, per) { // a search entry like an item's: [qid number, name, kind, no year, fame, life and count]
@@ -463,7 +521,8 @@ for (const [q, { name, img, born, died, charts, things }] of persons) {
   (byPShard.get(qn(q) % PSHARDS) || byPShard.set(qn(q) % PSHARDS, {}).get(qn(q) % PSHARDS))[qn(q)] = rec;
 }
 for (const [n, obj] of byPShard) write(`p/${n}.json`, obj);
-write("meta.json", { count: items.size, shards: SHARDS, fields: FIELDS, split: [...split].sort(), kinds: kindList, person: PERSON, pshards: PSHARDS });
+write("meta.json", { count: items.size, shards: SHARDS, fields: FIELDS, split: [...split].sort(), kinds: kindList, person: PERSON, pshards: PSHARDS,
+  groups: GROUPS.map(([key, label]) => [key, label]), charts: chartGroups });
 
 // portraits of the people in data.js (the same person as their person entry)
 const faces = Object.fromEntries([...nameBest].filter(([, b]) => b.img).sort().map(([n, b]) => [n, [b.img, b.born, b.died, b.q]]));
@@ -482,6 +541,11 @@ console.log(`kinds: ${kinds.size} (meta.json ${(fs.statSync(path.join(OUT, "meta
 console.log(`biggest search shard: ${Math.max(...[...shards.values()].map(s => s.length))} entries`);
 const kindCount = new Map();
 for (const rec of records.values()) kindCount.set(rec[5], (kindCount.get(rec[5]) || 0) + 1);
-console.log(`commonest kinds: ${[...kindCount].sort((a, b) => b[1] - a[1]).slice(0, 80).map(([i, n]) => `${i < 0 ? "(none)" : kindList[i][0]} ${n}`).join(", ")}`);
+console.log(`commonest kinds: ${[...kindCount].sort((a, b) => b[1] - a[1]).slice(0, 150).map(([i, n]) => `${i < 0 ? "(none)" : kindList[i][0]} ${n} ${GROUPS[kindList[i]?.[2]]?.[0] || "-"}`).join(", ")}`);
+const perGroup = new Map();
+for (const [i, n] of kindCount) { const g = GROUPS[kindList[i]?.[2]]?.[0] || "-"; perGroup.set(g, (perGroup.get(g) || 0) + n); }
+console.log(`items per group: ${[...perGroup].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g} ${n}`).join(", ")}`);
+console.log(`hand-made charts per group: ${GROUPS.map(([key], g) => `${key} ${Object.values(chartGroups).filter(x => x === g).length}`).join(", ")}, none ${INVENTIONS.length - Object.keys(chartGroups).length}`);
+console.log(`charts: ${INVENTIONS.map(n => `${n.id}=${GROUPS[chartGroups[n.id]]?.[0] || "-"}`).join(" ")}`);
 console.log(`most used steps: ${[...stats.anchors].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([id, n]) => `${id} ${n}`).join(", ")}`);
 console.log(`concept titles not found (${unresolved.length}): ${unresolved.join(" | ")}`);
