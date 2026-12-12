@@ -21,7 +21,7 @@ People: everyone named as inventor, discoverer, creator, architect, designer, ma
 Rebuilding it takes three commands (Node 18+):
 
 1. `node tools/fetch-wikidata.js <raw-dir>` downloads the Wikidata tables (about 240 MB of TSV; the works are the `w-*.tsv` files) from the QLever SPARQL endpoint. QLever allows 600 s of query time per hour, so the script waits when told to; finished tables are kept, so it can be re-run.
-2. `node tools/build-catalog.js <raw-dir>` writes `catalog/` (search shards in `catalog/s`, items in `catalog/i`, people in `catalog/p`, `catalog/meta.json`) and `faces.js` (portraits for the people in `data.js`, and a picture per hand-made chart). It prints coverage numbers and any concept titles it couldn't find.
+2. `node tools/build-catalog.js <raw-dir>` writes `catalog/` (search shards in `catalog/s`, items in `catalog/i`, people in `catalog/p`, the best-known things of each kind for Browse in `catalog/k`, `catalog/meta.json`) and `faces.js` (the people in `data.js` with their Wikidata ids and portraits, and a picture per hand-made chart). It prints coverage numbers and any concept titles it couldn't find.
 3. `node tools/build-pages.js` writes plain pages that search engines can read: `p/<id>.html` for every hand-made chart and the 2,000 best-known catalog things, `p/index.html`, and `sitemap.xml`. Run it again after editing `data.js`.
 
 Data: [Wikidata](https://www.wikidata.org/) (CC0). Pictures and portraits load from [Wikimedia Commons](https://commons.wikimedia.org/); each picture links to its file page with its author and licence.

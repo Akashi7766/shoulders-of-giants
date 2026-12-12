@@ -80,7 +80,7 @@ const INVENTIONS = [
 
 { id: "tokens", icon: "🟤", name: "Clay counting tokens", year: -8000, when: "c. 8000 BCE", lane: "info",
   who: "Middle East",
-  at: ["Middle East"], people: [], wiki: "Clay tokens",
+  at: ["Middle East"], people: [], wiki: "History of ancient numeral systems",
   text: "Farmers tracked grain and livestock with small clay tokens: cones, spheres and discs, each shape standing for a kind of goods. In one leading theory, pressing tokens into clay to record them slowly turned into drawing their shapes, which was the beginning of writing.",
   needs: { agriculture: "goods worth keeping track of", tally: "recording a count", pottery: "shaping and baking clay" } },
 
@@ -1111,7 +1111,7 @@ const INVENTIONS = [
 
 { id: "bicycle", icon: "🚲", name: "Bicycle", year: 1885, when: "1885", lane: "machine",
   who: "John Kemp Starley, Coventry (Rover safety bicycle)",
-  at: ["UK"], people: ["John Kemp Starley"], wiki: "Rover safety bicycle",
+  at: ["UK"], people: ["John Kemp Starley"], wiki: "Safety bicycle",
   text: "After pedal velocipedes and tall penny-farthings, Starley’s Rover had two equal wheels and a chain to the back wheel: the shape of nearly every bicycle since. Bicycle makers went on to build cars and aircraft.",
   needs: { draisine: "balancing on two wheels", steel: "light steel tubes and chains", gears: "chain and sprockets" } },
 
@@ -1528,7 +1528,7 @@ const INVENTIONS = [
 // ---------- food and drink ----------
 { id: "bread", icon: "🥖", name: "Bread", year: -12400, when: "c. 14,400 years ago", lane: "life",
   who: "Natufian hunter-gatherers at Shubayqa, Jordan",
-  at: ["Jordan"], people: [], wiki: "Shubayqa 1",
+  at: ["Jordan"], people: [], wiki: "History of bread",
   text: "Charred crumbs in a fireplace in Jordan show people baking flatbread from wild wheat and barley about 14,400 years ago, thousands of years before farming. The work of grinding wild grain may even have nudged people to start planting it.",
   needs: { fire: "a hearth to bake on", stone_tools: "grinding stones" } },
 
@@ -1735,13 +1735,13 @@ const INVENTIONS = [
 // ---------- home and everyday things ----------
 { id: "soap", icon: "🧼", name: "Soap", year: -2800, when: "c. 2800 BCE", lane: "life",
   who: "Babylon, Mesopotamia",
-  at: ["Iraq"], people: [], wiki: "History of soap",
+  at: ["Iraq"], people: [], wiki: "Soap",
   text: "Babylonian clay tablets describe boiling fat with wood ash to make soap, used at first for cleaning wool. Washing with soap became one of the greatest life-savers in history.",
   needs: { fire: "boiling", pottery: "clay vessels" } },
 
 { id: "coins", icon: "🪙", name: "Coins", year: -630, when: "c. 630 BCE", lane: "info",
   who: "Kingdom of Lydia (western Turkey)",
-  at: ["Turkey"], people: [], wiki: "Lydian coinage",
+  at: ["Turkey"], people: [], wiki: "History of coins",
   text: "Lydians stamped lumps of electrum, a natural gold–silver alloy, with a lion’s head to guarantee their worth. Standard money made trade between strangers easy.",
   needs: { copper: "metalworking", writing: "marks that carry meaning" } },
 
@@ -1867,7 +1867,7 @@ const INVENTIONS = [
 
 { id: "quartz_watch", icon: "⌚", name: "Quartz watch", year: 1969, when: "1969", lane: "elec",
   who: "Seiko (Astron), Japan",
-  at: ["Japan"], people: [], wiki: "Seiko Astron",
+  at: ["Japan"], people: [], wiki: "Astron (wristwatch)",
   text: "In today’s watches a tiny quartz crystal vibrates exactly 32,768 times a second, and a chip counts the vibrations to keep time within seconds a month. Quartz made accurate watches cheap for everyone.",
   needs: { piezo: "a vibrating quartz crystal", ic: "a counting chip", battery: "a button battery", clock: "watchmaking" } },
 

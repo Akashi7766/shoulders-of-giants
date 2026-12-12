@@ -49,7 +49,7 @@ ${ads ? AD + "\n" : ""}<link rel="stylesheet" href="https://fonts.googleapis.com
 <div class="top"><a class="brand" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="24" cy="16" r="5" fill="#ffcf7a"/><path d="M2 6C12 6 12 16 19 16M2 26C12 26 12 16 19 16M2 16H19" stroke="#eef1f7" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>Shoulders of Giants</a><a href="./">All charts</a></div>
 <h1>${esc(h1)}</h1>
 ${meta ? `<p class="meta">${esc(meta)}</p>\n` : ""}${body}
-<footer><a href="../">Search anything people have made</a> · <a href="./">All charts</a> · <a href="../privacy.html">Privacy</a></footer>
+<footer><a href="../">Search anything people have made</a> · <a href="./">All charts</a> · <a href="../about.html">About and sources</a> · <a href="../privacy.html">Privacy</a></footer>
 </main>
 </body>
 </html>
@@ -60,7 +60,7 @@ const open = id => `<a class="btn" href="../#/${id}">Open the interactive chart 
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);
-const urls = ["", "privacy.html", "p/"];
+const urls = ["", "about.html", "privacy.html", "p/"];
 
 // ---------- the hand-made charts ----------
 for (const n of INVENTIONS) {
@@ -105,7 +105,7 @@ ${built.map(([id, why]) => `<li><a href="${id}.html">${esc(byId.get(id).name)}</
 </ul>
 <h2>The path behind it, oldest first (${steps.length + built.length} steps)</h2>
 ${stepList([...steps, ...built.map(b => byId.get(b[0])).filter(n => !steps.includes(n))].sort((a, b) => a.year - b.year))}
-<p class="meta">This chart was put together automatically from <a href="https://www.wikidata.org/wiki/Q${k}">Wikidata</a>, so it can be rough.</p>`,
+<p class="meta">This chart was put together automatically from <a href="https://www.wikidata.org/wiki/Q${k}">Wikidata</a>, so it can be rough (<a href="../about.html#automatic">how charts are made</a>).</p>`,
   });
   made.push([k, name]);
   urls.push(`p/Q${k}.html`);

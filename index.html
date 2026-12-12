@@ -145,7 +145,6 @@ button { font: inherit; color: inherit; }
 
 #ruler { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: 30px; overflow: hidden; border-top: 1px solid var(--line); background: rgba(10, 13, 19, .88); backdrop-filter: blur(8px); pointer-events: none; }
 .era { position: absolute; top: 0; left: 0; height: 30px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; border-left: 1px solid var(--line-2); font: 600 10.5px/30px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
-.era.tight small { display: none; }
 .era small { margin-left: 8px; font: 10.5px var(--mono); letter-spacing: 0; color: var(--text-3); text-transform: none; }
 
 .title-card { position: absolute; left: 18px; top: 16px; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: calc(100% - 36px); padding: 12px 18px 14px 12px; border-radius: 20px; border: 1px solid var(--line); background: rgba(12, 16, 24, .82); backdrop-filter: blur(10px); }
@@ -154,6 +153,12 @@ button { font: inherit; color: inherit; }
 .tc-modes a { padding: 7px 13px; border-radius: 999px; font: 600 12.5px/1 var(--ui); color: var(--text-2); text-decoration: none; white-space: nowrap; }
 .tc-modes a:hover { color: var(--text); }
 .tc-modes a[aria-current="page"] { background: var(--text); color: var(--bg); }
+.tc-kicker a { color: var(--gold); text-decoration: none; }
+.tc-kicker a:hover { text-decoration: underline; }
+.tc-line { display: flex; align-items: center; gap: 8px; }
+.tc-share { padding: 8px 13px; font-size: 12.5px; }
+.tc-share svg { width: 15px; height: 15px; }
+.toast { position: absolute; left: 50%; bottom: 84px; translate: -50% 0; z-index: 40; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); font-size: 14px; pointer-events: none; }
 .tc-short { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: min(900px, calc(100vw - 80px)); }
 .tc-short-label { margin-right: 2px; font: 600 10.5px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
 .tc-short .arrow { color: var(--text-3); font-size: 13px; }
@@ -205,7 +210,8 @@ button { font: inherit; color: inherit; }
 .pp small { font: 12px/1.4 var(--mono); color: var(--text-3); }
 .d-pic { margin: 16px 0 0; }
 .d-pic img { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 14px; background: rgba(255, 255, 255, .04); }
-.d-pic figcaption { margin-top: 5px; font-size: 11.5px; color: var(--text-3); }
+.d-pic figcaption, .pe-credit { margin-top: 5px; font-size: 11.5px; color: var(--text-3); }
+.pe-credit { margin: 8px 0 0; }
 .d-rels { display: grid; gap: 7px; font-size: 14px; line-height: 1.45; color: var(--text); }
 .d-rels span { display: block; font: 11px var(--mono); color: var(--text-3); }
 .d-rels a { color: var(--gold); text-decoration: none; }
@@ -290,9 +296,14 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
 .b-field { margin: 26px 0 10px; display: flex; align-items: center; gap: 8px; font: 600 11px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-2); }
 .b-field::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
 .b-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-.b-grid a { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 9px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .03); font-size: 13.5px; text-decoration: none; }
-.b-grid a:hover { background: rgba(255, 255, 255, .09); border-color: var(--line-2); }
+.b-grid a, .b-grid button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 9px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .03); font: 13.5px/1.3 var(--ui); text-decoration: none; cursor: pointer; }
+.b-grid a:hover, .b-grid button:hover { background: rgba(255, 255, 255, .09); border-color: var(--line-2); }
 .b-grid i { font: normal 16px/1 var(--emoji); }
+.b-grid small { font: 11.5px var(--mono); color: var(--text-3); }
+.b-group summary { padding: 10px 0; border-top: 1px solid var(--line); font: 600 15px/1.4 var(--ui); cursor: pointer; }
+.b-group summary small { margin-left: 6px; font: 12px var(--mono); color: var(--text-3); }
+.b-group .b-grid { margin: 4px 0 14px; }
+.notice { display: inline-block; margin: 0 0 22px; padding: 9px 18px; border: 1px solid rgba(255, 207, 122, .5); border-radius: 18px; background: rgba(255, 207, 122, .08); font-size: 14.5px; }
 
 @media (max-width: 760px) {
   :root { --top: 104px; }
@@ -306,7 +317,9 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
   .actions { gap: 6px; }
   .actions .btn { flex: 1 1 auto; justify-content: center; gap: 0; padding: 9px 8px; font-size: 12.5px; }
   .wide { display: none; }
-  .tc-short { max-width: calc(100vw - 50px); }
+  .tc-short { flex-wrap: nowrap; max-width: calc(100vw - 50px); overflow-x: auto; scrollbar-width: none; touch-action: pan-x; } /* one row that scrolls sideways */
+  .tc-short > * { flex: none; white-space: nowrap; }
+  .search.small .suggest { left: auto; width: calc(100vw - 24px); } /* the whole width of the phone, not just the box */
   .title-card { left: 10px; top: 10px; gap: 10px; padding: 8px 14px 8px 8px; }
   .tc-icon { width: 42px; height: 42px; font-size: 22px; }
   .tc-name { font-size: 22px; }
@@ -331,9 +344,10 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
   <canvas id="streams" aria-hidden="true"></canvas>
   <header class="home-top">
     <a class="brand" href="#/"><svg><use href="#logo"/></svg><span>Shoulders of Giants</span></a>
-    <button class="btn plain" id="browse-btn" type="button">Browse everything</button>
+    <button class="btn plain" id="browse-btn" type="button">Browse</button>
   </header>
   <section class="hero">
+    <p class="notice" id="notice" role="status" hidden></p>
     <p class="kicker">Every invention stands on earlier ones</p>
     <h1 class="ask"><label for="q">What did it take to make</label></h1>
     <div class="search big">
@@ -347,7 +361,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
     <h2>Or start with one of these · <button class="btn plain" id="surprise" type="button">Surprise me</button></h2>
     <div class="grid" id="picks"></div>
     <p class="foot" id="foot"></p>
-    <p class="foot links"><a href="p/">Every chart as a page</a> · <a href="privacy.html">Privacy</a> · <a href="https://github.com/Akashi7766/shoulders-of-giants">GitHub</a></p>
+    <p class="foot links"><a href="about.html">About and sources</a> · <a href="p/">Every chart as a page</a> · <a href="privacy.html">Privacy</a> · <a href="https://github.com/Akashi7766/shoulders-of-giants">GitHub</a></p>
   </section>
 </main>
 
@@ -377,10 +391,14 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
         <div class="tc-icon" id="tc-icon"></div>
         <div><div class="tc-kicker" id="tc-kicker"></div><h1 class="tc-name" id="tc-name"></h1><p class="tc-stats" id="tc-stats"></p></div>
       </div>
-      <nav class="tc-modes" aria-label="Direction"><a id="m-back" href="#/">How we got here</a><a id="m-ahead" href="#/">What it made possible</a></nav>
+      <div class="tc-line">
+        <nav class="tc-modes" aria-label="Direction"><a id="m-back" href="#/">How we got here</a><a id="m-ahead" href="#/">What it made possible</a></nav>
+        <button class="btn tc-share" id="share" type="button" aria-label="Share a link to this chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="wide">Share</span></button>
+      </div>
       <div class="tc-short" id="tc-short"></div>
     </div>
     <p class="empty" id="empty" hidden></p>
+    <p class="toast" id="toast" role="status" hidden></p>
     <div class="hint" id="hint">Hover any step to trace its roots · click to read its story</div>
     <div class="legend" id="legend"></div>
     <div class="dock">
@@ -415,7 +433,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
     <p class="d-who" id="d-who"></p>
     <p class="d-where" id="d-where"></p>
     <div class="d-people" id="d-people"></div>
-    <figure class="d-pic" id="d-pic" hidden><img id="d-img" alt=""><figcaption><a id="d-img-src" href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Picture: Wikimedia Commons (author and licence) ↗</a></figcaption></figure>
+    <figure class="d-pic" id="d-pic" hidden><img id="d-img" alt=""><figcaption id="d-cap"></figcaption></figure>
     <p class="d-text" id="d-text"></p>
     <p class="d-dead" id="d-dead"></p>
     <p class="d-count" id="d-count"></p>
@@ -429,6 +447,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
       <a class="btn solid" id="d-open" href="#/">What it took to make this →</a>
       <a class="btn" id="d-ahead" href="#/">What it made possible →</a>
       <a class="btn plain" id="d-wiki" href="https://en.wikipedia.org/" target="_blank" rel="noopener">Read more on Wikipedia ↗</a>
+      <a class="btn plain" id="d-report" href="https://github.com/Akashi7766/shoulders-of-giants/issues" target="_blank" rel="noopener">Report a mistake ↗</a>
     </div>
   </aside>
 </section>
@@ -446,7 +465,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
   <div class="dl-body" id="person-body"></div>
 </dialog>
 <dialog id="browse" aria-labelledby="browse-title">
-  <div class="dl-head"><h2 id="browse-title">Everything on the map</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dl-head"><h2 id="browse-title">Browse</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="dl-body" id="browse-body"></div>
 </dialog>
 
@@ -506,13 +525,33 @@ function shortVersion(c) {
   }
   return [...picks.sort((a, b) => a.year - b.year), c.T];
 }
-const wikiUrl = n => `https://en.wikipedia.org/w/index.php?title=Special:Search&go=Go&search=${encodeURIComponent(n.wiki)}`;
+const wikiUrl = title => "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_")); // the article itself, not a search
+const REPO = "https://github.com/Akashi7766/shoulders-of-giants";
 const eraOf = y => ERAS.find(e => y < e.to);
 const color = n => laneOf.get(n.lane).color;
 const firstSentence = t => (t.match(/^.+?[.!?](?=\s+[A-Z“(]|$)/) || [t])[0];
 const push = (m, k, v) => (m.get(k) || m.set(k, []).get(k)).push(v);
 const fmtYear = y => y < 0 ? `${-y < 1e4 ? -y : (-y).toLocaleString("en")} BCE` : y < 1000 ? `${y} CE` : String(y); // 3300 BCE, 10,000 BCE, like the hand-made charts
 const commons = (file, w) => `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=${w}`;
+// a picture's author and licence, asked of Wikimedia Commons when the picture is shown
+const credits = new Map();
+const creditOf = file => credits.get(file) || credits.set(file, (async () => {
+  let title = file;
+  try { title = decodeURIComponent(file); } catch {}
+  const j = await (await fetch("https://commons.wikimedia.org/w/api.php?" + new URLSearchParams({ action: "query", format: "json", origin: "*",
+    prop: "imageinfo", iiprop: "extmetadata", iiextmetadatafilter: "Artist|LicenseShortName", titles: "File:" + title.replace(/_/g, " ") }))).json();
+  const m = Object.values(j.query.pages)[0].imageinfo?.[0]?.extmetadata || {};
+  const who = new DOMParser().parseFromString(m.Artist?.value || "", "text/html").body.textContent.replace(/\s+/g, " ").trim();
+  return [who.length > 70 ? who.slice(0, 69).replace(/\s+\S*$/, "") + "…" : who, m.LicenseShortName?.value].filter(Boolean);
+})().catch(() => [])).get(file);
+function creditLink(file, what) { // "Picture: Jane Doe · CC BY-SA 4.0 · Wikimedia Commons", linked to the file's page
+  const a = el("a", "", `${what}: Wikimedia Commons ↗`);
+  a.href = `https://commons.wikimedia.org/wiki/File:${file}`;
+  a.target = "_blank";
+  a.rel = "noopener";
+  creditOf(file).then(c => { if (c.length) a.textContent = `${what}: ${c.join(" · ")} · Wikimedia Commons ↗`; });
+  return a;
+}
 
 // ---------- search ----------
 const fold = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
@@ -635,7 +674,7 @@ async function loadItem(id) {
     if (!rec) return null;
     byId.set(id, catNode(id, rec, m));
     return byId.get(id);
-  } catch { return null; }
+  } catch { return false; } // couldn't load it (null: there is no such thing)
 }
 
 function combobox(input, list, onPick) {
@@ -655,7 +694,7 @@ function combobox(input, list, onPick) {
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", String(i === active));
       const t = el("span", "ot");
-      t.append(el("span", "on", n.name), el("span", "ow", n.hit ? [n.kind, n.when, n.desc].filter(Boolean).join(" · ") : `${n.when} · ${steps(n)} steps`));
+      t.append(el("span", "on", n.name), el("span", "ow", n.hit ? [n.when, n.kind, n.desc].filter(Boolean).join(" · ") : `${n.when} · ${steps(n)} steps`)); // the year first, so a long kind can't push it out of sight
       li.append(el("span", "oi", n.icon), t);
       return li;
     }));
@@ -739,7 +778,9 @@ async function openPerson(id) {
   wiki.href = `https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/${id}`;
   wiki.target = "_blank";
   wiki.rel = "noopener";
-  body.replaceChildren(head, el("h3", "w-sec", "What they made or found"), list);
+  body.replaceChildren(head);
+  if (img) { const c = el("p", "pe-credit"); c.append(creditLink(img, "Portrait")); body.append(c); }
+  body.append(el("h3", "w-sec", "What they made or found"), list);
   if (more) body.append(el("p", "w-note", `And ${more.toLocaleString("en")} more, less well known.`));
   body.append(wiki);
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
@@ -809,10 +850,10 @@ function ambientStart() { if (amb.on) return; amb.on = true; ambientSetup(); amb
 function ambientStop() { amb.on = false; cancelAnimationFrame(amb.raf); }
 document.addEventListener("visibilitychange", () => { if (document.hidden) ambientStop(); else if (!home.hidden) ambientStart(); });
 
-// ---------- browse everything ----------
-function openBrowse() {
+// ---------- browse: the hand-made charts by field, then the catalog by kind ----------
+async function openBrowse() {
   const body = $("browse-body");
-  body.replaceChildren();
+  body.replaceChildren(el("h3", "w-sec", `Hand-made charts (${INVENTIONS.length})`));
   for (const lane of LANES) {
     const h = el("h3", "b-field", lane.name), grid = el("div", "b-grid");
     h.style.setProperty("--c", lane.color);
@@ -824,8 +865,46 @@ function openBrowse() {
     }
     body.append(h, grid);
   }
-  $("browse").showModal();
+  if (!$("browse").open) $("browse").showModal();
+  const m = await catMeta().catch(() => null);
+  if (!m?.counts) return;
+  body.append(el("h3", "w-sec", `Everything else, by kind (${m.counts.reduce((s, c, i) => i === m.person ? s : s + c, 0).toLocaleString("en")})`),
+    el("p", "w-note", "Charts built automatically from Wikidata. Each kind lists its best-known things; search finds the rest."));
+  const byGroup = new Map();
+  m.kinds.forEach((k, i) => { if (i !== m.person && m.counts[i]) push(byGroup, k[2] ?? -1, i); });
+  for (const g of [...m.groups.keys(), -1].filter(g => byGroup.has(g))) {
+    const list = byGroup.get(g).sort((a, b) => m.counts[b] - m.counts[a]), d = el("details", "b-group"), sum = el("summary", "", g < 0 ? "Other things" : m.groups[g][1]), grid = el("div", "b-grid");
+    sum.append(el("small", "", `${list.reduce((s, i) => s + m.counts[i], 0).toLocaleString("en")} things · ${list.length} kinds`));
+    for (const i of list) {
+      const b = el("button");
+      b.type = "button";
+      b.dataset.kind = i;
+      b.append(el("i", "", m.kinds[i][1]), m.kinds[i][0], el("small", "", m.counts[i].toLocaleString("en")));
+      grid.append(b);
+    }
+    d.append(sum, grid);
+    body.append(d);
+  }
 }
+$("browse-body").addEventListener("click", async e => { // one kind: its best-known things
+  const b = e.target.closest("[data-kind]"), m = CAT.m;
+  if (!b || !m) return;
+  const i = +b.dataset.kind, list = await getJSON(`catalog/k/${i}.json`).catch(() => null);
+  if (!list) return;
+  const back = el("button", "btn plain", "← All kinds"), grid = el("div", "b-grid");
+  back.type = "button";
+  back.onclick = openBrowse;
+  for (const [q, name, year, icon] of list) {
+    const a = el("a");
+    a.href = "#/Q" + q;
+    a.append(el("i", "", icon || m.kinds[i][1]), name);
+    if (year != null) a.append(el("small", "", fmtYear(year)));
+    grid.append(a);
+  }
+  $("browse-body").replaceChildren(back, el("h3", "w-sec", `${m.kinds[i][0]} (${m.counts[i].toLocaleString("en")})`),
+    el("p", "w-note", list.length < m.counts[i] ? `The ${list.length} best-known. Search to find the other ${(m.counts[i] - list.length).toLocaleString("en")}.` : "All of them, best-known first."), grid);
+  $("browse").scrollTop = 0;
+});
 $("browse-btn").onclick = openBrowse;
 $("surprise").onclick = () => { const pool = INVENTIONS.filter(n => steps(n) >= 15); open(pool[Math.floor(Math.random() * pool.length)]); };
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => {
@@ -956,10 +1035,9 @@ function draw(T, ahead) {
   }
   // nodes
   nodesEl.replaceChildren();
-  c.majors = [...V.values()].filter(v => v.n !== T).sort((a, b) => b.size - a.size).slice(0, 24);
-  const major = new Set(c.majors);
+  c.majors = [...V.values()].filter(v => v.n !== T).sort((a, b) => b.size - a.size); // zoomed out, the biggest get a label first
   for (const n of [...c.order].sort((a, b) => a.year - b.year)) {
-    const v = V.get(n.id), b = el("button", "node" + (n === T ? " goal" : "") + (major.has(v) ? " major" : ""));
+    const v = V.get(n.id), b = el("button", "node" + (n === T ? " goal" : ""));
     b.type = "button";
     b.dataset.id = n.id;
     b.style.cssText = `left:${v.x}px;top:${v.y}px;--c:${color(n)};--d:${delay(v)}ms`;
@@ -970,13 +1048,16 @@ function draw(T, ahead) {
   }
   // header: name, numbers, the short version, which way we're looking
   $("tc-icon").textContent = T.icon;
-  $("tc-kicker").textContent = ahead ? "What it made possible" : T.cat ? "What it took to make · built automatically from Wikidata" : "What it took to make";
+  // hand-made or automatic, said up front, with a link to how each is made
+  const how = el("a", "", T.cat ? "Automatic chart · may be rough" : "Hand-made chart");
+  how.href = T.cat ? "about.html#automatic" : "about.html#hand-made";
+  $("tc-kicker").replaceChildren(...(ahead ? ["What it made possible"] : [how]));
   $("tc-name").textContent = T.name;
   const fields = new Set(c.order.map(n => n.lane)), rest = c.order.filter(n => n !== T), N = rest.length, fieldsText = `${fields.size} field${fields.size > 1 ? "s" : ""} of knowledge`;
-  const recent = N && Math.round(rest.filter(n => n.year >= 1825).length / N * 100);
+  const recent = rest.filter(n => n.year >= 1825).length;
   $("tc-stats").textContent = ahead
     ? (N ? `${N} later invention${N > 1 ? "s" : ""} built on it · ${fieldsText}` : "Nothing on the map builds on it yet")
-    : (N ? `${N} steps · ${fieldsText} · ${recent}% of them in the last 200 years` : "Where every chain on this map begins");
+    : (N ? `${N} steps · ${recent ? `${recent} of them` : "none"} in the last 200 years · ${fieldsText}` : "Where every chain on this map begins");
   const short = shortVersion(c), box = $("tc-short");
   box.replaceChildren();
   if (short.length > 1) {
@@ -1000,12 +1081,17 @@ function draw(T, ahead) {
   $("empty").hidden = N > 1;
   $("empty").textContent = ahead ? "Nothing on the map builds on this yet. It’s the newest step in its chain." : "";
   $("legend").replaceChildren(...LANES.filter(l => fields.has(l.id)).map(l => { const s = el("span", "", l.name); s.style.setProperty("--c", l.color); return s; }));
+  // each age's name: whole, short ("Steam"), or not at all where even that won't fit, never cut off
   $("ruler").replaceChildren(...c.eras.map(r => {
-    const d = el("div", "era", r.e.name);
-    d.append(el("small", "", r.from < -1e8 ? "" : r.from < 0 ? `from ${-r.from} BCE` : `from ${r.from}`));
+    const d = el("div", "era");
+    d.append(el("span", "", r.e.name), el("span", "", r.e.name === "Middle Ages" ? "Medieval" : r.e.name.replace(/^Age of | Age$/g, "")),
+      el("small", "", r.from < -1e8 ? "" : r.from < 0 ? `from ${-r.from} BCE` : `from ${r.from}`));
     r.el = d;
     return d;
   }));
+  const eraWidths = () => { for (const r of c.eras) { const [full, short, date] = r.el.children; full.hidden = short.hidden = date.hidden = false; r.w = [full.offsetWidth, short.offsetWidth, date.offsetWidth + 8].map(w => w + 4); short.hidden = true; } };
+  eraWidths();
+  document.fonts.ready.then(() => { if (chart === c) { eraWidths(); redraw(); } }); // measured again in the real typeface
   document.title = `${ahead ? "What it made possible" : "What it took to make"}: ${T.name} · Shoulders of Giants`;
   // grow it
   measure();
@@ -1052,26 +1138,29 @@ function render() {
   world.style.transform = `translate(${x}px,${y}px) scale(${k})`;
   world.style.setProperty("--inv", (1 / k).toFixed(4));
   world.style.setProperty("--sw", (1 / Math.sqrt(k)).toFixed(4));
-  world.style.setProperty("--lbl", Math.min(4, 1.05 / k).toFixed(3));
+  world.style.setProperty("--lbl", Math.min(6, 1.05 / k).toFixed(3));
   world.style.setProperty("--dotk", Math.max(1, Math.min(2.4, .62 / k)).toFixed(3));
   const far = k < .62;
   view.classList.toggle("far", far);
-  if (far) { // label the biggest milestones that have room, biggest first
-    const s = Math.min(4, 1.05 / k) * k, dotk = Math.max(1, Math.min(2.4, .62 / k)), placed = [];
+  if (far) { // label every step that has room, biggest first, without covering another step's dot
+    const s = Math.min(6, 1.05 / k) * k, dotk = Math.max(1, Math.min(2.4, .62 / k)), r = 20 * dotk * k, placed = [];
     const g = chart.V.get(chart.T.id);
     placed.push([x + g.x * k - 120, y + g.y * k - 60, x + g.x * k + 120, y + g.y * k + 90]);
+    for (const v of chart.majors) placed.push([x + v.x * k - r, y + v.y * k - r, x + v.x * k + r, y + v.y * k + r]);
     for (const v of chart.majors) {
-      const cx = x + v.x * k, top = y + (v.y + 24 * dotk) * k, w = (Math.min(132, v.n.name.length * 7.6) * s + 10) / 2;
-      const box = [cx - w, top, cx + w, top + 32 * s];
+      const cx = x + v.x * k, top = y + (v.y + 24 * dotk) * k, tw = v.n.name.length * 7.6, w = (Math.min(132, tw) * s + 10) / 2;
+      const box = [cx - w, top, cx + w, top + (tw > 132 ? 32 : 17) * s]; // one line or two
       const ok = !placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
       v.el.classList.toggle("lab", ok);
       if (ok) placed.push(box);
     }
   }
   for (const r of chart.eras) { // keep each age's name on screen while any of it shows
-    const l = Math.max(x + r.x0 * k, 0), rr = Math.min(x + r.x1 * k, VW);
-    r.el.hidden = rr - l < 56;
-    r.el.classList.toggle("tight", rr - l < 190);
+    const l = Math.max(x + r.x0 * k, 0), rr = Math.min(x + r.x1 * k, VW), room = rr - l - 20, [wf, ws, wd] = r.w, [full, short, date] = r.el.children;
+    r.el.hidden = room < ws;
+    full.hidden = room < wf;
+    short.hidden = !full.hidden;
+    date.hidden = room < wf + wd;
     r.el.style.transform = `translateX(${l}px)`;
     r.el.style.width = `${rr - l}px`;
   }
@@ -1240,10 +1329,16 @@ function relRows(links) { // what Wikidata says it is, is made of, uses...; link
   });
 }
 $("d-img").onerror = () => { $("d-pic").hidden = true; };
+function stepInLink(v) { // the open step goes in the link (#/smartphone?step=transistor), so a shared link opens it too
+  const base = `#/${chart.T.id}${chart.ahead ? "/next" : ""}`;
+  if (location.hash.split("?")[0] !== base) return; // on the way to another chart
+  history.replaceState(null, "", base + (v && v.n !== chart.T ? "?step=" + encodeURIComponent(v.n.id) : ""));
+}
 function select(v, fly = true) {
   sel?.el.classList.remove("sel");
   sel = v;
   document.body.classList.toggle("drawer-open", !!v);
+  if (chart) stepInLink(v);
   if (!v) {
     drawer.hidden = true;
     if (chart) { if (!play) trace(hot); clamp(cam); redraw(); }
@@ -1261,7 +1356,7 @@ function select(v, fly = true) {
     : n.people.map(p => { const f = FACES[p] || []; return personCard(p, f[0], f[1], f[2], null, f[3]); })));
   const pic = n.cat ? n.cat.img : PICS[n.id];
   $("d-pic").hidden = !pic;
-  if (pic) { $("d-img").src = commons(pic, 500); $("d-img").alt = n.name; $("d-img-src").href = `https://commons.wikimedia.org/wiki/File:${pic}`; }
+  if (pic) { $("d-img").src = commons(pic, 500); $("d-img").alt = n.name; $("d-cap").replaceChildren(creditLink(pic, "Picture")); }
   const rels = n.cat ? relRows(n.cat.links) : [];
   $("d-rels").replaceChildren(...rels);
   $("d-rels-h").hidden = !rels.length;
@@ -1282,7 +1377,9 @@ function select(v, fly = true) {
   $("d-open").hidden = n === chart.T && !chart.ahead;
   $("d-ahead").href = `#/${n.id}/next`;
   $("d-ahead").hidden = !n.users.length || (n === chart.T && chart.ahead);
-  $("d-wiki").href = wikiUrl(n);
+  $("d-wiki").href = wikiUrl(n.wiki);
+  $("d-report").href = `${REPO}/issues/new?` + new URLSearchParams({ title: `Mistake: ${n.name}`,
+    body: `Page: ${location.href}\nStep: ${n.name} (${n.when})\n\nWhat is wrong, and how do you know? A link to a source helps.\n` });
   drawer.hidden = false;
   drawer.scrollTop = 0;
   if (!play) trace(v);
@@ -1484,6 +1581,13 @@ $("story-body").addEventListener("click", e => {
 });
 
 // ---------- buttons and keys ----------
+const toast = msg => { const t = $("toast"); t.hidden = false; t.textContent = msg; clearTimeout(t.timer); t.timer = setTimeout(() => { t.hidden = true; }, 2200); };
+$("share").onclick = async () => { // phones get their share sheet; elsewhere the link is copied
+  const url = location.href;
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) return navigator.share({ title: document.title, url }).catch(() => {});
+  try { await navigator.clipboard.writeText(url); toast(sel && sel.n !== chart.T ? `Link copied, opening at ${sel.n.name}` : "Link copied"); }
+  catch { toast("Copy the link from the address bar"); }
+};
 $("zoom-in").onclick = () => { const f = focusPoint(); zoomAt(1.3, f.x, f.y); };
 $("zoom-out").onclick = () => { const f = focusPoint(); zoomAt(1 / 1.3, f.x, f.y); };
 $("fit").onclick = () => fitAll();
@@ -1509,11 +1613,18 @@ addEventListener("resize", () => {
 
 // ---------- pages ----------
 async function route() {
-  const h = location.hash, [id, mode] = decodeURIComponent(h.replace(/^#\/?/, "")).split("/");
+  const h = location.hash, [path, query = ""] = h.replace(/^#\/?/, "").split("?");
+  let id, mode;
+  try { [id, mode] = decodeURIComponent(path).split("/"); } catch { [id, mode] = path.split("/"); } // a mangled link is just unknown
+  const step = new URLSearchParams(query).get("step"), ahead = mode === "next";
   const n = byId.get(id) || (/^Q\d+$/.test(id) ? await loadItem(id) : null);
   if (h !== location.hash) return; // moved on while it loaded
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
-  if (!n) {
+  $("notice").hidden = !!n || !id;
+  if (!n) { // home; a link to something unknown or removed says so
+    const name = id.length > 60 ? id.slice(0, 59) + "…" : id;
+    $("notice").textContent = n === false ? `Couldn’t load “${name}”. Check your connection and try again.`
+      : `There’s nothing here called “${name}”. It may have been renamed or removed. Try searching for it.`;
     stopPlay();
     chartEl.hidden = true;
     home.hidden = false;
@@ -1521,12 +1632,15 @@ async function route() {
     ambientStart();
     return;
   }
+  const v = () => step && chart.V.get(step) || null;
+  if (chart && chart.T === n && chart.ahead === ahead && !chartEl.hidden) return select(v()); // only the open step changed
   ambientStop();
   home.hidden = true;
   chartEl.hidden = false;
   stopPlay();
   select(null, false);
-  draw(n, mode === "next");
+  draw(n, ahead);
+  if (v()) select(v());
 }
 addEventListener("hashchange", route);
 route();
