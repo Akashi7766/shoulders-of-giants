@@ -862,11 +862,17 @@ const INVENTIONS = [
   text: "Interlacing threads over and under on a loom made cloth for clothes, sacks and sails. Patterns of over-and-under are a kind of code, and looms became the first machines programmed with punched cards.",
   needs: { cordage: "thread and yarn", agriculture: "flax grown for fibre" } },
 
+{ id: "arch", icon: "🕌", name: "Arches and domes", year: -2000, when: "c. 2000 BCE", lane: "make",
+  who: "Mesopotamian builders; spread by Rome",
+  at: ["Middle East", "Italy"], people: [], wiki: "Arch",
+  text: "A curve of wedge-shaped bricks or stones holds itself up and spans gaps no single beam could. Mesopotamian builders made brick arches about 4,000 years ago; Rome turned them into vaults, aqueducts and domes, and domes went on to crown mosques, cathedrals and tombs such as the Taj Mahal.",
+  needs: { brick: "wedge-shaped bricks" } },
+
 { id: "concrete", icon: "🏟️", name: "Roman concrete", year: -200, when: "c. 200 BCE", lane: "make",
   who: "Roman builders",
   at: ["Italy"], people: [], wiki: "Roman concrete",
   text: "Romans mixed burnt lime, volcanic ash and rubble into a concrete strong enough for harbours and the Pantheon’s dome, still the largest unreinforced concrete dome after 1,900 years.",
-  needs: { kiln: "burning limestone into lime", brick: "masonry building" } },
+  needs: { kiln: "burning limestone into lime", brick: "masonry building", arch: "arches, vaults and domes" } },
 
 { id: "coke_iron", icon: "⚫", name: "Iron smelted with coke", year: 1709, when: "1709", lane: "make",
   who: "Abraham Darby, Coalbrookdale, England",
@@ -2060,7 +2066,7 @@ const ALIASES = { // other names people search by, comma-separated
   reusable_rocket: "rocket, spacex, falcon, space", moon_landing: "apollo, moon, space", gps: "satellite navigation, sat nav, maps",
   mrna_vaccine: "covid vaccine, covid", penicillin: "antibiotic, medicine", mri: "magnetic resonance, scanner", ct_scan: "cat scan",
   game_console: "playstation, xbox, nintendo, console", video_game: "games, gaming", film: "cinema, movie", bulb: "light, lamp, lightbulb",
-  grid: "electricity, power", printer_3d: "3d printing, 3d printer", robot: "robots, robotics", skyscraper: "building, tower", bicycle: "bike, cycle",
+  grid: "electricity, power", printer_3d: "3d printing, 3d printer", robot: "robots, robotics", skyscraper: "building, tower", arch: "dome, vault, archway", bicycle: "bike, cycle", zipper: "zipper, zip fastener",
   bullet_train: "shinkansen, high speed rail, high speed train", locomotive: "train, railway", digital_camera: "camera", photography: "camera, photo",
   electric_guitar: "guitar", mp3: "music, music streaming, spotify", search_engine: "google, search", dna: "genes, genetics",
   washing_machine: "washer, laundry", lcd: "screen, display, monitor", liion: "lithium battery, lithium ion, lithium", wind_turbine: "wind power",

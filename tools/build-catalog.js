@@ -1,6 +1,7 @@
 // Builds the static catalog from the Wikidata tables that fetch-wikidata.js downloaded:
 //   catalog/meta.json       item count, shard layout, kinds of thing
-//   catalog/s/<prefix>_.json search shards: [qid number, name, kind index, year or null, Wikipedias, short description?, other names?], best known first
+//   catalog/s/<prefix>_.json search shards: [qid number, name, kind index, year or null, Wikipedias, short description?, other names?,
+//                            icon if not its kind's?], best known first (a missing middle field is 0)
 //   catalog/i/<n>.json       items by qid number % SHARDS (record layout: see FIELDS below)
 //   catalog/p/<n>.json       people by qid number % PSHARDS (record layout: see "person record" below); they are in the search shards too
 //   faces.js                 portraits for the people named in data.js
@@ -33,7 +34,14 @@ const EXCLUDE = new Set(`Q14350 Q2001305 Q561068 Q1555508 Q2635894 Q526877 Q1080
 // (a museum that is also a charity stays).
 const NOT_MADE = new Set(`Q43229 Q4830453 Q6881511 Q891723 Q783794 Q163740 Q192283 Q249556 Q708676 Q2742167 Q4287745
   Q3918 Q3914 Q917182 Q618779 Q193622 Q223371 Q486972
-  Q23397 Q4022 Q8502 Q23442 Q34038 Q35509 Q35666 Q8072 Q39594 Q37901 Q54050 Q46831 Q165 Q9430 Q40080 Q12089225`.split(/\s+/));
+  Q23397 Q4022 Q8502 Q23442 Q34038 Q35509 Q35666 Q8072 Q39594 Q37901 Q54050 Q46831 Q165 Q9430 Q40080 Q12089225 Q24034552 Q1293220`.split(/\s+/));
+// Things nobody made, and ideas: stars, galaxies, moons, comets, meteorites and sky sources; theorems, laws, hypotheses,
+// theories and paradoxes. Being one of these or of any subclass of them drops an item (the CfA2 Great Wall, Jeans instability).
+const NATURAL = new Set(`Q318 Q42372 Q1133705 Q15922837 Q27521 Q845371 Q1491746 Q204107 Q523 Q3937 Q11276 Q168845 Q83373 Q4360
+  Q2537 Q60186 Q3863 Q3559 Q44559 Q1022867 Q2199 Q8928 Q101600 Q1931185 Q67206691 Q2154519 Q41872 Q207436 Q22247
+  Q41719 Q65943 Q319141 Q214070 Q408891 Q9357058 Q3239681 Q11345 Q483372 Q207505 Q28113351 Q9357091 Q159535 Q899137 Q186150 Q7189713 Q785260 Q2347178 Q173227 Q1396667`.split(/\s+/));
+// Airports, stations and currencies (and their subclasses): their codes (GPS, TV$) are not names people search them by
+const CODED = new Set("Q1248784 Q55488 Q928830 Q494829 Q8142".split(" "));
 const JUNK = /^(Template|Module|Category|Wikipedia|Portal|Help|File|Draft|Book|TimedText|MediaWiki|User|Special|List of|Lists of|Index of|Outline of|Timeline of)\b/;
 
 // Each table may have a works part (w-<name>.tsv, from the second download); rows about items already in the main set are skipped.
@@ -70,8 +78,9 @@ function rootsOf(id) {
 const resolve = resolver(read("names"));
 const curQ = new Map(), curImg = new Map(); // Wikidata id -> chart id; chart id -> picture
 const curRows = new Map(read("curated").map(r => [r[0], r]));
+const setRows = read("set"), setTitle = new Map(setRows.map(([q, , t]) => [t, q])); // a chart newer than the downloads: its article's own item
 for (const n of INVENTIONS) {
-  const r = curRows.get(n.wiki), q = r ? r[1] : resolve(n.wiki);
+  const r = curRows.get(n.wiki), q = r ? r[1] : resolve(n.wiki) || setTitle.get(n.wiki);
   if (q && !curQ.has(q)) curQ.set(q, n.id);
   if (r && r[2]) curImg.set(n.id, r[2].replace(/%20/g, "_"));
 }
@@ -82,6 +91,11 @@ CONCEPTS.forEach(([id, titles], i) => {
 });
 const parents = new Map(), classRows = new Map(); // class -> concept row -> subclass-of steps up to it
 for (const [c, p] of read("p279")) push(parents, c, p);
+const within = roots => { // is a class one of the roots or a subclass of one (any depth)
+  const memo = new Map(), up = c => { if (!memo.has(c)) { memo.set(c, false); memo.set(c, roots.has(c) || (parents.get(c) || []).some(up)); } return memo.get(c); };
+  return up;
+};
+const natural = within(NATURAL), coded = within(CODED);
 const closer = (rows, r, d) => { if (!(rows.get(r) <= d)) rows.set(r, d); };
 function rowsOfClass(c) { // concept rows reached by walking up subclass-of links from c (c itself included)
   if (!classRows.has(c)) {
@@ -98,12 +112,15 @@ const nearest = rows => { const min = Math.min(...rows.values()); return min > 6
 const cls = new Map();
 for (const [q, p, v] of read("cls")) push(cls, qn(q), [p, v]);
 let cand = [];
-for (const [q, s, t] of read("set")) {
+const dropped = [];
+for (const [q, s, t] of setRows) {
   if (JUNK.test(t) || curQ.has(q)) continue;
-  const p31 = (cls.get(qn(q)) || []).filter(([p]) => p === "P31").map(([, v]) => v);
+  const c = cls.get(qn(q)) || [], p31 = c.filter(([p]) => p === "P31").map(([, v]) => v);
   if (p31.some(v => EXCLUDE.has(v)) || (p31.length && p31.every(v => NOT_MADE.has(v)))) continue;
+  if (natural(q) || c.some(([, v]) => natural(v))) { dropped.push([+s, t]); continue; } // a galaxy, or a kind of galaxy
   cand.push({ q: qn(q), s: +s, t });
 }
+console.log(`not things: ${dropped.length}, best known: ${dropped.sort((a, b) => b[0] - a[0]).slice(0, 30).map(x => x[1]).join(" | ")}`);
 cand.sort((a, b) => b.s - a.s || a.q - b.q);
 cand = cand.filter((x, i) => !i || x.q !== cand[i - 1].q).slice(0, LIMIT);
 const items = new Map(cand.map(x => [x.q, x]));
@@ -113,7 +130,9 @@ console.log(`picked ${items.size} items (fewest wiki links kept: ${cand[cand.len
 const pick = (name, f) => { const m = new Map(); for (const r of read(name)) { const k = qn(r[0]); if (items.has(k)) f(m, k, r); } return m; };
 const label = pick("label", (m, k, r) => m.set(k, r[1])), mul = pick("mul", (m, k, r) => m.set(k, r[1]));
 const desc = pick("desc", (m, k, r) => m.set(k, r[1]));
-const img = pick("img", (m, k, r) => m.set(k, r[1].replace(/%20/g, "_")));
+// a chart with no picture of its own (one newer than the downloads) takes its item's
+const noPic = new Map([...curQ].filter(([, id]) => !curImg.has(id)).map(([q, id]) => [qn(q), id])), img = new Map();
+for (const [q, f] of read("img")) { const k = qn(q), file = f.replace(/%20/g, "_"); if (items.has(k)) img.set(k, file); else if (noPic.has(k)) curImg.set(noPic.get(k), file); }
 const addDate = (m, k, [, p, y]) => { if (y !== "" && +y >= -3.5e6 && +y <= 2026) (m.get(k) || m.set(k, {}).get(k))[p] = +y; };
 const dates = pick("date", addDate);
 for (const [k, d] of pick("date2", addDate)) dates.set(k, Object.assign(d, dates.get(k)));
@@ -136,6 +155,8 @@ const REL_WHY = { P186: l => `made of ${l}`, P2283: l => `uses ${l}`, P527: l =>
 // and what it is based on, like Windows 11 on Windows 10) one subclass-of step below a listed class.
 // Further up, links get silly: a bicycle pedal is a lever (Newton), a Lego minifigure is a toy (stone tools).
 const REL_DEPTH = { P186: 1, P144: 1, P2283: 0, P527: 0 }, SLIP = 25;
+// in a long list of ingredients, sugar, salt, water and oil are seasoning, not what a thing is made of (pizza)
+const SEASONING = new Set("Q11002 Q11254 Q283 Q42962".split(" "));
 const DISCOVERY = new Set(["telescope", "space_telescope", "microscope", "germ_theory", "euclid", "turing", "newton", "electron",
   "quantum", "relativity", "periodic", "chemistry", "mendel"]);
 
@@ -161,8 +182,9 @@ function anchorsOf(k, year, est) { // est: a likely early year for an undated it
   const found = new Map(), rows = rowsOf(k);
   // its own kind's reason first: "walls of brick and stone" says more than "based on Humayun's tomb"
   for (const r of rows) { const [id, , why] = CONCEPTS[r]; if (!found.has(id)) found.set(id, { why, rel: false }); }
-  for (const [p, v, vl] of rels.get(k) || []) {
-    if (!REL_WHY[p]) continue;
+  const rl = rels.get(k) || [], made = rl.filter(([p]) => p === "P186").length;
+  for (const [p, v, vl] of rl) {
+    if (!REL_WHY[p] || (p === "P186" && made >= 3 && SEASONING.has(v))) continue;
     for (const id of relSteps(p, v)) if (!found.has(id)) found.set(id, { why: REL_WHY[p](vl), rel: true });
   }
   let list = [...found].map(([id, a]) => ({ id, ...a, y: byId.get(id).year }));
@@ -174,7 +196,10 @@ function anchorsOf(k, year, est) { // est: a likely early year for an undated it
     if (!ok.length) for (const a of list) if (a.y - year <= SLIP) for (const [p, why] of Object.entries(byId.get(a.id).needs))
       if (byId.get(p).year <= year && !back.has(p)) back.set(p, { id: p, why, rel: false, y: byId.get(p).year });
     list = ok.length ? ok : [...back.values()];
-  } else if (est != null) { const ok = list.filter(a => a.y <= est); if (ok.length) list = ok; }
+  } else if (est != null) { // concepts.js rows naming this very thing are trusted (a nylon umbrella)
+    const own = new Set((rowsByQ.get("Q" + k) || []).map(r => CONCEPTS[r][0])), ok = list.filter(a => a.y <= est || own.has(a.id));
+    if (ok.length) list = ok;
+  }
   list = tidy(list);
   const icons = [...rows].map(r => CONCEPTS[r]).filter(r => list.some(a => a.id === r[0])).map(r => r[3]);
   const discovery = [...rows].some(r => DISCOVERY.has(CONCEPTS[r][0]));
@@ -183,22 +208,35 @@ function anchorsOf(k, year, est) { // est: a likely early year for an undated it
 // drop steps that are already behind another step, newest first, at most three
 const tidy = list => list.filter(a => !list.some(b => b !== a && rootsOf(b.id).has(a.id))).sort((a, b) => b.y - a.y || b.rel - a.rel).slice(0, 3);
 
-// kind = the item's most common class across the catalog (P31, or P279 for kinds of things)
+// kind = the item's most common class across the catalog (P31, or P279 for kinds of things). When every P31 is only a label
+// such as "car model", "type of vehicle", "drink brand" or "product", the kind is the class that label names (car, vehicle,
+// drink), else what the thing is a subclass of (Pfizer's vaccine is a COVID-19 vaccine).
 const freq = new Map();
 for (const k of items.keys()) for (const [p, v] of cls.get(k) || []) freq.set(v, (freq.get(v) || 0) + 1);
-const kindOf = k => {
-  const c = cls.get(k) || [], own = c.filter(([p]) => p === "P31").length ? c.filter(([p]) => p === "P31") : c;
-  let best = null;
-  for (const [, v] of own) if (clsLabel.has(v) && (!best || freq.get(v) > freq.get(best))) best = v;
-  return best;
+// labels that say little about a thing: only when nothing better is there
+const VAGUE = new Set("Q19861951 Q167270 Q431289 Q2424752 Q1485500 Q1408229 Q63981612 Q8205328 Q223557 Q488383 Q35120 Q16889133 Q334166 Q109734237 Q189603".split(" "));
+const byLabel = new Map(); // class label -> its commonest class
+for (const [c, l] of clsLabel) if (!(freq.get(byLabel.get(l)) >= (freq.get(c) || 0))) byLabel.set(l, c);
+const META = /^(?:type|class|kind) of (.+)$|^(.+) (?:brand|model|type|class|category|family)$/i;
+const weak = v => VAGUE.has(v) || META.test(clsLabel.get(v)) || / product$/.test(clsLabel.get(v));
+const kindsOf = k => { // candidate kinds, best first
+  const c = (cls.get(k) || []).filter(([, v]) => clsLabel.has(v)), p31 = c.filter(([p]) => p === "P31"), out = [];
+  const best = list => { let b = null; for (const [, v] of list) if (!b || freq.get(v) > freq.get(b)) b = v; if (b && !out.includes(b)) out.push(b); return b; };
+  if (!best(p31.filter(([, v]) => !weak(v)))) {
+    best(p31.map(([, v]) => { const m = META.exec(clsLabel.get(v)), n = m && byLabel.get(m[1] || m[2]); return [0, n && !VAGUE.has(n) ? n : null]; }).filter(([, n]) => n));
+    best(c.filter(([p, v]) => p === "P279" && !VAGUE.has(v)));
+  }
+  best(p31.filter(([, v]) => !VAGUE.has(v))); best(c);
+  return out;
 };
 
-const MIN_KIND = 40, KIND_NAME = { Q113145171: "Chemical", Q59199015: "Chemical", Q47154513: "Class of chemicals" };
-const kindRaw = new Map([...items.keys()].map(k => [k, kindOf(k)])), kindN = new Map();
-for (const c of kindRaw.values()) if (c) kindN.set(c, (kindN.get(c) || 0) + 1);
-function commonKind(c) { // the kind itself if enough items share it, else its closest parent that is a common kind
+const MIN_KIND = 40, KIND_NAME = { Q113145171: "Chemical", Q59199015: "Chemical", Q47154513: "Class of chemicals", Q8195619: "Food",
+  Q39546: "Tool", Q8205328: "Object" };
+const kindCands = new Map([...items.keys()].map(k => [k, kindsOf(k)])), kindN = new Map();
+for (const [c] of kindCands.values()) if (c) kindN.set(c, (kindN.get(c) || 0) + 1);
+function commonKind(c, vague) { // the kind itself if enough items share it, else its closest parent that is a common kind
   for (let level = [c], i = 0; i < 4 && level.length; i++, level = level.flatMap(x => parents.get(x) || [])) {
-    const hit = level.find(x => kindN.get(x) >= MIN_KIND);
+    const hit = level.find(x => kindN.get(x) >= MIN_KIND && (vague || !VAGUE.has(x)));
     if (hit) return hit;
   }
   return null;
@@ -209,15 +247,20 @@ const LINK = { P279: "k", P186: "m", P2283: "u", P527: "p", P144: "b", P155: "a"
 const nice = s => /^[a-z][^A-Z]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s;
 const kinds = new Map(), kindIcons = new Map(), records = new Map();
 const stats = { img: 0, year: 0, people: 0, faces: 0, links: 0, anchors: new Map(), byKind: 0, tools: 0 };
-const kindC = new Map([...items.keys()].map(k => [k, kindRaw.get(k) && commonKind(kindRaw.get(k))]));
+const kindC = new Map([...kindCands].map(([k, cs]) =>
+  [k, cs.map(c => commonKind(c, false)).find(Boolean) || cs.map(c => commonKind(c, true)).find(Boolean) || null]));
 // an undated item is checked against an early year for its kind (the 10th percentile of its dated ones),
 // so undated toilet paper does not get antiseptic surgery behind it
 const kindYears = new Map();
-for (const k of items.keys()) { const y = yearOf(k), c = kindC.get(k); if (y != null && c) push(kindYears, c, y); }
+for (const k of items.keys()) { // per kind, and per its own narrower kind (COVID-19 vaccines are not as old as vaccines)
+  const y = yearOf(k), c = kindC.get(k), r = kindCands.get(k)[0];
+  if (y != null) for (const x of new Set([c, r])) if (x) push(kindYears, x, y);
+}
 const estYear = new Map([...kindYears].filter(([, ys]) => ys.length >= 10).map(([c, ys]) => [c, ys.sort((a, b) => a - b)[Math.floor(ys.length / 10)]]));
+const estOf = k => estYear.get(kindCands.get(k)[0]) ?? estYear.get(kindC.get(k));
 const anchors = new Map(), kindSteps = new Map(), kindAnchored = new Map(); // kind -> chart id -> [items, why]; kind -> items with steps
 for (const k of items.keys()) {
-  const year = yearOf(k), c = kindC.get(k), a = anchorsOf(k, year, year == null && c ? estYear.get(c) : null);
+  const year = yearOf(k), c = kindC.get(k), a = anchorsOf(k, year, year == null ? estOf(k) : null);
   anchors.set(k, a);
   if (c && a.list.length) {
     kindAnchored.set(c, (kindAnchored.get(c) || 0) + 1);
@@ -227,7 +270,7 @@ for (const k of items.keys()) {
 }
 for (const [k, a] of anchors) { // nothing found: the steps most things of its kind share (if they do), else plain tools
   if (a.list.length) continue;
-  const c = kindC.get(k), year = yearOf(k) ?? estYear.get(c), m = kindSteps.get(c) || new Map(), most = 0.4 * (kindAnchored.get(c) || 0);
+  const c = kindC.get(k), year = yearOf(k) ?? estOf(k), m = kindSteps.get(c) || new Map(), most = 0.4 * (kindAnchored.get(c) || 0);
   a.list = tidy([...m].filter(([id, [n]]) => n >= 5 && n >= most && (year == null || byId.get(id).year <= year))
     .sort((x, y) => y[1][0] - x[1][0]).slice(0, 2).map(([id, [, why]]) => ({ id, why, y: byId.get(id).year, rel: false })));
   if (a.list.length) stats.byKind++;
@@ -293,7 +336,7 @@ for (const n of when.keys()) if (!nameBest.has(n)) {
   // ponytail: their fame is unknown, so a middling 50 Wikipedias; a download of their own counts would rank them right
   if (hits.length === 1) { const [q, [img, born, died]] = hits[0]; nameBest.set(n, { q, s: 50, img, born, died }); }
 }
-// person record: [name, portrait (0 = none), born, died, hand-made chart ids, [[qid number, name, year, kind index, role]], more]
+// person record: [name, portrait (0 = none), born, died, hand-made chart ids, [[qid number, name, year, kind index, role, icon if not its kind's]], more]
 const PSHARDS = 500, MAX_THINGS = 100, persons = new Map();
 const personOf = (q, name, img, born, died) => persons.get(q) || persons.set(q, { name, img: img || 0, born, died, s: 0, charts: [], things: [] }).get(q);
 for (const n of INVENTIONS) for (const name of n.people) {
@@ -312,13 +355,15 @@ for (const [k, rec] of records) { // records are best known first, so each perso
     // ponytail: a person's fame is guessed from their best-known thing (halved), unless data.js names them;
     // a download of people's own Wikipedia counts would rank them better
     per.s = Math.max(per.s, Math.round(items.get(k).s / 2));
-    per.things.push([k, rec[0], rec[2] ?? null, rec[5], p === "P61" && anchors.get(k).discovery ? "f" : ROLE[p]]);
+    per.things.push([k, rec[0], rec[2] ?? null, rec[5], p === "P61" && anchors.get(k).discovery ? "f" : ROLE[p], rec[6]]);
   }
 }
 const PERSON = kinds.size;
 kinds.set("person", PERSON);
 kindIcons.set(PERSON, new Map([["👤", 1]]));
 KIND_NAME.person = "Person";
+// [name, icon] per kind: the icon most of its things have
+const kindList = [...kinds.keys()].map((c, i) => [KIND_NAME[c] || nice(clsLabel.get(c)), [...kindIcons.get(i)].sort((a, b) => b[1] - a[1])[0][0]]);
 const yr = y => y < 0 ? `${-y} BCE` : String(y);
 const lifeOf = (b, d) => b == null ? (d == null ? "" : `died ${yr(d)}`) : d == null ? `born ${yr(b)}` : `${yr(b)}–${yr(d)}`;
 function personEntry(q, per) { // a search entry like an item's: [qid number, name, kind, no year, fame, life and count]
@@ -336,8 +381,9 @@ const words = s => { // search words: folded, apostrophes dropped, hyphenated wo
 };
 const aliasesOf = new Map(); // up to three short other names that add new words ("PS5")
 for (const [k, list] of alias) {
-  const have = new Set(words(records.get(k)[0])), out = [];
+  const have = new Set(words(records.get(k)[0])), out = [], codes = (cls.get(k) || []).some(([p, v]) => p === "P31" && coded(v));
   for (const a of [...new Set(list)].sort((x, y) => x.length - y.length)) {
+    if (codes && !/\p{Ll}/u.test(a)) continue; // "GPS" for Seymour Airport, "TV$" for the Tuvaluan dollar
     const w = words(a).filter(x => !have.has(x));
     if (!w.length || out.length >= 3) continue;
     out.push(a);
@@ -349,11 +395,11 @@ const tokens = k => [...new Set([...words(records.get(k)[0]), ...(aliasesOf.get(
 const nameN = new Map();
 for (const rec of records.values()) { const f = fold(rec[0]); nameN.set(f, (nameN.get(f) || 0) + 1); }
 const short = d => d.length <= 48 ? d : d.slice(0, 47).replace(/[\s,;:(]+\S*$/, "") + "…";
-function entry(k) { // [qid number, name, kind, year or null, Wikipedias, description if the name is shared, other names]
-  const rec = records.get(k), e = [k, rec[0], rec[5], rec[2] ?? null, items.get(k).s];
-  const d = nameN.get(fold(rec[0])) > 1 && rec[1] ? short(rec[1]) : 0, al = aliasesOf.get(k);
-  if (d || al) e.push(d);
-  if (al) e.push(al.join("|"));
+function entry(k) { // [qid number, name, kind, year or null, Wikipedias, description if the name is shared, other names, icon if not its kind's]
+  const rec = records.get(k), al = aliasesOf.get(k);
+  const e = [k, rec[0], rec[5], rec[2] ?? null, items.get(k).s, nameN.get(fold(rec[0])) > 1 && rec[1] ? short(rec[1]) : 0,
+    al ? al.join("|") : 0, rec[5] >= 0 && kindList[rec[5]][1] === rec[6] ? 0 : rec[6]];
+  while (e.length > 5 && !e[e.length - 1]) e.pop();
   return e;
 }
 // everything searchable, best known first (sort is stable, so items keep their order), so every shard is too
@@ -391,12 +437,12 @@ for (const [k, rec] of records) (byShard.get(k % SHARDS) || byShard.set(k % SHAR
 for (const [n, obj] of byShard) write(`i/${n}.json`, obj);
 const byPShard = new Map();
 for (const [q, { name, img, born, died, charts, things }] of persons) {
-  const rec = [name, img, born, died, charts, things.slice(0, MAX_THINGS), Math.max(0, things.length - MAX_THINGS)];
+  const rec = [name, img, born, died, charts, things.slice(0, MAX_THINGS).map(t => t[5] === kindList[t[3]]?.[1] ? t.slice(0, 5) : t),
+    Math.max(0, things.length - MAX_THINGS)];
   while (rec.length > 4 && (!rec[rec.length - 1] || rec[rec.length - 1].length === 0)) rec.pop();
   (byPShard.get(qn(q) % PSHARDS) || byPShard.set(qn(q) % PSHARDS, {}).get(qn(q) % PSHARDS))[qn(q)] = rec;
 }
 for (const [n, obj] of byPShard) write(`p/${n}.json`, obj);
-const kindList = [...kinds.keys()].map((c, i) => [KIND_NAME[c] || nice(clsLabel.get(c)), [...kindIcons.get(i)].sort((a, b) => b[1] - a[1])[0][0]]);
 write("meta.json", { count: items.size, shards: SHARDS, fields: FIELDS, split: [...split].sort(), kinds: kindList, person: PERSON, pshards: PSHARDS });
 
 // portraits of the people in data.js (the same person as their person entry)

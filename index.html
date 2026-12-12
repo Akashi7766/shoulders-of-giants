@@ -556,16 +556,20 @@ async function catSearch(raw) {
   if (w.length < 2) return [];
   const m = await catMeta(), q = ws.join(" "), q1 = ws.map(x => singular(x)[0] || x).join(" "), hits = [], seen = new Set();
   const keyOf = x => { let k = 2; while (k < x.length && m.split.has(x.slice(0, k))) k++; return x.slice(0, k); };
-  const add = (e, fuzzy) => { // e: [qid number, name, kind, year, Wikipedias, short description, other names]
-    const [id, name, kind, year, s = 0, desc, also] = e, names = [name, ...(also ? also.split("|") : [])], person = kind === m.person;
-    const t = names.flatMap(toks), has = x => t.some(y => y.startsWith(x)) || singular(x).some(y => t.includes(y));
-    if (seen.has(id) || !ws.every(fuzzy ? x => has(x) || t.some(y => near(x, y)) : has)) return;
+  const add = (e, fuzzy) => { // e: [qid number, name, kind, year, Wikipedias, short description, other names, icon if not its kind's]
+    const [id, name, kind, year, s = 0, desc, also, icon] = e, names = [name, ...(also ? also.split("|") : [])], person = kind === m.person;
+    const match = list => {
+      const t = list.flatMap(toks), has = x => t.some(y => y.startsWith(x)) || singular(x).some(y => t.includes(y));
+      return ws.every(fuzzy ? x => has(x) || t.some(y => near(x, y)) : has);
+    };
+    if (seen.has(id) || !match(names)) return;
     seen.add(id);
     const full = names.map(x => words(x).join(" ").replace(/^(the|an?) /, "")), flat = q.replace(/ /g, ""); // "The Beatles" = "beatles"
     const exact = full.some(x => x === q || x === q1 || x.replace(/ /g, "") === flat) || (person && full[0].endsWith(" " + q)); // "edison"
-    const lead = full.some(x => x.startsWith(q));
-    hits.push({ hit: true, id: "Q" + id, person, name, icon: m.kinds[kind]?.[1] || "🔹", kind: m.kinds[kind]?.[0] || "", desc: desc || "",
-      when: year == null ? "" : fmtYear(year), score: Math.log2(s + 1) + (exact ? 3 : lead ? 1.5 : 0) });
+    // found through another name only (a stadium's old sponsor): below things with that name, unless it is exactly that name ("PS5")
+    const bonus = exact ? 3 : !match([name]) ? -2 : full[0].startsWith(q) ? 1.5 : 0;
+    hits.push({ hit: true, id: "Q" + id, person, name, icon: icon || m.kinds[kind]?.[1] || "🔹", kind: m.kinds[kind]?.[0] || "", desc: desc || "",
+      when: year == null ? "" : fmtYear(year), score: Math.log2(s + 1) + bonus });
   };
   for (const e of await shard(keyOf(w))) add(e, false);
   if (!hits.length) { // nothing: allow a typo or two, looking in every word's list and the best-known list above it
@@ -678,7 +682,7 @@ async function openPerson(id) {
   const count = charts.length + things.length + more;
   head.append(faceEl(name, img), el("p", "pe-life", [lifeOf(born, died), `${count.toLocaleString("en")} thing${count === 1 ? "" : "s"} on this site`].filter(Boolean).join(" · ")));
   const rows = [...charts.map(c => byId.get(c)).filter(Boolean).map(n => ({ id: n.id, icon: n.icon, name: n.name, y: n.year, what: `${n.when} · hand-made chart` })),
-    ...things.map(([q, nm, y, k, r]) => ({ id: "Q" + q, icon: m.kinds[k]?.[1] || "🔹", name: nm, y: y ?? Infinity, what: [(ROLE[r] || ROLE.m)[1], y == null ? "" : fmtYear(y)].filter(Boolean).join(" · ") }))]
+    ...things.map(([q, nm, y, k, r, ic]) => ({ id: "Q" + q, icon: ic || m.kinds[k]?.[1] || "🔹", name: nm, y: y ?? Infinity, what: [(ROLE[r] || ROLE.m)[1], y == null ? "" : fmtYear(y)].filter(Boolean).join(" · ") }))]
     .sort((a, b) => a.y - b.y);
   const list = el("ul", "pe-list");
   for (const r of rows) {
