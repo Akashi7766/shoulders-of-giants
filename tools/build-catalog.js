@@ -84,6 +84,15 @@ for (const n of INVENTIONS) {
   if (q && !curQ.has(q)) curQ.set(q, n.id);
   if (r && r[2]) curImg.set(n.id, r[2].replace(/%20/g, "_"));
 }
+// a chart is also the best-known thing with its own name (the tv chart's article is "History of television", but it is Television too),
+// and the same thing as these, so the catalog never shows a second copy of it
+const SAME = { Q44: "fermentation", Q282: "fermentation", Q195: "cacao", Q22657: "concrete", Q12493: "arch" };
+const plain = t => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").map(w => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w).join(" ");
+const chartOfName = new Map(INVENTIONS.map(n => [plain(n.name), n.id])), sameName = new Map();
+for (const [q, sl, t] of setRows) { const id = chartOfName.get(plain(t)); if (id && +sl >= 20 && !(sameName.get(id)?.[1] >= +sl)) sameName.set(id, [q, +sl]); } // 20+: not "Power Grid" the board game
+for (const [id, [q]] of sameName) if (!curQ.has(q)) curQ.set(q, id);
+for (const q in SAME) if (!curQ.has(q)) curQ.set(q, SAME[q]);
+console.log(`charts that are also a thing with their name: ${sameName.size}`);
 const rowsByQ = new Map(), unresolved = [];
 CONCEPTS.forEach(([id, titles], i) => {
   assert(byId.has(id), `concepts.js: unknown chart id ${id}`);
@@ -133,9 +142,14 @@ const desc = pick("desc", (m, k, r) => m.set(k, r[1]));
 // a chart with no picture of its own (one newer than the downloads) takes its item's
 const noPic = new Map([...curQ].filter(([, id]) => !curImg.has(id)).map(([q, id]) => [qn(q), id])), img = new Map();
 for (const [q, f] of read("img")) { const k = qn(q), file = f.replace(/%20/g, "_"); if (items.has(k)) img.set(k, file); else if (noPic.has(k)) curImg.set(noPic.get(k), file); }
-const addDate = (m, k, [, p, y]) => { if (y !== "" && +y >= -3.5e6 && +y <= 2026) (m.get(k) || m.set(k, {}).get(k))[p] = +y; };
+// the downloads count BCE years from 0 (1 BCE is 0, 196 BCE is -195) when a date is given to the year;
+// round centuries and millennia ("5th century BCE", -500) come as written
+const histYear = y => y <= 0 && (y % 100 || y === 0) ? y - 1 : y;
+const addDate = (m, k, [, p, y]) => { if (y !== "" && +y >= -3.5e6 && +y <= 2026) (m.get(k) || m.set(k, {}).get(k))[p] = histYear(+y); };
 const dates = pick("date", addDate);
 for (const [k, d] of pick("date2", addDate)) dates.set(k, Object.assign(d, dates.get(k)));
+// ponytail: well-known things Wikidata gives no date; a download of more date properties would date more of them
+for (const [q, y] of Object.entries({ Q97154240: 2020 })) if (items.has(qn(q)) && !dates.has(qn(q))) dates.set(qn(q), { P571: y });
 const rels = pick("rel", (m, k, [, p, v, vl]) => push(m, k, [p, v, vl]));
 const who = pick("who", (m, k, [, p, a, al]) => push(m, k, [p, a, al]));
 // Wikidata's names for the countries data.js already has, so they count toward the right part of the world
@@ -144,7 +158,7 @@ const PLACE = { "United States": "USA", "United States of America": "USA", "Unit
   "Kingdom of Denmark": "Denmark", "Republic of China": "Taiwan", "Russian Federation": "Russia" };
 const place = pick("place", (m, k, [, c]) => push(m, k, PLACE[c] || c));
 const clsLabel = new Map(read("clslabel"));
-const people = new Map(read("people").map(([a, im, b, d]) => [a, [im ? im.replace(/%20/g, "_") : 0, b === "" ? null : +b, d === "" ? null : +d]]));
+const people = new Map(read("people").map(([a, im, b, d]) => [a, [im ? im.replace(/%20/g, "_") : 0, b === "" ? null : histYear(+b), d === "" ? null : histYear(+d)]]));
 
 // ---------- per item ----------
 // first found wins; P1249 (earliest written record) is downloaded but not used: it dates the word, not the thing (pencil sharpener 8 BCE)
@@ -277,8 +291,16 @@ for (const [k, a] of anchors) { // nothing found: the steps most things of its k
   else { stats.tools++; a.list = [year != null && year < -3.3e6 ? { id: "sticks", why: "the simplest tools", y: -3.5e6 } : { id: "stone_tools", why: "made with tools", y: -3.3e6 }]; }
   a.icon = byId.get(a.list[0].id).icon;
 }
+// two things with one name (two "iPhone"s): the less known ones go by their article title, "iPhone (1st generation)"
+const baseName = (k, it) => nice(label.get(k) || mul.get(k) || it.t.replace(/ \([^)]*\)$/, "")), firstNamed = new Map(), baseN = new Map();
+for (const [k, it] of items) { const b = baseName(k, it).toLowerCase(); if (!firstNamed.has(b)) firstNamed.set(b, k); baseN.set(b, (baseN.get(b) || 0) + 1); } // items are best known first
+const lookAlike = new Set([...items].filter(([k, it]) => baseN.get(baseName(k, it).toLowerCase()) > 1).map(([k]) => k)); // they also show a description
+let retitled = 0;
 for (const [k, it] of items) {
-  const name = nice(label.get(k) || mul.get(k) || it.t.replace(/ \([^)]*\)$/, "")), year = yearOf(k), a = anchors.get(k);
+  const base = baseName(k, it), byTitle = firstNamed.get(base.toLowerCase()) !== k && / \(.+\)$/.test(it.t) && it.t.toLowerCase() !== base.toLowerCase();
+  if (byTitle) retitled++;
+  // Wikipedia titles start with a capital: keep the name's own "iPhone", add the title's "(1st generation)"
+  const name = !byTitle ? base : it.t.toLowerCase().startsWith(base.toLowerCase() + " (") ? base + it.t.slice(base.length) : it.t, year = yearOf(k), a = anchors.get(k);
   const kc = kindC.get(k);
   let ki = -1;
   if (kc) {
@@ -322,7 +344,7 @@ for (const [k, it] of items) {
 const when = new Map(), nameBest = new Map(), nearBest = new Map();
 for (const n of INVENTIONS) for (const p of n.people) push(when, p, n.year);
 for (const [n, q, s, im, b, d] of read("faces")) {
-  const ys = when.get(n), lo = Math.min(...ys), hi = Math.max(...ys), born = b === "" ? null : +b, died = d === "" ? null : +d;
+  const ys = when.get(n), lo = Math.min(...ys), hi = Math.max(...ys), born = b === "" ? null : histYear(+b), died = d === "" ? null : histYear(+d);
   const alive = !((born != null && (born > hi || born < lo - 100)) || (died != null && died < lo - 5));
   const near = +s >= 10 && !((born != null && born > hi + 150) || (died != null && died < lo - 50));
   const best = alive ? nameBest : near ? nearBest : null;
@@ -392,12 +414,10 @@ for (const [k, list] of alias) {
   if (out.length) aliasesOf.set(k, out);
 }
 const tokens = k => [...new Set([...words(records.get(k)[0]), ...(aliasesOf.get(k) || []).flatMap(words)])];
-const nameN = new Map();
-for (const rec of records.values()) { const f = fold(rec[0]); nameN.set(f, (nameN.get(f) || 0) + 1); }
 const short = d => d.length <= 48 ? d : d.slice(0, 47).replace(/[\s,;:(]+\S*$/, "") + "…";
 function entry(k) { // [qid number, name, kind, year or null, Wikipedias, description if the name is shared, other names, icon if not its kind's]
   const rec = records.get(k), al = aliasesOf.get(k);
-  const e = [k, rec[0], rec[5], rec[2] ?? null, items.get(k).s, nameN.get(fold(rec[0])) > 1 && rec[1] ? short(rec[1]) : 0,
+  const e = [k, rec[0], rec[5], rec[2] ?? null, items.get(k).s, lookAlike.has(k) && rec[1] ? short(rec[1]) : 0,
     al ? al.join("|") : 0, rec[5] >= 0 && kindList[rec[5]][1] === rec[6] ? 0 : rec[6]];
   while (e.length > 5 && !e[e.length - 1]) e.pop();
   return e;
@@ -457,7 +477,7 @@ const pct = n => `${(100 * n / items.size).toFixed(0)}%`;
 console.log(`\n${items.size} items in ${byShard.size} item shards and ${shards.size} search shards (${split.size} split prefixes), ${(bytes / 1e6).toFixed(0)} MB`);
 console.log(`${persons.size} people (${[...persons.values()].filter(p => p.img).length} with a portrait) in ${byPShard.size} people shards`);
 console.log(`steps from its kind ${pct(stats.byKind)}, plain tools ${pct(stats.tools)}, other names ${aliasesOf.size}`);
-console.log(`dated ${pct(stats.year)}, with a picture ${pct(stats.img)}, with named people ${pct(stats.people)} (faces ${pct(stats.faces)}), with links ${pct(stats.links)}`);
+console.log(`dated ${pct(stats.year)}, with a picture ${pct(stats.img)}, with named people ${pct(stats.people)} (faces ${pct(stats.faces)}), with links ${pct(stats.links)}, named by article title ${retitled}`);
 console.log(`kinds: ${kinds.size} (meta.json ${(fs.statSync(path.join(OUT, "meta.json")).size / 1e3).toFixed(0)} KB); faces for ${Object.keys(faces).length} of ${when.size} people in data.js; chart pictures: ${curImg.size}`);
 console.log(`biggest search shard: ${Math.max(...[...shards.values()].map(s => s.length))} entries`);
 const kindCount = new Map();

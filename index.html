@@ -456,7 +456,7 @@ function rootsOf(n) { // every earlier invention this one depends on, directly o
   }
   return rootsCache.get(n.id);
 }
-const steps = n => rootsOf(n).size + 1;
+const steps = n => rootsOf(n).size; // the steps it was built on, as the item pages count them
 const laterCache = new Map();
 function laterOf(n) { // every later invention that depends on this one, directly or not
   if (!laterCache.has(n.id)) {
@@ -479,15 +479,21 @@ function shortVersion(c) {
     const s = SLICES.findIndex(y => n.year < y), cur = best.get(s);
     if (!cur || laterOf(n).size > laterOf(cur).size) best.set(s, n);
   }
-  const picks = [...best.values()].sort((a, b) => a.year - b.year);
-  return c.ahead ? [c.T, ...picks] : [...picks, c.T];
+  const picks = [...best.values()];
+  // few turning points (a catalog thing): also follow its own newest steps back, "Controlled fire → Bricks → Arches and domes → Taj Mahal"
+  for (let n = c.T; picks.length < 3;) {
+    const prev = Object.keys(n.needs).map(id => byId.get(id)).filter(Boolean).sort((a, b) => b.year - a.year)[0];
+    if (!prev || picks.includes(prev)) break;
+    picks.push(n = prev);
+  }
+  return [...picks.sort((a, b) => a.year - b.year), c.T];
 }
 const wikiUrl = n => `https://en.wikipedia.org/w/index.php?title=Special:Search&go=Go&search=${encodeURIComponent(n.wiki)}`;
 const eraOf = y => ERAS.find(e => y < e.to);
 const color = n => laneOf.get(n.lane).color;
 const firstSentence = t => (t.match(/^.+?[.!?](?=\s+[A-Z“(]|$)/) || [t])[0];
 const push = (m, k, v) => (m.get(k) || m.set(k, []).get(k)).push(v);
-const fmtYear = y => y < 0 ? `${(-y).toLocaleString("en")} BCE` : y < 1000 ? `${y} CE` : String(y);
+const fmtYear = y => y < 0 ? `${-y < 1e4 ? -y : (-y).toLocaleString("en")} BCE` : y < 1000 ? `${y} CE` : String(y); // 3300 BCE, 10,000 BCE, like the hand-made charts
 const commons = (file, w) => `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=${w}`;
 
 // ---------- search ----------
@@ -930,11 +936,11 @@ function draw(T, ahead) {
   $("tc-icon").textContent = T.icon;
   $("tc-kicker").textContent = ahead ? "What it made possible" : T.cat ? "What it took to make · built automatically from Wikidata" : "What it took to make";
   $("tc-name").textContent = T.name;
-  const fields = new Set(c.order.map(n => n.lane)), N = c.order.length, fieldsText = `${fields.size} field${fields.size > 1 ? "s" : ""} of knowledge`;
-  const recent = Math.round(c.order.filter(n => n.year >= 1825).length / N * 100);
+  const fields = new Set(c.order.map(n => n.lane)), rest = c.order.filter(n => n !== T), N = rest.length, fieldsText = `${fields.size} field${fields.size > 1 ? "s" : ""} of knowledge`;
+  const recent = N && Math.round(rest.filter(n => n.year >= 1825).length / N * 100);
   $("tc-stats").textContent = ahead
-    ? (N > 1 ? `${N - 1} later inventions built on it · ${fieldsText}` : "Nothing on the map builds on it yet")
-    : (N > 1 ? `${N} steps · ${fieldsText} · ${recent}% of them in the last 200 years` : "Where every chain on this map begins");
+    ? (N ? `${N} later invention${N > 1 ? "s" : ""} built on it · ${fieldsText}` : "Nothing on the map builds on it yet")
+    : (N ? `${N} steps · ${fieldsText} · ${recent}% of them in the last 200 years` : "Where every chain on this map begins");
   const short = shortVersion(c), box = $("tc-short");
   box.replaceChildren();
   if (short.length > 1) {

@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "p"), CAT = path.
 const SITE = "https://akashi7766.github.io/shoulders-of-giants/", CATALOG_PAGES = 2000;
 const AD = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1441304920349217" crossorigin="anonymous"></script>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const fmtYear = y => y < 0 ? `${(-y).toLocaleString("en")} BCE` : y < 1000 ? `${y} CE` : String(y);
+const fmtYear = y => y < 0 ? `${-y < 1e4 ? -y : (-y).toLocaleString("en")} BCE` : y < 1000 ? `${y} CE` : String(y);
 const firstSentence = t => (t.match(/^.+?[.!?](?=\s+[A-Z“(]|$)/) || [t])[0];
 const clip = (t, n) => t.length <= n ? t : t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…";
 

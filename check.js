@@ -43,4 +43,4 @@ for (let i = 1; i < ERAS.length; i++) assert(ERAS[i].to > ERAS[i - 1].to, "eras 
 
 const biggest = INVENTIONS.map(n => [n.id, ancestors(n).size]).sort((a, b) => b[1] - a[1]).slice(0, 3);
 console.log(`OK: ${INVENTIONS.length} inventions, ${links} links, ${FEATURED.length} featured. ` +
-  `Biggest charts: ${biggest.map(([id, k]) => `${id} (${k + 1})`).join(", ")}`);
+  `Biggest charts: ${biggest.map(([id, k]) => `${id} (${k})`).join(", ")}`);
