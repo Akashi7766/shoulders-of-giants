@@ -37,7 +37,8 @@ const FULL_NAME = { "Ted Hoff": ["Marcian Hoff"], "Lawrence Bragg": ["William La
   "Mohamed Atalla": ["Mohamed M. Atalla"], "Jay Forrester": ["Jay Wright Forrester"], "Warren McCulloch": ["Warren Sturgis McCulloch"],
   "James Collip": ["James Bertram Collip"], "Gordon Teal": ["Gordon Kidd Teal"], "Jay Lathrop": ["Jay W. Lathrop"],
   "Joseph Engelberger": ["Joseph F. Engelberger"], "Edward W. Kellogg": ["Edward Washburn Kellogg"],
-  "Muhammad ibn Musa al-Khwarizmi": ["Al-Khwarizmi", "al-Khwarizmi"] };
+  "Muhammad ibn Musa al-Khwarizmi": ["Al-Khwarizmi", "al-Khwarizmi"], "Ralph Baer": ["Ralph H. Baer"],
+  "Bill English": ["Bill English (computer engineer)"] };
 const wikiTitles = [...new Set([...curatedTitles, ...CONCEPTS.flatMap(r => titlesOf(r[1]))])];
 // Ways a Wikipedia title may appear in Wikidata: the article itself, or a label ("Table (furniture)" -> "table").
 const variants = t => { const b = t.replace(/ \([^)]*\)$/, ""), lc = x => x[0].toLowerCase() + x.slice(1); return [...new Set([t, lc(t), b, lc(b)])]; };

@@ -61,6 +61,9 @@ const open = id => `<a class="btn" href="../#/${id}">Open the interactive chart 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);
 const urls = ["", "about.html", "privacy.html", "p/"];
+// the About page counts the hand-made charts
+const about = fs.readFileSync(path.join(ROOT, "about.html"), "utf8");
+fs.writeFileSync(path.join(ROOT, "about.html"), about.replace(/\d+(?= inventions and discoveries have charts)/, INVENTIONS.length));
 
 // ---------- the hand-made charts ----------
 for (const n of INVENTIONS) {

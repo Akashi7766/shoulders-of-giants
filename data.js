@@ -108,10 +108,10 @@ const INVENTIONS = [
   text: "Potters’ turntables came first; within a few centuries, wheels on axles were carrying carts. A wheel turning on an axle is the start of all rotating machinery: gears, clockwork and, in time, calculating machines.",
   needs: { pottery: "potters’ turntables were the first wheels" } },
 
-{ id: "paved_road", icon: "🛣️", name: "Paved roads", year: -312, when: "312 BCE", lane: "machine",
+{ id: "paved_road", icon: "🛣️", name: "Roman roads", year: -312, when: "312 BCE", lane: "machine",
   who: "Roman engineers (the Appian Way)",
   at: ["Italy"], people: [], wiki: "Roman roads",
-  text: "Roman engineers dug a trench, filled it with rubble and gravel, bedded paving stones on layers of lime mortar and crowned the surface to shed rain. The Appian Way, begun in 312 BCE, was among the first; over 80,000 km were stone-paved. In the 1800s John McAdam’s cheap crushed-stone roads spread, and sealed with tar (tarmac, 1902) they became the smooth roads cars needed.",
+  text: "Paved roads are older (a quarry road in Egypt was paved about 4,500 years ago), but Roman engineers built the first great network of them. They dug a trench, filled it with rubble and gravel, bedded paving stones on layers of lime mortar and crowned the surface to shed rain. The Appian Way, begun in 312 BCE, was among the first; over 80,000 km were stone-paved. In the 1800s John McAdam’s cheap crushed-stone roads spread, and sealed with tar (tarmac, 1902) they became the smooth roads cars needed.",
   needs: { wheel: "carts and wagons", arch: "arched bridges and drains" } },
 
 { id: "bronze", icon: "🥉", name: "Bronze", year: -3300, when: "c. 3300 BCE", lane: "make",
@@ -2143,7 +2143,7 @@ const FEATURED = ["smartphone", "computer", "ai_chatbot", "www", "jet_airliner",
 // Extra words people might type when searching.
 const ALIASES = { // other names people search by, comma-separated
   computer: "laptop, pc, desktop, notebook", smartphone: "iphone, android", mobile_phone: "cellphone, cell phone",
-  telephone: "phone, landline", paved_road: "road, roads, asphalt, tarmac, macadam, highway, street", carpentry: "woodworking, woodwork, joinery, carpenter",
+  telephone: "phone, landline", paved_road: "paved road, paved roads, road, roads, asphalt, tarmac, macadam, highway, street", carpentry: "woodworking, woodwork, joinery, carpenter",
   leather: "tanning, tannery", dynamite: "explosive, explosives, nitroglycerin", coffee: "cafe, coffeehouse, espresso", tea: "chai", jet_airliner: "plane, airplane, aeroplane, airliner, jet, flight", airplane: "plane, aeroplane, aircraft, wright",
   modern_car: "car, automobile, vehicle", car: "automobile, benz", electric_car: "ev, electric car, tesla", early_ev: "ev, electric car", ai_chatbot: "ai, artificial intelligence, chatgpt, claude, llm, language model",
   www: "internet, web, website, browser", tcpip: "internet", tv: "television", fridge: "refrigerator, freezer", air_conditioner: "ac, aircon",

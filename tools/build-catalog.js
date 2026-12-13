@@ -405,17 +405,27 @@ for (const [k, rec] of records) if (rec[5] >= 0 && !anchors.get(k).rowIcon) rec[
 // Fahrenheit's thermometer, Feynman before quantum computers)
 const when = new Map(), nameBest = new Map(), nearBest = new Map();
 for (const n of INVENTIONS) for (const p of n.people) push(when, p, n.year);
+// Namesakes the dates can't tell apart (two Bill Englishes alive in 1964): the one meant, or null when no one by that
+// name on Wikidata is them, so they get no portrait and no wrong Wikipedia page
+const PERSON_Q = { "John Harington": "Q686895", "Bernard Silver": "Q1026684", "Lu Ban": "Q574184", "Bill English": "Q2894943",
+  "Ralph Baer": "Q70997", "Joe Becker": "Q6208549", "Lee Collins": "Q18098445", "Mark Davis": "Q3294042",
+  "John O'Sullivan": "Q6251036", "Nasir Ahmed": "Q6951597", "Tom Brown": "Q29642404",
+  "Jack Parry": null, "T. Natarajan": null, "E. A. Johnson": null, "György Bíró": null, "John Little": null, "Frank McNamara": null };
+const LIFE = { Q6323842: [1931, 2021] }; // Wikidata slips, checked against Wikipedia: K. R. Rao was born in 1931, not 1961
 for (const [n, q, s, im, b, d] of read("faces")) {
-  const ys = when.get(n), lo = Math.min(...ys), hi = Math.max(...ys), born = b === "" ? null : histYear(+b), died = d === "" ? null : histYear(+d);
-  const alive = !((born != null && (born > hi || born < lo - 100)) || (died != null && died < lo - 5));
-  const near = +s >= 10 && !((born != null && born > hi + 150) || (died != null && died < lo - 100));
+  if (n in PERSON_Q && PERSON_Q[n] !== q) continue;
+  const ys = when.get(n), lo = Math.min(...ys), hi = Math.max(...ys);
+  const [born, died] = LIFE[q] || [b === "" ? null : histYear(+b), d === "" ? null : histYear(+d)];
+  const dated = born != null || died != null; // a namesake with no dates passes every date test, so it never counts
+  const alive = n in PERSON_Q || dated && !((born != null && (born > hi || born < lo - 100)) || (died != null && died < lo - 5));
+  const near = dated && +s >= 10 && !((born != null && born > hi + 150) || (died != null && died < lo - 100));
   const best = alive ? nameBest : near ? nearBest : null;
   if (best && !(best.get(n)?.s >= +s)) best.set(n, { q, s: +s, img: im ? im.replace(/%20/g, "_") : 0, born, died });
 }
 for (const [n, b] of nearBest) if (!nameBest.has(n)) nameBest.set(n, b);
 // the few the name search missed (Marie Curie): the one person on a catalog list whose portrait file is named after them
 const decodeFile = f => { try { return decodeURIComponent(f); } catch { return f; } };
-for (const n of when.keys()) if (!nameBest.has(n)) {
+for (const n of when.keys()) if (!nameBest.has(n) && !(n in PERSON_Q)) {
   const f = fold(n), hits = [...people].filter(([, [im]]) => im && fold(decodeFile(im).replace(/_/g, " ")).startsWith(f));
   // ponytail: their fame is unknown, so a middling 50 Wikipedias; a download of their own counts would rank them right
   if (hits.length === 1) { const [q, [img, born, died]] = hits[0]; nameBest.set(n, { q, s: 50, img, born, died }); }

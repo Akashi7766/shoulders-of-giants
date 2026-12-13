@@ -691,9 +691,17 @@ async function loadItem(id) {
   } catch { return false; } // couldn't load it (null: there is no such thing)
 }
 
+// nothing matched: the hand-made chart a shorter search finds ("quantum flux capacitor": Quantum computer, "telephonez": Telephone)
+function nearest(raw) {
+  const ws = clean(raw).split(/\s+/).filter(Boolean), byLength = [...ws].sort((a, b) => b.length - a.length), long = byLength[0] || "";
+  const tries = [...ws.slice(1).map((_, k) => ws.slice(0, ws.length - 1 - k).join(" ")), ...byLength,
+    ...Array.from({ length: Math.max(0, long.length - 4) }, (_, k) => long.slice(0, long.length - 1 - k))];
+  for (const t of tries) { const r = search(t), n = r.find(x => !r.weak.has(x)); if (n) return n; }
+  return null;
+}
 function combobox(input, list, onPick) {
   const pop = list.parentElement, chips = pop.querySelector(".filters");
-  let items = [], active = -1, seq = 0, waiting = false;
+  let items = [], active = -1, seq = 0, waiting = false, guess = false; // guess: nothing matched, items holds the nearest chart
   const close = () => { pop.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
   const drawChips = () => { // made once the catalog groups are known; after that only the pressed one changes, so a focused chip stays
     if (!chips.children.length && CAT.m) for (const [key, label] of filterNames(CAT.m)) { const b = el("button", "", label); b.type = "button"; b.dataset.f = key; chips.append(b); }
@@ -712,9 +720,11 @@ function combobox(input, list, onPick) {
       li.append(el("span", "oi", n.icon), t);
       return li;
     }));
-    if (input.value.trim() && !items.length && !waiting) list.append(el("li", "none", filter
-      ? `Nothing in “${filterNames(CAT.m).find(([k]) => k === filter)[1]}” matches. Try “All”.` : "Nothing matches yet. Try “phone”, “plane”, “vaccine” or “internet”."));
-    if (!list.children.length && (!waiting || pop.hidden)) return close(); // an open list stays open while a new filter loads
+    const q = input.value.trim();
+    if (q && (guess || !items.length) && !(waiting && pop.hidden)) list.prepend(el("li", "none", waiting ? "Searching…" // an open list stays open while a new filter loads
+      : filter ? `Nothing in “${filterNames(CAT.m).find(([k]) => k === filter)[1]}” matches. Try “All”.`
+      : guess ? `Nothing matches “${q}”. The nearest hand-made chart:` : `Nothing matches “${q}”. Try a shorter word, or “phone”, “plane” or “vaccine”.`));
+    if (!list.children.length) return close();
     pop.hidden = false;
     input.setAttribute("aria-expanded", "true");
     if (active >= 0) { input.setAttribute("aria-activedescendant", `${list.id}-${active}`); $(`${list.id}-${active}`).scrollIntoView({ block: "nearest" }); }
@@ -722,13 +732,16 @@ function combobox(input, list, onPick) {
   const update = () => { // the hand-made charts first, then the catalog when its shard arrives
     const s = ++seq, raw = input.value;
     const cur = search(raw), mine = cur.filter(inFilter);
-    items = mine; active = items.length ? 0 : -1; waiting = true; render();
+    items = mine; active = items.length ? 0 : -1; waiting = true; guess = false; render();
     catSearch(raw).catch(() => []).then(more => {
       if (s !== seq) return;
       // a chart whose text has the very words typed ("george boole") beats near spellings in the catalog (George Bodley)
       const have = new Set(mine.map(n => fold(n.name))), weak = mine.filter(n => cur.weak.has(n));
       items = [...mine.filter(n => !cur.weak.has(n)), ...(more.fuzzy ? weak : []), ...more.filter(n => !have.has(fold(n.name))), ...(more.fuzzy ? [] : weak)].slice(0, 14);
-      active = items.length ? 0 : -1;
+      const g = !items.length && !filter && nearest(raw);
+      guess = !!g;
+      if (g) items = [g];
+      active = items.length && !guess ? 0 : -1; // Enter doesn't open a guess, a click or the arrow keys do
       waiting = false;
       render();
     });
@@ -1311,7 +1324,7 @@ function faceEl(name, face) { // a face from Wikimedia Commons, or initials
   pic.onerror = () => pic.replaceWith(initials());
   return pic;
 }
-function personCard(name, face, born, died, role, qid) { // opens everything they made when we know who they are, else Wikipedia
+function personCard(name, face, born, died, role, qid, about) { // opens everything they made when we know who they are, else a Wikipedia search
   let a;
   if (qid) {
     a = el("button", "pp");
@@ -1319,7 +1332,7 @@ function personCard(name, face, born, died, role, qid) { // opens everything the
     a.onclick = () => openPerson("Q" + String(qid).replace(/^Q/, ""));
   } else {
     a = el("a", "pp");
-    a.href = `https://en.wikipedia.org/w/index.php?title=Special:Search&go=Go&search=${encodeURIComponent(name)}`;
+    a.href = `https://en.wikipedia.org/w/index.php?title=Special:Search&fulltext=1&search=${encodeURIComponent(`"${name}" ${about}`)}`; // not a jump to a namesake's page
     a.target = "_blank";
     a.rel = "noopener";
   }
@@ -1369,8 +1382,8 @@ function select(v, fly = true) {
   $("d-when").textContent = `${n.when} · ${eraOf(n.year).name}`;
   $("d-name").textContent = n.name;
   $("d-who").textContent = n.who;
-  $("d-people").replaceChildren(...(n.cat ? n.cat.ppl.map(p => personCard(...p))
-    : n.people.map(p => { const f = FACES[p] || []; return personCard(p, f[0], f[1], f[2], null, f[3]); })));
+  $("d-people").replaceChildren(...(n.cat ? n.cat.ppl.map(([a, f, b, d, r, q]) => personCard(a, f, b, d, r, q, n.name))
+    : n.people.map(p => { const f = FACES[p] || []; return personCard(p, f[0], f[1], f[2], null, f[3], n.name); })));
   const pic = n.cat ? n.cat.img : PICS[n.id];
   $("d-pic").hidden = !pic;
   if (pic) { $("d-img").src = commons(pic, 500); $("d-img").alt = n.name; $("d-cap").replaceChildren(creditLink(pic, "Picture")); }
