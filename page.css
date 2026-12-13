@@ -19,5 +19,6 @@ ol.steps li::before { content: ""; position: absolute; left: -7px; top: 9px; wid
 ol.steps b { color: var(--text); }
 ol.steps .yr { display: block; color: var(--text-3); font: 13px "IBM Plex Mono", ui-monospace, monospace; }
 ul.cols { columns: 2 260px; padding-left: 18px; }
+body.life { --bg: #070f0b; --gold: #95e39c; --text-2: #acc0b3; --text-3: #6e8679; } /* living things are green, as in the app */
 footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 14px; }
 footer a { color: var(--text-2); }

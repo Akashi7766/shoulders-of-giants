@@ -4,6 +4,9 @@
 //                          short description if another one has the name?], best known first (a missing middle field is 0)
 //   life/i/<n>.json        records by qid number % SHARDS: [name, scientific name, rank, Wikipedia title (0 = same as name),
 //                          picture (0 = none), description, milestone, [[qid number, name, rank, scientific name]] the groups from the milestone down]
+//   life/r/<n>.json        relatives, by qid number % SHARDS, for every group and milestone: [name, qid number of the group it is in (0 = none),
+//                          its 40 best-known members as [qid number, name, rank, picture?], or [qid number] for a milestone]
+//   life/k/<group>.json    Browse: each group's (meta.groups: mammals, birds, ...) 100 best known, as in r/
 // A taxon hangs off its nearest ancestor that is a milestone; the groups in between that have English articles become its steps.
 // Usage: node tools/build-life.js <raw-dir>
 "use strict";
@@ -87,15 +90,63 @@ const lookAlike = k => baseN.get(baseName(k).toLowerCase()) > 1;
 const sciOf = k => { const s = sci.get(k); return s && fold(s) !== fold(nameOf.get(k)) ? s : 0; };
 
 // ---------- records ----------
-const records = new Map(), perMile = new Map(), chainLen = new Map();
+const mq = id => qn(MILE.get(id).q); // a milestone's own Wikidata number (not a SAME one)
+const records = new Map(), perMile = new Map(), chainLen = new Map(), upOf = new Map(); // upOf: qid number -> the group it is in
 for (const k of kept) {
   const a = anchor.get(k), chain = chainOf(k), name = nameOf.get(k), t = items.get(k).t;
   for (const c of chain) assert(nameOf.has(c), `Q${k}: step Q${c} has no record`);
   records.set(k, [name, sciOf(k), rankOf(k), t === name ? 0 : t, img.get(k) || 0, desc.get(k) || 0, anchorIdx.get(a),
     chain.map(c => sciOf(c) ? [c, nameOf.get(c), rankOf(c), sciOf(c)] : [c, nameOf.get(c), rankOf(c)])]);
+  upOf.set(k, chain.length ? chain[chain.length - 1] : mq(a));
   perMile.set(a, (perMile.get(a) || 0) + 1);
   chainLen.set(chain.length, (chainLen.get(chain.length) || 0) + 1);
 }
+
+// ---------- relatives: every group's members, best known first ----------
+// A milestone sits in the group Wikidata puts it in (Lion in Panthera, beside Leopard), else under its first need in life.js.
+const fame = k => items.get(k)?.s || 0;
+const groupOf = x => { // the nearest taxon above with a record, or a milestone, walking up taxa without articles
+  while (x && !records.has(x) && !mileOf.has(x)) x = parent.get(x);
+  return !x ? 0 : records.has(x) ? x : mq(mileOf.get(x));
+};
+let mileUpWiki = 0;
+for (const n of LIFE) {
+  const self = mq(n.id), loops = g => { for (let x = g, i = 0; x && i < 200; x = upOf.get(x), i++) if (x === self) return true; return false; };
+  let best = 0, bestD = -1;
+  for (const p of ups.get(self) || []) {
+    const a = mileOf.has(p) ? mileOf.get(p) : anchorOf(p), g = a && groupOf(p);
+    if (g && g !== self && !loops(g) && depthOf(a) > bestD) { best = g; bestD = depthOf(a); }
+  }
+  const need = Object.keys(n.needs)[0], fallback = need && !loops(mq(need)) ? mq(need) : 0;
+  if (best) mileUpWiki++;
+  upOf.set(self, best || fallback);
+}
+const kidsOf = new Map();
+for (const [k, u] of upOf) if (u) push(kidsOf, u, k);
+const REL = 40, relName = k => records.has(k) ? nameOf.get(k) : MILE.get(mileOf.get(k)).name;
+const card = k => records.has(k) ? (img.has(k) ? [k, nameOf.get(k), rankOf(k), img.get(k)] : [k, nameOf.get(k), rankOf(k)]) : [k]; // a milestone is [q]
+const rel = new Map(); // group -> [name, the group it is in (0 = none), its best-known members]
+for (const n of LIFE) rel.set(mq(n.id), 0);
+for (const k of kidsOf.keys()) rel.set(k, 0);
+const best = (list, most) => { // best known first, one of each name (two subspecies called "Persian leopard")
+  const seen = new Set();
+  return list.sort((a, b) => fame(b) - fame(a) || a - b).filter(k => { const n = relName(k).toLowerCase(); return !seen.has(n) && seen.add(n); }).slice(0, most).map(card);
+};
+for (const k of rel.keys()) rel.set(k, [relName(k), upOf.get(k) || 0, best(kidsOf.get(k) || [], REL)]);
+
+// ---------- Browse: the best known of each group, which a taxon takes from its milestone's ancestors ----------
+const GROUPS = [["mammals", "Mammals", "mammals"], ["birds", "Birds", "birds"], ["reptiles", "Reptiles", "reptiles"], ["amphibians", "Amphibians", "amphibians"],
+  ["fish", "Fish", "bony_fish"], ["insects", "Insects", "insects"], ["animals", "Other animals", "animals"], ["plants", "Plants and algae", "land_plants"],
+  ["fungi", "Fungi", "fungi"], ["microbes", "Microbes", "bacteria"]];
+const browseOf = new Map(LIFE.map(n => {
+  const up = new Set([n.id]);
+  (function walk(m) { for (const p in m.needs) if (!up.has(p)) { up.add(p); walk(MILE.get(p)); } })(n);
+  return [n.id, ["birds", "mammals", "reptiles", "amphibians", "insects"].find(g => up.has(g))
+    || (up.has("vertebrates") && !up.has("tetrapods") ? "fish" : up.has("animals") ? "animals" : ["plants", "fungi"].includes(n.lane) ? n.lane : "microbes")];
+}));
+const inGroup = new Map(GROUPS.map(([g]) => [g, []]));
+for (const n of LIFE) inGroup.get(browseOf.get(n.id)).push(mq(n.id));
+for (const k of kept) inGroup.get(browseOf.get(anchor.get(k))).push(k);
 
 // ---------- search shards, as tools/build-catalog.js makes them ----------
 const words = s => { // search words: folded, apostrophes dropped, hyphenated words also joined
@@ -144,14 +195,19 @@ for (const { e, toks } of ranked) {
 // ---------- write ----------
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, "s"), { recursive: true });
-fs.mkdirSync(path.join(OUT, "i"), { recursive: true });
+for (const d of ["i", "r", "k"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 let bytes = 0;
 const write = (file, data) => { const s = JSON.stringify(data); bytes += Buffer.byteLength(s); fs.writeFileSync(path.join(OUT, file), s); };
 for (const [key, list] of shards) write(`s/${key}_.json`, list);
 const byShard = new Map();
 for (const [k, rec] of records) (byShard.get(k % SHARDS) || byShard.set(k % SHARDS, {}).get(k % SHARDS))[k] = rec;
 for (const [n, obj] of byShard) write(`i/${n}.json`, obj);
-write("meta.json", { count: records.size, shards: SHARDS, split: [...split].sort(), ranks, anchors: ANCHORS });
+const relShard = new Map();
+for (const [k, r] of rel) (relShard.get(k % SHARDS) || relShard.set(k % SHARDS, {}).get(k % SHARDS))[k] = r;
+for (const [n, obj] of relShard) write(`r/${n}.json`, obj);
+for (const [g, list] of inGroup) write(`k/${g}.json`, best(list, 100));
+write("meta.json", { count: records.size, shards: SHARDS, split: [...split].sort(), ranks, anchors: ANCHORS,
+  groups: GROUPS.map(([g, name, icon]) => [g, name, inGroup.get(g).length, MILE.get(icon).icon]) });
 
 // ---------- report ----------
 const TOPS = new Set(["origin", "luca", "bacteria", "archaea", "eukaryotes", "opisthokonts", "archaeplastida", "green_plants", "fungi", "animals"]);
@@ -163,6 +219,8 @@ console.log(`per milestone: ${[...perMile].sort((a, b) => b[1] - a[1]).map(([id,
 console.log(`milestones with none: ${ANCHORS.filter(id => !perMile.has(id)).join(" ")}`);
 console.log(`steps between milestone and taxon: ${[...chainLen].sort((a, b) => a[0] - b[0]).map(([l, n]) => `${l}:${n}`).join(" ")}`);
 console.log(`with a picture ${pct(kept.filter(k => img.has(k)).length, kept.length)}, a rank ${pct(kept.filter(k => rankOf(k) >= 0).length, kept.length)}, ranks: ${ranks.join(", ")}`);
+console.log(`relatives: ${rel.size} groups, ${relShard.size} shards; ${mileUpWiki} of ${LIFE.length} milestones placed by Wikidata, the rest by life.js`);
+console.log(`browse groups: ${GROUPS.map(([g]) => `${g} ${inGroup.get(g).length}`).join(", ")}`);
 console.log(`${byShard.size} record shards, ${shards.size} search shards (${split.size} split), biggest ${Math.max(...[...shards.values()].map(s => s.length))} entries, ${(bytes / 1e6).toFixed(0)} MB`);
 // a milestone's other name that is the name of a living thing here belongs to that one (Big cats is not "jaguar"): take it out of life.js
 const named = new Set(kept.flatMap(k => [nameOf.get(k), sci.get(k) || "", titleName(k)].map(fold)));

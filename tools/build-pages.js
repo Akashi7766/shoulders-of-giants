@@ -1,19 +1,23 @@
 // Writes plain HTML pages that search engines can read (the app itself lives behind #/ links, which they don't index):
 //   p/<chart id>.html   one per hand-made chart: its story and every step behind it
 //   p/Q<n>.html         the best-known catalog things (most Wikipedias), with the steps behind them
+//   p/life-<id>.html    one per living-thing milestone (life.js): its story, its ancestors and its relatives
+//   p/life-Q<n>.html    the best-known species and groups from life/ (build-life.js), the same way
 //   p/index.html        a list of all of them
 //   sitemap.xml
-// Run after build-catalog.js: node tools/build-pages.js
+// Run after build-catalog.js and build-life.js: node tools/build-pages.js
 "use strict";
 const fs = require("fs"), path = require("path");
 const { INVENTIONS, LANES } = require("../data.js");
+const { LIFE, LIFE_LANES } = require("../life.js");
 
 const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "p"), CAT = path.join(ROOT, "catalog");
-const SITE = "https://akashi7766.github.io/shoulders-of-giants/", CATALOG_PAGES = 2000;
+const SITE = "https://akashi7766.github.io/shoulders-of-giants/", CATALOG_PAGES = 2000, LIFE_PAGES = 1000;
 const AD = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1441304920349217" crossorigin="anonymous"></script>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const fmtYear = y => y < 0 ? `${-y < 1e4 ? -y : (-y).toLocaleString("en")} BCE` : y < 1000 ? `${y} CE` : String(y);
 const firstSentence = t => (t.match(/^.+?[.!?](?=\s+[A-Z“(]|$)/) || [t])[0];
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
 const clip = (t, n) => t.length <= n ? t : t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…";
 
 const byId = new Map(INVENTIONS.map(n => [n.id, n])), lane = new Map(LANES.map(l => [l.id, l.name]));
@@ -25,7 +29,7 @@ const pathOf = ids => [...rootsOf(ids)].map(id => byId.get(id)).sort((a, b) => a
 // the picture shown when a page is shared: its Wikimedia Commons photo, else the site card
 const shareImg = file => file ? `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=1200` : SITE + "og.png";
 const PICS = JSON.parse(fs.readFileSync(path.join(ROOT, "faces.js"), "utf8").match(/^const PICS = (.*);$/m)[1]); // chart id -> picture
-function page({ file, title, desc, h1, meta, body, ads, img }) {
+function page({ file, title, desc, h1, meta, body, ads, img, life }) {
   fs.writeFileSync(path.join(OUT, file), `<!doctype html>
 <html lang="en">
 <head>
@@ -44,9 +48,9 @@ function page({ file, title, desc, h1, meta, body, ads, img }) {
 ${ads ? AD + "\n" : ""}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono&display=swap">
 <link rel="stylesheet" href="../page.css">
 </head>
-<body>
+<body${life ? ' class="life"' : ""}>
 <main>
-<div class="top"><a class="brand" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="24" cy="16" r="5" fill="#ffcf7a"/><path d="M2 6C12 6 12 16 19 16M2 26C12 26 12 16 19 16M2 16H19" stroke="#eef1f7" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>Shoulders of Giants</a><a href="./">All charts</a></div>
+<div class="top"><a class="brand" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="24" cy="16" r="5" style="fill: var(--gold)"/><path d="M2 6C12 6 12 16 19 16M2 26C12 26 12 16 19 16M2 16H19" stroke="#eef1f7" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>Shoulders of Giants</a><a href="./">All charts</a></div>
 <h1>${esc(h1)}</h1>
 ${meta ? `<p class="meta">${esc(meta)}</p>\n` : ""}${body}
 <footer><a href="../">Search anything people have made</a> · <a href="./">All charts</a> · <a href="../about.html">About and sources</a> · <a href="../privacy.html">Privacy</a></footer>
@@ -55,7 +59,7 @@ ${meta ? `<p class="meta">${esc(meta)}</p>\n` : ""}${body}
 </html>
 `);
 }
-const stepList = list => `<ol class="steps">\n${list.map(n => `<li><span class="yr">${esc(n.when || fmtYear(n.year))}</span><b><a href="${n.id}.html">${esc(n.name)}</a></b>${n.text ? ` · ${esc(firstSentence(n.text))}` : ""}</li>`).join("\n")}\n</ol>`;
+const stepList = (list, href = n => n.id + ".html") => `<ol class="steps">\n${list.map(n => `<li><span class="yr">${esc(n.when || fmtYear(n.year))}</span><b><a href="${href(n)}">${esc(n.name)}</a></b>${n.text ? ` · ${esc(firstSentence(n.text))}` : ""}</li>`).join("\n")}\n</ol>`;
 const open = id => `<a class="btn" href="../#/${id}">Open the interactive chart →</a>`;
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -116,12 +120,64 @@ ${stepList([...steps, ...built.map(b => byId.get(b[0])).filter(n => !steps.inclu
   urls.push(`p/Q${k}.html`);
 }
 
+// ---------- living things: the milestones, and the best-known species and groups ----------
+const LIV = path.join(ROOT, "life"), lm = JSON.parse(fs.readFileSync(path.join(LIV, "meta.json"), "utf8"));
+const lifeById = new Map(LIFE.map(n => [n.id, n])), lifeByQ = new Map(LIFE.map(n => [+n.q.slice(1), n])), lifeLane = new Map(LIFE_LANES.map(l => [l.id, l.name]));
+const lifeUsers = new Map(LIFE.map(n => [n.id, []]));
+for (const n of LIFE) for (const p in n.needs) lifeUsers.get(p).push(n);
+const lifeRoots = (id, seen = new Set()) => { for (const p in lifeById.get(id).needs) if (!seen.has(p)) { seen.add(p); lifeRoots(p, seen); } return seen; };
+const lifePath = id => [...lifeRoots(id)].map(p => lifeById.get(p)).sort((a, b) => a.year - b.year || a.name.localeCompare(b.name));
+const cached = sub => { const c = new Map(); return k => { const f = k % lm.shards; if (!c.has(f)) c.set(f, JSON.parse(fs.readFileSync(path.join(LIV, sub, f + ".json"), "utf8"))); return c.get(f)[k]; }; };
+const lrec = cached("i"), lrel = cached("r"), lfame = new Map();
+for (const f of fs.readdirSync(path.join(LIV, "s"))) for (const e of JSON.parse(fs.readFileSync(path.join(LIV, "s", f), "utf8"))) lfame.set(e[0], e[3]);
+const lifeTop = [...lfame].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([k]) => k).filter(k => lrec(k)[5]).slice(0, LIFE_PAGES), paged = new Set(lifeTop);
+const lifeHref = q => lifeByQ.has(q) ? `life-${lifeByQ.get(q).id}.html` : paged.has(q) ? `life-Q${q}.html` : `../#/life/Q${q}`;
+const lifeStep = n => n.href || `life-${n.id}.html`;
+const relList = list => `<ul class="cols">\n${list.map(([q, name, rank]) => { const m = lifeByQ.get(q), more = m ? m.when : lm.ranks[rank];
+  return `<li><a href="${lifeHref(q)}">${esc(m ? m.name : name)}</a>${more ? ` (${esc(more)})` : ""}</li>`; }).join("\n")}\n</ul>`;
+function relatives(self, name, up) { // as the app's Relatives tab: its own members, then its group's others
+  const own = lrel(self), g = up && lrel(up), sib = g ? g[2].filter(e => e[0] !== self).slice(0, 20) : [];
+  return (own?.[2].length ? `<h2>In ${esc(name)}</h2>\n${relList(own[2].slice(0, 12))}\n` : "")
+    + (sib.length ? `<h2>Also in <a href="${lifeHref(up)}">${esc(g[0])}</a></h2>\n${relList(sib)}\n` : "");
+}
+for (const n of LIFE) {
+  const steps = lifePath(n.id), led = lifeUsers.get(n.id), self = +n.q.slice(1);
+  const needs = Object.entries(n.needs).map(([p, why]) => `<li><a href="life-${p}.html">${esc(lifeById.get(p).name)}</a>: ${esc(why)}</li>`).join("\n");
+  page({
+    file: `life-${n.id}.html`, ads: true, img: n.img, life: true,
+    title: `${n.name}: ancestors and evolution · Shoulders of Giants`,
+    desc: clip(`${n.name} (${n.when}): ${firstSentence(n.text)} See the ${steps.length} steps of evolution that led to it, from the first cells.`, 300),
+    h1: n.name, meta: [n.when, n.sci, lifeLane.get(n.lane)].filter(Boolean).join(" · "),
+    body: `<p class="lead">${esc(n.text)}</p>
+${open("life/" + n.id)}
+${needs ? `<h2>Came directly from</h2>\n<ul>\n${needs}\n</ul>\n` : ""}${steps.length ? `<h2>Every step before it, oldest first (${steps.length})</h2>\n${stepList(steps, lifeStep)}\n` : ""}${led.length ? `<h2>What came from it</h2>\n<ul class="cols">\n${led.map(u => `<li><a href="life-${u.id}.html">${esc(u.name)}</a> (${esc(u.when)})</li>`).join("\n")}\n</ul>\n` : ""}${relatives(self, n.name, lrel(self)?.[1])}`,
+  });
+  urls.push(`p/life-${n.id}.html`);
+}
+for (const q of lifeTop) {
+  const [name, sci, rank, title, img, desc, ai, chain = []] = lrec(q), a = lifeById.get(lm.anchors[ai]), text = cap(desc) + (/[.!?]$/.test(desc) ? "" : ".");
+  const steps = [...lifePath(a.id), a, ...chain.map(([cq, cn, cr]) => ({ name: cn, when: cap(lm.ranks[cr] || "group"), text: "", href: lifeHref(cq) }))];
+  const up = chain.length ? chain[chain.length - 1][0] : +a.q.slice(1), wiki = (title || name).replace(/ /g, "_");
+  page({
+    file: `life-Q${q}.html`, ads: false, img, life: true,
+    title: `${name}: ancestors and evolution · Shoulders of Giants`,
+    desc: clip(`${name}${sci ? ` (${sci})` : ""}: ${text} Its ancestors, step by step from the first cells.`, 300),
+    h1: name, meta: [sci, cap(lm.ranks[rank] || "")].filter(Boolean).join(" · "),
+    body: `<p class="lead">${esc(text)}</p>
+${open("life/Q" + q)}
+<h2>Every step before it, oldest first (${steps.length})</h2>
+${stepList(steps, lifeStep)}
+${relatives(q, name, lrel(q)?.[1] || up)}<p class="meta">This chart was put together automatically from <a href="https://www.wikidata.org/wiki/Q${q}">Wikidata</a> and <a href="https://en.wikipedia.org/wiki/${esc(encodeURIComponent(wiki))}">Wikipedia</a>, so it can be rough (<a href="../about.html#automatic">how charts are made</a>).</p>`,
+  });
+  urls.push(`p/life-Q${q}.html`);
+}
+
 // ---------- index and sitemap ----------
 const curated = [...INVENTIONS].sort((a, b) => a.name.localeCompare(b.name));
 page({
   file: "index.html", ads: false,
   title: "Every chart · Shoulders of Giants",
-  desc: `All ${INVENTIONS.length} hand-made charts of inventions and discoveries, and ${made.length.toLocaleString("en")} well-known things built on them.`,
+  desc: `All ${INVENTIONS.length} hand-made charts of inventions and discoveries, ${made.length.toLocaleString("en")} well-known things built on them, and ${(LIFE.length + lifeTop.length).toLocaleString("en")} living things and where they came from.`,
   h1: "Every chart", meta: "",
   body: `<p class="lead">Each page shows what it took to make one thing. The app can chart ${meta.count.toLocaleString("en")} more: <a href="../">search for anything</a>.</p>
 <h2>Inventions and discoveries (${curated.length})</h2>
@@ -131,6 +187,14 @@ ${curated.map(n => `<li><a href="${n.id}.html">${esc(n.name)}</a> (${esc(n.when)
 <h2>Well-known things (${made.length.toLocaleString("en")})</h2>
 <ul class="cols">
 ${made.sort((a, b) => a[1].localeCompare(b[1])).map(([k, name]) => `<li><a href="Q${k}.html">${esc(name)}</a></li>`).join("\n")}
+</ul>
+<h2>Living things, hand-made (${LIFE.length})</h2>
+<ul class="cols">
+${[...LIFE].sort((a, b) => a.name.localeCompare(b.name)).map(n => `<li><a href="life-${n.id}.html">${esc(n.name)}</a> (${esc(n.when)})</li>`).join("\n")}
+</ul>
+<h2>Well-known species and groups (${lifeTop.length.toLocaleString("en")})</h2>
+<ul class="cols">
+${lifeTop.map(q => [q, lrec(q)[0]]).sort((a, b) => a[1].localeCompare(b[1])).map(([q, name]) => `<li><a href="life-Q${q}.html">${esc(name)}</a></li>`).join("\n")}
 </ul>`,
 });
 fs.writeFileSync(path.join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
@@ -138,4 +202,4 @@ fs.writeFileSync(path.join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="
 ${urls.map(u => `<url><loc>${SITE}${u}</loc></url>`).join("\n")}
 </urlset>
 `);
-console.log(`${INVENTIONS.length} chart pages, ${made.length} catalog pages, ${urls.length} URLs in sitemap.xml`);
+console.log(`${INVENTIONS.length} chart pages, ${made.length} catalog pages, ${LIFE.length} + ${lifeTop.length} living-thing pages, ${urls.length} URLs in sitemap.xml`);

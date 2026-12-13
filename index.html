@@ -23,20 +23,27 @@
 <style>
 :root {
   color-scheme: dark;
-  --bg: #0a0d13;
-  --panel: rgba(14, 18, 27, .93);
+  /* the Things colours; Living things (html.life) swap in greens */
+  --bg-rgb: 10 13 19; --panel-rgb: 14 18 27; --tile-rgb: 16 20 29; --tile-2-rgb: 26 32 45; --gold-rgb: 255 207 122;
+  --glow: #131a29; --dot-1: #1e2535; --dot-2: #0d1119;
+  --bg: rgb(var(--bg-rgb));
+  --panel: rgb(var(--panel-rgb) / .93);
   --line: rgba(255, 255, 255, .08);
   --line-2: rgba(255, 255, 255, .16);
   --text: #eef1f7;
   --text-2: #aab3c3;
   --text-3: #6f798c;
-  --gold: #ffcf7a;
+  --gold: rgb(var(--gold-rgb));
   --display: "Fraunces", Georgia, serif;
   --ui: "Instrument Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   --emoji: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
   --top: 64px;
 }
+html.life { --bg-rgb: 7 15 11; --panel-rgb: 11 21 16; --tile-rgb: 13 25 19; --tile-2-rgb: 21 39 30; --gold-rgb: 149 227 156;
+  --glow: #10241a; --dot-1: #1a3025; --dot-2: #0a130e; --text-2: #acc0b3; --text-3: #6e8679; }
+html.life #home { background: radial-gradient(1200px 640px at 50% -8%, rgb(var(--gold-rgb) / .13), transparent 72%); }
+html.life .tc-modes a[aria-current="page"], html.life .go { background: var(--gold); color: var(--bg); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.55 var(--ui); -webkit-font-smoothing: antialiased; }
@@ -72,7 +79,7 @@ button { font: inherit; color: inherit; }
 .filters:empty { display: none; }
 .filters button { padding: 5px 11px; border: 1px solid var(--line-2); border-radius: 999px; background: none; color: var(--text-2); font: 13px/1.2 var(--ui); white-space: nowrap; cursor: pointer; }
 .filters button:hover { background: rgba(255, 255, 255, .07); color: var(--text); }
-.filters button[aria-pressed="true"] { border-color: rgba(255, 207, 122, .8); background: rgba(255, 207, 122, .14); color: var(--text); }
+.filters button[aria-pressed="true"] { border-color: rgb(var(--gold-rgb) / .8); background: rgb(var(--gold-rgb) / .14); color: var(--text); }
 .search.small .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 
 /* ---------- home ---------- */
@@ -80,13 +87,13 @@ button { font: inherit; color: inherit; }
 #streams { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .home-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; height: var(--top); padding: 0 28px; }
 .hero { position: relative; z-index: 3; max-width: 980px; margin: 11vh auto 0; padding: 0 24px; text-align: center; }
-.hero::before { content: ""; position: absolute; inset: -80px -120px; z-index: -1; background: radial-gradient(closest-side, rgba(10, 13, 19, .92), rgba(10, 13, 19, 0)); }
+.hero::before { content: ""; position: absolute; inset: -80px -120px; z-index: -1; background: radial-gradient(closest-side, rgb(var(--bg-rgb) / .92), rgb(var(--bg-rgb) / 0)); }
 .kicker { margin: 0 0 18px; font: 600 12px/1 var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
 .ask { margin: 0; font: 400 clamp(36px, 5.6vw, 68px)/1.04 var(--display); letter-spacing: -.025em; font-variation-settings: "opsz" 144; }
 .search.big { max-width: 740px; margin: 22px auto 0; }
 .search.big input { padding: 16px 70px 18px 30px; font: italic 400 clamp(26px, 3.6vw, 40px)/1.2 var(--display); letter-spacing: -.01em; background: rgba(255, 255, 255, .045); border: 1px solid var(--line-2); border-radius: 999px; box-shadow: 0 24px 70px rgba(0, 0, 0, .45); transition: border-color .2s, box-shadow .2s; }
 .search.big input::placeholder { color: rgba(238, 241, 247, .34); }
-.search.big input:focus { border-color: rgba(255, 207, 122, .7); box-shadow: 0 0 0 5px rgba(255, 207, 122, .1), 0 24px 70px rgba(0, 0, 0, .45); }
+.search.big input:focus { border-color: rgb(var(--gold-rgb) / .7); box-shadow: 0 0 0 5px rgb(var(--gold-rgb) / .1), 0 24px 70px rgba(0, 0, 0, .45); }
 .go { position: absolute; right: 10px; top: 50%; translate: 0 -50%; width: 50px; height: 50px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--text); color: var(--bg); cursor: pointer; }
 .go:hover { background: #fff; }
 .go svg { width: 22px; height: 22px; }
@@ -94,8 +101,8 @@ button { font: inherit; color: inherit; }
 .picks { position: relative; z-index: 2; max-width: 1180px; margin: 72px auto 0; padding: 0 24px 64px; }
 .picks h2 { margin: 0 0 18px; font: 600 12px/1 var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--text-3); text-align: center; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; }
-.pick { display: flex; flex-direction: column; padding: 16px 16px 14px; border-radius: 18px; border: 1px solid var(--line); background: rgba(16, 20, 29, .72); text-decoration: none; backdrop-filter: blur(6px); transition: transform .2s, background .2s, border-color .2s; }
-.pick:hover { transform: translateY(-3px); background: rgba(26, 32, 45, .9); border-color: var(--line-2); }
+.pick { display: flex; flex-direction: column; padding: 16px 16px 14px; border-radius: 18px; border: 1px solid var(--line); background: rgb(var(--tile-rgb) / .72); text-decoration: none; backdrop-filter: blur(6px); transition: transform .2s, background .2s, border-color .2s; }
+.pick:hover { transform: translateY(-3px); background: rgb(var(--tile-2-rgb) / .9); border-color: var(--line-2); }
 .pi { font: 30px/1.1 var(--emoji); }
 .pn { margin-top: 10px; font: 600 15px/1.25 var(--ui); }
 .ps { margin-top: 3px; font: 12px var(--mono); color: var(--text-3); }
@@ -105,13 +112,13 @@ button { font: inherit; color: inherit; }
 
 /* ---------- chart page ---------- */
 #chart { position: fixed; inset: 0; }
-.bar { position: absolute; inset: 0 0 auto; z-index: 20; height: var(--top); display: flex; align-items: center; gap: 18px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line); background: rgba(10, 13, 19, .86); backdrop-filter: blur(12px); }
+.bar { position: absolute; inset: 0 0 auto; z-index: 20; height: var(--top); display: flex; align-items: center; gap: 18px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line); background: rgb(var(--bg-rgb) / .86); backdrop-filter: blur(12px); }
 .search.small { flex: 1; max-width: 440px; }
 .search.small input { padding: 10px 16px 10px 40px; font: 15px var(--ui); background: rgba(255, 255, 255, .05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f798c' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 14px 50% / 17px; border: 1px solid var(--line); border-radius: 999px; }
-.search.small input:focus { border-color: rgba(255, 207, 122, .6); }
+.search.small input:focus { border-color: rgb(var(--gold-rgb) / .6); }
 .actions { margin-left: auto; display: flex; gap: 8px; }
 
-#view { position: absolute; inset: var(--top) 0 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; background: radial-gradient(1400px 800px at 72% 45%, #131a29 0%, var(--bg) 72%); }
+#view { position: absolute; inset: var(--top) 0 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; background: radial-gradient(1400px 800px at 72% 45%, var(--glow) 0%, var(--bg) 72%); }
 #view.dragging { cursor: grabbing; }
 #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .band { position: absolute; top: 0; bottom: 0; }
@@ -127,7 +134,7 @@ button { font: inherit; color: inherit; }
 
 .node { position: absolute; width: 136px; margin: -38px 0 0 -68px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); cursor: pointer; transition: opacity .35s var(--d, 0ms), transform .5s cubic-bezier(.2, 1.35, .4, 1) var(--d, 0ms); }
 .yr { height: 12px; font: 500 10.5px/12px var(--mono); color: var(--text-3); white-space: nowrap; transition: opacity .25s; }
-.dot { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font: 21px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, #1e2535, #0d1119 72%); box-shadow: 0 0 0 1.5px var(--c), 0 0 24px -6px var(--c), inset 0 0 12px -4px var(--c); transition: transform .2s, box-shadow .2s; }
+.dot { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font: 21px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, var(--dot-1), var(--dot-2) 72%); box-shadow: 0 0 0 1.5px var(--c), 0 0 24px -6px var(--c), inset 0 0 12px -4px var(--c); transition: transform .2s, box-shadow .2s; }
 .nm { max-width: 132px; font: 600 12.5px/1.2 var(--ui); text-align: center; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); transform-origin: 50% 0; transition: opacity .25s; }
 .node:hover .dot, .node.sel .dot { transform: scale(1.14); box-shadow: 0 0 0 2px var(--c), 0 0 36px -2px var(--c), inset 0 0 14px -4px var(--c); }
 .node.sel .nm { color: #fff; }
@@ -143,7 +150,7 @@ button { font: inherit; color: inherit; }
 .far .node .dot { scale: var(--dotk, 1); }
 .far .node.lab .nm, .far .node.goal .nm { transform: translateY(calc((var(--dotk, 1) - 1) * 22px)) scale(var(--lbl, 1)); }
 
-#ruler { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: 30px; overflow: hidden; border-top: 1px solid var(--line); background: rgba(10, 13, 19, .88); backdrop-filter: blur(8px); pointer-events: none; }
+#ruler { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: 30px; overflow: hidden; border-top: 1px solid var(--line); background: rgb(var(--bg-rgb) / .88); backdrop-filter: blur(8px); pointer-events: none; }
 .era { position: absolute; top: 0; left: 0; height: 30px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; border-left: 1px solid var(--line-2); font: 600 10.5px/30px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--text-2); white-space: nowrap; }
 .era small { margin-left: 8px; font: 10.5px var(--mono); letter-spacing: 0; color: var(--text-3); text-transform: none; }
 
@@ -168,7 +175,7 @@ button { font: inherit; color: inherit; }
 .chip:hover { background: rgba(255, 255, 255, .1); border-color: var(--line-2); }
 .chip i { font: normal 15px/1 var(--emoji); }
 .empty { position: absolute; left: 50%; top: 55%; translate: -50% -50%; z-index: 5; max-width: 420px; padding: 18px 22px; border-radius: 18px; border: 1px solid var(--line); background: rgba(12, 16, 24, .85); color: var(--text-2); text-align: center; }
-.tc-icon { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; font: 28px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, #1e2535, #0d1119 72%); box-shadow: 0 0 0 1.5px var(--gold), 0 0 34px -8px var(--gold); }
+.tc-icon { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; font: 28px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, var(--dot-1), var(--dot-2) 72%); box-shadow: 0 0 0 1.5px var(--gold), 0 0 34px -8px var(--gold); }
 .tc-kicker { font: 600 10.5px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
 .tc-name { margin: 5px 0 0; font: 500 30px/1.05 var(--display); letter-spacing: -.015em; }
 .tc-stats { margin: 7px 0 0; font: 12px/1.3 var(--mono); color: var(--text-2); }
@@ -176,7 +183,7 @@ button { font: inherit; color: inherit; }
 .legend span { display: inline-flex; align-items: center; gap: 7px; }
 .legend span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
 .dock { position: absolute; right: 18px; bottom: 44px; z-index: 6; display: flex; gap: 6px; }
-.dock .btn { padding: 9px 13px; background: rgba(14, 18, 27, .88); }
+.dock .btn { padding: 9px 13px; background: rgb(var(--panel-rgb) / .88); }
 .hint { position: absolute; left: 50%; top: 22px; translate: -50% 0; z-index: 5; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: rgba(12, 16, 24, .8); color: var(--text-2); font-size: 13px; pointer-events: none; white-space: nowrap; }
 
 /* ---------- details drawer ---------- */
@@ -184,7 +191,7 @@ button { font: inherit; color: inherit; }
 .d-top { display: flex; align-items: center; justify-content: space-between; }
 .d-field { display: inline-flex; align-items: center; gap: 8px; font: 600 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
 .d-field::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
-.d-icon { width: 78px; height: 78px; display: grid; place-items: center; margin: 18px 0 16px; border-radius: 50%; font: 38px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, #1e2535, #0d1119 72%); box-shadow: 0 0 0 2px var(--c), 0 0 50px -8px var(--c), inset 0 0 18px -6px var(--c); }
+.d-icon { width: 78px; height: 78px; display: grid; place-items: center; margin: 18px 0 16px; border-radius: 50%; font: 38px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, var(--dot-1), var(--dot-2) 72%); box-shadow: 0 0 0 2px var(--c), 0 0 50px -8px var(--c), inset 0 0 18px -6px var(--c); }
 .d-when { font: 500 13px/1.4 var(--mono); color: var(--text-2); }
 .d-name { margin: 4px 0 0; font: 500 32px/1.08 var(--display); letter-spacing: -.015em; }
 .d-who { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--text-2); }
@@ -248,6 +255,12 @@ button.pp { width: 100%; font: inherit; color: inherit; text-align: left; cursor
 .pe-list small { font: 12px/1.4 var(--mono); color: var(--text-3); }
 .pe-wiki { display: inline-block; margin-top: 18px; font-size: 14px; color: var(--gold); }
 .w-person button:hover { color: var(--text); text-decoration: underline; }
+.r-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.r-list a { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-content: center; column-gap: 10px; min-height: 58px; padding: 6px 10px 6px 6px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .03); color: var(--text); text-decoration: none; }
+.r-list a:hover { background: rgba(255, 255, 255, .08); }
+.r-list img, .r-list i { grid-row: span 2; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: rgba(255, 255, 255, .05); font: normal 22px/44px var(--emoji); text-align: center; }
+.r-list b { overflow: hidden; font: 600 14px/1.35 var(--ui); text-overflow: ellipsis; white-space: nowrap; }
+.r-list small { font: 12px/1.4 var(--mono); color: var(--text-3); }
 .w-note { margin: 14px 0 0; font-size: 14px; line-height: 1.55; color: var(--text-3); }
 
 /* ---------- watch it grow ---------- */
@@ -272,9 +285,9 @@ button.pp { width: 100%; font: inherit; color: inherit; text-align: left; cursor
 .playing #wires .halo.lit { opacity: .14; }
 
 /* ---------- dialogs ---------- */
-dialog { width: min(820px, calc(100% - 24px)); max-height: calc(100% - 40px); padding: 0; border: 1px solid var(--line-2); border-radius: 22px; background: #0e121a; color: var(--text); box-shadow: 0 40px 100px rgba(0, 0, 0, .6); }
+dialog { width: min(820px, calc(100% - 24px)); max-height: calc(100% - 40px); padding: 0; border: 1px solid var(--line-2); border-radius: 22px; background: rgb(var(--panel-rgb)); color: var(--text); box-shadow: 0 40px 100px rgba(0, 0, 0, .6); }
 dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
-.dl-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 16px 26px; border-bottom: 1px solid var(--line); background: #0e121a; }
+.dl-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 16px 26px; border-bottom: 1px solid var(--line); background: rgb(var(--panel-rgb)); }
 .dl-head h2 { margin: 0; font: 500 24px/1.2 var(--display); }
 .dl-body { padding: 4px 26px 30px; }
 .s-era { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 28px 0 4px; font: 600 11px/1.3 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
@@ -305,7 +318,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
 .b-group summary { padding: 10px 0; border-top: 1px solid var(--line); font: 600 15px/1.4 var(--ui); cursor: pointer; }
 .b-group summary small { margin-left: 6px; font: 12px var(--mono); color: var(--text-3); }
 .b-group .b-grid { margin: 4px 0 14px; }
-.notice { display: inline-block; margin: 0 0 22px; padding: 9px 18px; border: 1px solid rgba(255, 207, 122, .5); border-radius: 18px; background: rgba(255, 207, 122, .08); font-size: 14.5px; }
+.notice { display: inline-block; margin: 0 0 22px; padding: 9px 18px; border: 1px solid rgb(var(--gold-rgb) / .5); border-radius: 18px; background: rgb(var(--gold-rgb) / .08); font-size: 14.5px; }
 
 @media (max-width: 760px) {
   :root { --top: 104px; }
@@ -338,7 +351,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="logo" viewBox="0 0 32 32"><circle cx="24" cy="16" r="5" fill="#ffcf7a"/><path d="M2 6C12 6 12 16 19 16M2 26C12 26 12 16 19 16M2 16H19" stroke="#eef1f7" stroke-width="2.4" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="logo" viewBox="0 0 32 32"><circle cx="24" cy="16" r="5" style="fill: var(--gold)"/><path d="M2 6C12 6 12 16 19 16M2 26C12 26 12 16 19 16M2 16H19" stroke="#eef1f7" stroke-width="2.4" fill="none" stroke-linecap="round"/></symbol>
 </svg>
 
 <!-- ======================= home ======================= -->
@@ -395,7 +408,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
         <div><div class="tc-kicker" id="tc-kicker"></div><h1 class="tc-name" id="tc-name"></h1><p class="tc-stats" id="tc-stats"></p></div>
       </div>
       <div class="tc-line">
-        <nav class="tc-modes" aria-label="Direction"><a id="m-back" href="#/">How we got here</a><a id="m-ahead" href="#/">What it made possible</a></nav>
+        <nav class="tc-modes" aria-label="Direction"><a id="m-back" href="#/">How we got here</a><a id="m-ahead" href="#/">What it made possible</a><a id="m-rel" href="#/" hidden>Relatives</a></nav>
         <button class="btn tc-share" id="share" type="button" aria-label="Share a link to this chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="wide">Share</span></button>
       </div>
       <div class="tc-short" id="tc-short"></div>
@@ -466,6 +479,10 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
 <dialog id="person" aria-labelledby="person-title">
   <div class="dl-head"><h2 id="person-title"></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="dl-body" id="person-body"></div>
+</dialog>
+<dialog id="rel" aria-labelledby="rel-title">
+  <div class="dl-head"><h2 id="rel-title">Relatives</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dl-body" id="rel-body"></div>
 </dialog>
 <dialog id="browse" aria-labelledby="browse-title">
   <div class="dl-head"><h2 id="browse-title">Browse</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
@@ -645,7 +662,7 @@ const near = (x, t) => { const max = x.length >= 8 ? 2 : x.length >= 4 ? 1 : 0; 
 // ---------- living things from Wikidata: every species and group with an English article, built by tools/build-life.js ----------
 // Search shards hold [Wikidata number, name, rank, Wikipedias, milestone, scientific name, other names, short description];
 // a record hangs off its nearest hand-made milestone (life.js) through the groups in between that have articles.
-const LIV = { meta: null, s: new Map(), i: new Map() };
+const LIV = { meta: null, s: new Map(), i: new Map(), r: new Map() };
 const lifeMeta = () => LIV.meta || (LIV.meta = getJSON("life/meta.json").then(m => (LIV.m = { ...m, split: new Set(m.split) })));
 // where to search: the catalog's shards or the living things', what each entry is called, and the hit it makes
 const SOURCES = {
@@ -752,6 +769,70 @@ async function loadLife(id) {
     return n;
   } catch { return false; }
 }
+
+// ---------- relatives: the groups around a living thing ----------
+// life/r/<qid number % shards>.json: [name, the qid number of the group it is in (0 = none), its 40 best-known members];
+// a member is [qid number, name, rank, picture?], or [qid number] for a milestone, which life.js describes
+const lifeByQ = new Map(LIVING.map(n => [+n.q.slice(1), n]));
+const qOf = n => n.auto ? +n.id.slice(6) : +n.q.slice(1);
+async function lifeGroup(q) {
+  const m = await lifeMeta(), f = q % m.shards;
+  if (!LIV.r.has(f)) LIV.r.set(f, getJSON(`life/r/${f}.json`).catch(e => { LIV.r.delete(f); throw e; }));
+  return (await LIV.r.get(f))[q];
+}
+function lifeCard([q, name, rank, img], icon) { // a picture (or icon), the name, and its rank, or a milestone's date
+  const ms = lifeByQ.get(q), a = el("a"), pic = ms ? ms.img : img, more = ms ? ms.when : LIV.m.ranks[rank];
+  a.href = "#/" + (ms ? ms.id : "life/Q" + q);
+  if (pic) { const im = el("img"); im.alt = ""; im.loading = "lazy"; im.src = commons(pic, 120); a.append(im); }
+  else a.append(el("i", "", ms ? ms.icon : icon));
+  a.append(el("b", "", ms ? ms.name : name));
+  if (more) a.append(el("small", "", ms ? more : cap(more)));
+  return a;
+}
+const markMode = id => { for (const x of ["m-back", "m-ahead", "m-rel"]) $(x).removeAttribute("aria-current"); $(id).setAttribute("aria-current", "page"); };
+async function openRelatives(n) { // its own members, then its group's other members, then up to two groups further up: 40 in all
+  const h = location.hash, body = $("rel-body");
+  $("rel-title").textContent = "Relatives: " + n.name;
+  body.replaceChildren(el("p", "w-note", "Loading…"));
+  markMode("m-rel");
+  if (!$("rel").open) $("rel").showModal();
+  const levels = [];
+  try {
+    const self = qOf(n), own = await lifeGroup(self), first = byId.get(Object.keys(n.needs)[0]);
+    if (own?.[2].length) levels.push(["In " + n.name, own[2], 8, true]);
+    let from = self, up = own ? own[1] : first ? qOf(first) : 0;
+    for (const [word, most] of [["Also in", 20], ["Elsewhere in", 8], ["Elsewhere in", 4]]) {
+      const g = up && await lifeGroup(up);
+      if (!g) break;
+      levels.push([`${word} ${g[0]}`, g[2].filter(e => e[0] !== from), most]);
+      [from, up] = [up, g[1]];
+    }
+  } catch {
+    if (location.hash === h) body.replaceChildren(el("p", "w-note", "Couldn’t load the relatives. Check your connection and try again."));
+    return;
+  }
+  if (location.hash !== h) return; // moved on while it loaded
+  const take = levels.map(([, list, most]) => Math.min(list.length, most));
+  let left = 40 - take.reduce((a, b) => a + b, 0);
+  for (const i of levels.map((_, i) => i).sort((a, b) => !!levels[a][3] - !!levels[b][3])) { // room a level doesn't use goes to the others, its own members last
+    const more = Math.min(levels[i][1].length - take[i], left);
+    take[i] += more;
+    left -= more;
+  }
+  body.replaceChildren();
+  levels.forEach(([title, list], i) => {
+    if (!take[i]) return;
+    const grid = el("div", "r-list");
+    for (const e of list.slice(0, take[i])) grid.append(lifeCard(e, n.icon));
+    body.append(el("h3", "w-sec", title), grid);
+  });
+  body.append(el("p", "w-note", take.some(Boolean) ? "The best-known first. Search finds the rest." : "No relatives on the map yet."));
+}
+$("rel").addEventListener("close", () => { // back to the chart: the address and the pills say so
+  if ($("rel").open) return; // opened again since (another living thing's relatives)
+  if (/\/relatives(\?|$)/.test(location.hash)) history.replaceState(null, "", location.hash.replace(/\/relatives(?=\?|$)/, ""));
+  if (chart) markMode(chart.ahead ? "m-ahead" : "m-back");
+});
 
 // nothing matched: the hand-made chart a shorter search finds ("quantum flux capacitor": Quantum computer, "telephonez": Telephone)
 function nearest(raw) {
@@ -980,9 +1061,22 @@ async function openBrowse() {
     }
   };
   body.replaceChildren();
-  const parts = [["Hand-made charts", LANES, INVENTIONS], ["Living things", LIFE_LANES, LIVING]];
-  for (const p of lifeTab ? parts.reverse() : parts) section(...p);
+  const parts = [["Hand-made charts", LANES, INVENTIONS], ["Living things", LIFE_LANES, LIVING]], groups = el("div");
+  for (const p of lifeTab ? parts.reverse() : parts) { section(...p); if (p[2] === LIVING) body.append(groups); }
   if (!$("browse").open) $("browse").showModal();
+  lifeMeta().then(m => { // the rest of the living things, by group
+    const grid = el("div", "b-grid");
+    for (const [g, name, count, icon] of m.groups || []) {
+      const b = el("button");
+      b.type = "button";
+      b.dataset.lgroup = g;
+      b.append(el("i", "", icon), name, el("small", "", count.toLocaleString("en")));
+      grid.append(b);
+    }
+    const h = el("h3", "b-field", "Every living thing, by group");
+    h.style.setProperty("--c", "var(--gold)");
+    if (m.groups) groups.append(h, grid);
+  }).catch(() => {});
   const m = await catMeta().catch(() => null);
   if (!m?.counts) return;
   body.append(el("h3", "w-sec", `Everything else, by kind (${m.counts.reduce((s, c, i) => i === m.person ? s : s + c, 0).toLocaleString("en")})`),
@@ -1003,6 +1097,19 @@ async function openBrowse() {
     body.append(d);
   }
 }
+$("browse-body").addEventListener("click", async e => { // one group of living things: its best known
+  const b = e.target.closest("[data-lgroup]"), m = LIV.m, g = m?.groups.find(x => x[0] === b?.dataset.lgroup);
+  if (!g) return;
+  const list = await getJSON(`life/k/${g[0]}.json`).catch(() => null);
+  if (!list) return;
+  const back = el("button", "btn plain", "← Browse"), grid = el("div", "r-list");
+  back.type = "button";
+  back.onclick = openBrowse;
+  for (const x of list) grid.append(lifeCard(x, g[3]));
+  $("browse-body").replaceChildren(back, el("h3", "w-sec", `${g[1]} (${g[2].toLocaleString("en")})`),
+    el("p", "w-note", `The ${list.length} best-known. Search to find the other ${(g[2] - list.length).toLocaleString("en")}.`), grid);
+  $("browse").scrollTop = 0;
+});
 $("browse-body").addEventListener("click", async e => { // one kind: its best-known things
   const b = e.target.closest("[data-kind]"), m = CAT.m;
   if (!b || !m) return;
@@ -1200,13 +1307,13 @@ function draw(T, ahead) {
   $("m-back").href = "#/" + T.id;
   $("m-ahead").href = `#/${T.id}/next`;
   $("m-ahead").hidden = !!(T.cat || T.auto);
+  $("m-rel").href = `#/${T.id}/relatives`;
+  $("m-rel").hidden = !T.life;
   $("m-back").textContent = T.life ? "Ancestors" : "How we got here";
-  $("m-ahead").textContent = T.life ? "What came from it" : "What it made possible";
+  $("m-ahead").textContent = T.life ? "Descendants" : "What it made possible"; // three pills fit a phone: Ancestors, Descendants, Relatives
   $("who-btn").hidden = !!T.life; // a living thing has no people or places
   chartEl.querySelector(".brand").href = T.life ? "#/life" : "#/";
-  $("m-back").removeAttribute("aria-current");
-  $("m-ahead").removeAttribute("aria-current");
-  $(ahead ? "m-ahead" : "m-back").setAttribute("aria-current", "page");
+  markMode(ahead ? "m-ahead" : "m-back");
   $("empty").hidden = N > 1;
   $("empty").textContent = !ahead ? "" : T.life ? "Nothing on this map came from it yet." : "Nothing on the map builds on this yet. It’s the newest step in its chain.";
   $("legend").replaceChildren(...[...LANES, ...LIFE_LANES].filter(l => fields.has(l.id)).map(l => { const s = el("span", "", l.name); s.style.setProperty("--c", l.color); return s; }));
@@ -1759,6 +1866,7 @@ async function route() {
   if (h !== location.hash) return; // moved on while it loaded
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
   $("notice").hidden = !!n || !id || id === "life";
+  document.documentElement.classList.toggle("life", n ? !!n.life : id === "life" || id.startsWith("life/")); // Living things are green
   if (!n) { // home; a link to something unknown or removed says so
     setTab(id === "life" || id.startsWith("life/"));
     const shown = id.replace(/^life\//, ""), name = shown.length > 60 ? shown.slice(0, 59) + "…" : shown;
@@ -1772,14 +1880,17 @@ async function route() {
     return;
   }
   const v = () => step && (chart.V.get(step) || chart.V.get("life/" + step)) || null;
-  if (chart && chart.T === n && chart.ahead === ahead && !chartEl.hidden) return select(v()); // only the open step changed
-  ambientStop();
-  home.hidden = true;
-  chartEl.hidden = false;
-  stopPlay();
-  select(null, false);
-  draw(n, ahead);
-  if (v()) select(v());
+  if (chart && chart.T === n && chart.ahead === ahead && !chartEl.hidden) select(v()); // only the open step changed
+  else {
+    ambientStop();
+    home.hidden = true;
+    chartEl.hidden = false;
+    stopPlay();
+    select(null, false);
+    draw(n, ahead);
+    if (v()) select(v());
+  }
+  if (mode === "relatives" && n.life) openRelatives(n);
 }
 addEventListener("hashchange", route);
 route();
