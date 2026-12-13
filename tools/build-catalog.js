@@ -110,7 +110,8 @@ for (const n of INVENTIONS) {
 // a chart is also the best-known thing with its own name (the tv chart's article is "History of television", but it is Television too),
 // and the same thing as these, so the catalog never shows a second copy of it
 const SAME = { Q44: "fermentation", Q282: "fermentation", Q195: "cacao", Q22657: "concrete", Q12493: "arch",
-  Q25956: "space_station", Q148578: "space_telescope", Q296955: "oil_paint" }; // the ISS and Hubble charts tell the story of space stations and telescopes
+  Q25956: "space_station", Q148578: "space_telescope", Q296955: "oil_paint",
+  Q12570: "suspension_bridge", Q11474: "bakelite" }; // the ISS and Hubble charts tell the story of space stations and telescopes
 const plain = t => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").map(w => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w).join(" ");
 const chartOfName = new Map(INVENTIONS.map(n => [plain(n.name), n.id])), sameName = new Map();
 for (const [q, sl, t] of setRows) { const id = chartOfName.get(plain(t)); if (id && +sl >= 20 && !(sameName.get(id)?.[1] >= +sl)) sameName.set(id, [q, +sl]); } // 20+: not "Power Grid" the board game
@@ -188,7 +189,16 @@ const people = new Map(read("people").map(([a, im, b, d]) => [a, [im ? im.replac
 // ---------- per item ----------
 // first found wins; P1249 (earliest written record) is downloaded but not used: it dates the word, not the thing (pencil sharpener 8 BCE)
 const YEAR_FROM = ["P575", "P571", "P577", "P1619", "P729", "P606", "P1191", "P7124", "P580"];
-const yearOf = k => { const d = dates.get(k); if (d) for (const p of YEAR_FROM) if (p in d) return d[p]; return null; };
+// except that a book or film dates from when it came out, not when the writing began (Harry Potter 1997, not 1990);
+// a publication long after is a later version (SQL's 1986 standard, a 1767 printing of Messiah), unless it is a book
+// (Pride and Prejudice, 1813)
+const BOOK = new Set(["Q7725634", "Q8261", "Q47461344", "Q571"]);
+const yearOf = k => {
+  const d = dates.get(k); if (!d) return null;
+  const late = d.P577 - d.P571, most = (cls.get(k) || []).some(([p, v]) => p === "P31" && BOOK.has(v)) ? 30 : 10;
+  if (!("P575" in d) && late > 0 && late <= most) return d.P577;
+  for (const p of YEAR_FROM) if (p in d) return d[p]; return null;
+};
 // chemical elements were found, not made, except those first made in reactors and accelerators: technetium (1937) and after
 for (const k of [...items.keys()]) if ((cls.get(k) || []).some(([p, v]) => p === "P31" && v === "Q11344") && !(yearOf(k) >= 1937)) items.delete(k);
 const REL_WHY = { P186: l => `made of ${l}`, P2283: l => `uses ${l}`, P527: l => `its ${l}`, P144: l => `based on ${l}` };
@@ -391,13 +401,14 @@ for (const [k, rec] of records) if (rec[5] >= 0 && !anchors.get(k).rowIcon) rec[
 
 // ---------- people, for search: everyone named on a catalog item, and the people named in data.js ----------
 // data.js names a person by name only: take the best-known person with that name who was alive at the time, or else
-// a well-known one within a lifetime of it (Leeuwenhoek after the first microscopes, Feynman before quantum computers)
+// a well-known one within a lifetime or so of it (Leeuwenhoek after the first microscopes, Santorio a century before
+// Fahrenheit's thermometer, Feynman before quantum computers)
 const when = new Map(), nameBest = new Map(), nearBest = new Map();
 for (const n of INVENTIONS) for (const p of n.people) push(when, p, n.year);
 for (const [n, q, s, im, b, d] of read("faces")) {
   const ys = when.get(n), lo = Math.min(...ys), hi = Math.max(...ys), born = b === "" ? null : histYear(+b), died = d === "" ? null : histYear(+d);
   const alive = !((born != null && (born > hi || born < lo - 100)) || (died != null && died < lo - 5));
-  const near = +s >= 10 && !((born != null && born > hi + 150) || (died != null && died < lo - 50));
+  const near = +s >= 10 && !((born != null && born > hi + 150) || (died != null && died < lo - 100));
   const best = alive ? nameBest : near ? nearBest : null;
   if (best && !(best.get(n)?.s >= +s)) best.set(n, { q, s: +s, img: im ? im.replace(/%20/g, "_") : 0, born, died });
 }

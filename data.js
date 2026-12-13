@@ -494,10 +494,10 @@ const INVENTIONS = [
   text: "Radio listeners found that touching a fine wire (a “cat’s whisker”) to a crystal of galena or silicon let current pass one way, picking up radio signals. Nobody knew why. It was the first semiconductor device and an ancestor of the transistor.",
   needs: { radio: "radio signals to detect", silicon: "silicon and other crystals" } },
 
-{ id: "bakelite", icon: "🧴", name: "Plastics", year: 1907, when: "1907", lane: "make",
+{ id: "bakelite", icon: "🧴", name: "Synthetic plastic", year: 1907, when: "1907", lane: "make",
   who: "Leo Baekeland, New York",
   at: ["USA"], people: ["Leo Baekeland"], wiki: "Bakelite",
-  text: "Bakelite, the first fully synthetic plastic, was hard, heat-proof and didn’t conduct electricity, ideal for electrical parts. Plastics became the boards that hold computer circuits, the cases around them and the insulation on every wire.",
+  text: "Plastics made from plant cellulose, Parkesine and celluloid, came first. Bakelite, the first fully synthetic plastic, was hard, heat-proof and didn’t conduct electricity, ideal for electrical parts. Plastics became the boards that hold computer circuits, the cases around them and the insulation on every wire.",
   needs: { chemistry: "synthetic chemistry" } },
 
 { id: "czochralski", icon: "🔮", name: "Growing single crystals", year: 1916, when: "1916", lane: "make",
@@ -1055,10 +1055,10 @@ const INVENTIONS = [
   needs: { reactor: "a controlled chain reaction", turbine: "steam turbines", grid: "a grid to feed" } },
 
 // ---------- transport, flight and space ----------
-{ id: "boat", icon: "🛶", name: "Boats", year: -8000, when: "c. 8000 BCE", lane: "machine",
-  who: "Pesse, Netherlands (oldest surviving canoe)",
-  at: ["Netherlands"], people: [], wiki: "Pesse canoe",
-  text: "The Pesse canoe, hollowed from a pine log, is the oldest boat yet found, though people had crossed the sea to Australia over 50,000 years ago. Boats carried people, trade and ideas around the world.",
+{ id: "boat", icon: "🛶", name: "Boats", year: -48000, when: "c. 50,000 years ago", lane: "machine",
+  who: "The first people to reach Australia by sea (oldest boat found: the Pesse canoe, Netherlands)",
+  at: ["Australia"], people: [], wiki: "Pesse canoe",
+  text: "People crossed open sea to reach Australia at least 50,000 years ago, on rafts or boats that have not survived. The oldest boat yet found, the Pesse canoe, was hollowed from a pine log about 10,000 years ago. Boats carried people, trade and ideas around the world.",
   needs: { stone_tools: "tools to hollow logs", fire: "burning out the trunk" } },
 
 { id: "sail", icon: "⛵", name: "Sails", year: -3500, when: "c. 3500 BCE", lane: "machine",
@@ -1263,7 +1263,7 @@ const INVENTIONS = [
 { id: "phonograph", icon: "🎵", name: "Sound recording", year: 1877, when: "1877", lane: "info",
   who: "Thomas Edison (phonograph); Emile Berliner (flat disc, 1887)",
   at: ["USA"], people: ["Thomas Edison","Emile Berliner"], wiki: "Phonograph",
-  text: "Edison recited “Mary had a little lamb” into a horn, cut the vibrations as a groove in tinfoil, and played it back. For the first time sound could be stored, and the music industry was born.",
+  text: "Edison recited “Mary had a little lamb” into a horn, cut the vibrations as a groove in tinfoil, and played it back. Scott de Martinville’s phonautograph had drawn sound waves on paper in 1857 but could not replay them; now recorded sound could be heard, and the music industry was born.",
   needs: { telephone: "the vibrating diaphragm from telephone work" } },
 
 { id: "film", icon: "🎬", name: "Movies", year: 1895, when: "1895", lane: "info",
@@ -1871,10 +1871,10 @@ const INVENTIONS = [
   text: "Walker’s sticks burst into flame when scraped; phosphorus matches followed in 1830, and Swedish safety matches moved the phosphorus onto the box. Fire became something anyone could carry in a pocket.",
   needs: { phosphorus: "phosphorus heads, then striking strips", sticks: "a wooden stick", chemistry: "chemistry" } },
 
-{ id: "suspension_bridge", icon: "🌉", name: "Suspension bridge", year: 1883, when: "1883", lane: "make",
+{ id: "suspension_bridge", icon: "🌉", name: "Steel-wire suspension bridge", year: 1883, when: "1883", lane: "make",
   who: "John, Washington and Emily Roebling (Brooklyn Bridge)",
   at: ["USA"], people: ["John A. Roebling", "Washington Roebling", "Emily Warren Roebling"], wiki: "Brooklyn Bridge",
-  text: "The Brooklyn Bridge hung its deck from four cables spun from steel wire, spanning 486 m. When Washington Roebling fell ill, his wife Emily took over and saw it finished.",
+  text: "Suspension bridges are old: Thangtong Gyalpo hung iron chains across rivers in Tibet and Bhutan in the 1430s, and Britain’s Menai Bridge (1826) hung from wrought-iron chains. The Brooklyn Bridge was the first to hang from cables spun from steel wire, spanning 486 m. When Washington Roebling fell ill, his wife Emily took over and saw it finished.",
   needs: { steel: "steel wire cables", cement: "masonry towers", newton: "engineering mechanics" } },
 
 { id: "motorcycle", icon: "🏍️", name: "Motorcycle", year: 1885, when: "1885", lane: "machine",
@@ -2166,7 +2166,8 @@ const ALIASES = { // other names people search by, comma-separated
   frozen_food: "freezer", canning: "tin can, can", thermometer: "temperature", barometer: "air pressure", weather_forecast: "weather",
   ballpoint: "pen, biro", matches: "match, fire", stethoscope: "doctor", insulin: "diabetes", blood_transfusion: "blood",
   ultrasound: "pregnancy scan, sonogram", aspirin: "painkiller", soap: "washing, hygiene", sewing_machine: "sewing",
-  phonograph: "phonograph, gramophone, record player, records, vinyl", atomic_bomb: "nuclear bomb, nuclear weapon, a-bomb, manhattan project, oppenheimer",
+  phonograph: "phonograph, gramophone, record player, records, vinyl", suspension_bridge: "suspension bridge, suspension bridges",
+  bakelite: "plastic, plastics, bakelite", atomic_bomb: "nuclear bomb, nuclear weapon, a-bomb, manhattan project, oppenheimer",
   crispr: "gene editing, cas9, genetic engineering", pill: "birth control, birth control pill, the pill, contraception, oral contraceptive",
   ivf: "in vitro fertilisation, in vitro fertilization, test tube baby, fertility treatment", transplant: "transplantation, kidney transplant, heart transplant, organ donation",
   dialysis: "artificial kidney, kidney, haemodialysis, hemodialysis", space_telescope: "james webb, jwst",

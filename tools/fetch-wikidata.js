@@ -32,6 +32,12 @@ const titlesOf = s => s.split("|").map(t => t.trim()).filter(t => t && !t.includ
 
 const curatedTitles = [...new Set(INVENTIONS.map(n => n.wiki))];
 const names = [...new Set(INVENTIONS.flatMap(n => n.people))];
+// people data.js names more briefly than Wikidata or Wikipedia does
+const FULL_NAME = { "Ted Hoff": ["Marcian Hoff"], "Lawrence Bragg": ["William Lawrence Bragg"], "John A. Roebling": ["John Augustus Roebling"],
+  "Mohamed Atalla": ["Mohamed M. Atalla"], "Jay Forrester": ["Jay Wright Forrester"], "Warren McCulloch": ["Warren Sturgis McCulloch"],
+  "James Collip": ["James Bertram Collip"], "Gordon Teal": ["Gordon Kidd Teal"], "Jay Lathrop": ["Jay W. Lathrop"],
+  "Joseph Engelberger": ["Joseph F. Engelberger"], "Edward W. Kellogg": ["Edward Washburn Kellogg"],
+  "Muhammad ibn Musa al-Khwarizmi": ["Al-Khwarizmi", "al-Khwarizmi"] };
 const wikiTitles = [...new Set([...curatedTitles, ...CONCEPTS.flatMap(r => titlesOf(r[1]))])];
 // Ways a Wikipedia title may appear in Wikidata: the article itself, or a label ("Table (furniture)" -> "table").
 const variants = t => { const b = t.replace(/ \([^)]*\)$/, ""), lc = x => x[0].toLowerCase() + x.slice(1); return [...new Set([t, lc(t), b, lc(b)])]; };
@@ -101,15 +107,22 @@ const QUERIES = {
     UNION { ${vals} ?item rdfs:label ?n BIND(2 AS ?how) } UNION { ${vals} ?item skos:altLabel ?n BIND(3 AS ?how) }
     ?item wikibase:sitelinks ?s . BIND(STRAFTER(STR(?item), "entity/") AS ?itemq) }`;
   },
-  faces: () => `SELECT ?n ?pq ?s (SAMPLE(?f) AS ?img) (MIN(?by) AS ?born) (MIN(?dy) AS ?died) ?t WHERE {
-    VALUES ?n { ${names.map(lit).join(" ")} }
-    { ?p rdfs:label ?n } UNION { ?p skos:altLabel ?n }
+  // Wikidata keeps many names as one label for every language ("mul": George Boole) and some under a longer name
+  // (Marcian Hoff for Ted Hoff), so a person is found by an English or mul label or alias, their English Wikipedia
+  // title, or a name from FULL_NAME; the forms go inside each branch so QLever does not build every label first
+  faces: () => {
+    const vals = `VALUES (?n ?x) { ${names.flatMap(n => [n, ...(FULL_NAME[n] || [])].flatMap(f => [lit(f), JSON.stringify(f) + "@mul"])
+      .map(f => `(${lit(n)} ${f})`)).join(" ")} }`;
+    return `SELECT ?n ?pq ?s (SAMPLE(?f) AS ?img) (MIN(?by) AS ?born) (MIN(?dy) AS ?died) ?t WHERE {
+    { ${vals} ?p rdfs:label ?x } UNION { ${vals} ?p skos:altLabel ?x }
+    UNION { ${vals} ?a schema:name ?x ; schema:about ?p ; schema:isPartOf <https://en.wikipedia.org/> }
     ?p wdt:P31 wd:Q5 ; wikibase:sitelinks ?s .
     OPTIONAL { ?art schema:about ?p ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?t }
     OPTIONAL { ?p wdt:P18 ?im BIND(STRAFTER(STR(?im), "FilePath/") AS ?f) }
     OPTIONAL { ?p wdt:P569 ?b BIND(YEAR(?b) AS ?by) }
     OPTIONAL { ?p wdt:P570 ?dd BIND(YEAR(?dd) AS ?dy) }
-    BIND(STRAFTER(STR(?p), "entity/") AS ?pq) } GROUP BY ?n ?pq ?s ?t`,
+    BIND(STRAFTER(STR(?p), "entity/") AS ?pq) } GROUP BY ?n ?pq ?s ?t`;
+  },
   // the works: the same tables, saved as w-<name>.tsv; their people are creators, authors, directors, composers, performers
   "w-set": () => `SELECT ${QID("item")} ?s ?t WHERE { { SELECT DISTINCT ?item ?s ?t WHERE { ${WORK_FROM} ; schema:name ?t . } } }`,
   ...Object.fromEntries(Object.entries(perSet(WSET, ["P170", "P50", "P57", "P86", "P175"])).map(([k, q]) => ["w-" + k, q])),
