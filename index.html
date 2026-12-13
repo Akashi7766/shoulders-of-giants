@@ -522,6 +522,7 @@ function shortVersion(c) {
   // an automatic chart: the nearest steps of its own main stream, "Copper smelting → … → Cheap steel → Eiffel Tower",
   // not history's biggest turning points, which may have little to do with it
   if (c.T.cat) return [...c.main.slice(1, 5).reverse(), c.T];
+  if (c.T.auto) return [...shortVersion({ ...c, T: byId.get(c.T.anchor) }), c.T]; // a living thing from Wikidata: its milestone's, then it
   const best = new Map(), slices = c.T.life ? LIFE_ERAS.map(e => e.to) : SLICES; // a living thing: one per geological era
   for (const n of c.order) {
     if (n === c.T || !MILE.has(n.id)) continue;
@@ -641,14 +642,32 @@ function lev(a, b, max) { // edit distance, or max + 1 as soon as it is over max
   return prev[b.length];
 }
 const near = (x, t) => { const max = x.length >= 8 ? 2 : x.length >= 4 ? 1 : 0; return max > 0 && (lev(x, t, max) <= max || lev(x, t.slice(0, x.length), max) <= max); };
-const shard = k => CAT.s.get(k) || CAT.s.set(k, getJSON(`catalog/s/${k}_.json`).catch(() => [])).get(k);
-async function catSearch(raw) {
+// ---------- living things from Wikidata: every species and group with an English article, built by tools/build-life.js ----------
+// Search shards hold [Wikidata number, name, rank, Wikipedias, milestone, scientific name, other names, short description];
+// a record hangs off its nearest hand-made milestone (life.js) through the groups in between that have articles.
+const LIV = { meta: null, s: new Map(), i: new Map() };
+const lifeMeta = () => LIV.meta || (LIV.meta = getJSON("life/meta.json").then(m => (LIV.m = { ...m, split: new Set(m.split) })));
+// where to search: the catalog's shards or the living things', what each entry is called, and the hit it makes
+const SOURCES = {
+  cat: { meta: catMeta, dir: "catalog", s: CAT.s, // e: [qid number, name, kind, year, Wikipedias, short description, other names, icon if not its kind's]
+    names: e => [e[1], ...(e[6] ? e[6].split("|") : [])], fame: e => e[4] || 0, person: (e, m) => e[2] === m.person,
+    hit: ([id, name, kind, year, , desc, , icon], m) => ({ hit: true, id: "Q" + id, person: kind === m.person, name, icon: icon || m.kinds[kind]?.[1] || "🔹",
+      kind: m.kinds[kind]?.[0] || "", desc: desc || "", when: year == null ? "" : fmtYear(year), group: m.groups?.[m.kinds[kind]?.[2]]?.[0] }) },
+  life: { meta: lifeMeta, dir: "life", s: LIV.s, // e: [qid number, name, rank, Wikipedias, milestone, scientific name, other names, short description]
+    names: e => [e[1], ...(e[5] ? [e[5]] : []), ...(e[6] ? e[6].split("|") : [])], fame: e => e[3], person: () => false,
+    hit: ([id, name, rank, , a, sci, , desc], m) => ({ hit: true, life: true, id: "life/Q" + id, name, icon: byId.get("life/" + m.anchors[a])?.icon || "🧬",
+      kind: cap(m.ranks[rank]) || "Living thing", desc: [sci, desc].filter(Boolean).join(" · "), when: "" }) },
+};
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
+async function catSearch(raw, src = SOURCES.cat) {
   const ws = words(clean(raw)), w = ws.reduce((a, b) => b.length > a.length ? b : a, "");
-  if (w.length < 2 || filter === "made" || filter === "life") return [];
-  const m = await catMeta(), q = ws.join(" "), q1 = ws.map(x => singular(x)[0] || x).join(" "), hits = [], seen = new Set();
+  const theirs = !filter || (filter === "life") === (src === SOURCES.life); // "Living things" is the living things', the groups and People the catalog's
+  if (w.length < 2 || filter === "made" || !theirs) return [];
+  const m = await src.meta(), q = ws.join(" "), q1 = ws.map(x => singular(x)[0] || x).join(" "), hits = [], seen = new Set();
+  const shard = k => src.s.get(k) || src.s.set(k, getJSON(`${src.dir}/s/${k}_.json`).catch(() => [])).get(k);
   const keyOf = x => { let k = 2; while (k < x.length && m.split.has(x.slice(0, k))) k++; return x.slice(0, k); };
-  const add = (e, fuzzy) => { // e: [qid number, name, kind, year, Wikipedias, short description, other names, icon if not its kind's]
-    const [id, name, kind, year, s = 0, desc, also, icon] = e, names = [name, ...(also ? also.split("|") : [])], person = kind === m.person;
+  const add = (e, fuzzy) => {
+    const id = e[0], names = src.names(e), s = src.fame(e), person = src.person(e, m), name = names[0];
     const match = list => {
       const t = list.flatMap(toks), has = x => t.some(y => y.startsWith(x)) || singular(x).some(y => t.includes(y));
       return ws.every(fuzzy ? x => has(x) || t.some(y => near(x, y)) : has);
@@ -660,8 +679,7 @@ async function catSearch(raw) {
     // found through another name only (a stadium's old sponsor): below things with that name, unless it is exactly that name ("PS5"),
     // and even then below a thing that is called that ("ink": Ink before Tattoo)
     const bonus = exact ? (is(full[0]) || person ? 3 : 2) : !match([name]) ? -2 : full[0].startsWith(q) ? 1.5 : 0;
-    const h = { hit: true, id: "Q" + id, person, name, icon: icon || m.kinds[kind]?.[1] || "🔹", kind: m.kinds[kind]?.[0] || "", desc: desc || "",
-      when: year == null ? "" : fmtYear(year), group: m.groups?.[m.kinds[kind]?.[2]]?.[0], score: Math.log2(s + 1) + bonus };
+    const h = { ...src.hit(e, m), score: Math.log2(s + 1) + bonus };
     if (inFilter(h)) hits.push(h);
   };
   for (const k of new Set([w, ...singular(w)].map(keyOf))) for (const e of await shard(k)) add(e, false); // "roads": Road is in the list for "road"
@@ -672,6 +690,13 @@ async function catSearch(raw) {
   }
   const out = hits.sort((a, b) => b.score - a.score).slice(0, 10);
   out.fuzzy = fuzzy; // only near spellings were found
+  return out;
+}
+async function autoSearch(raw) { // the catalog and the living things together; the open tab's come first unless the other's are far better known
+  const lists = (await Promise.all([SOURCES.cat, SOURCES.life].map(src => catSearch(raw, src).catch(() => [])))).filter(l => l.length);
+  const exact = lists.filter(l => !l.fuzzy), score = h => h.score + (!!h.life === lifeTab ? 3 : 0);
+  const out = (exact.length ? exact : lists).flat().sort((a, b) => score(b) - score(a)).slice(0, 10);
+  out.fuzzy = !exact.length;
   return out;
 }
 const ROLE = { i: ["Inventor", "Invented"], f: ["Discoverer", "Discovered"], c: ["Creator", "Created"], a: ["Architect", "Designed"],
@@ -700,6 +725,32 @@ async function loadItem(id) {
     byId.set(id, catNode(id, rec, m));
     return byId.get(id);
   } catch { return false; } // couldn't load it (null: there is no such thing)
+}
+// A living thing from Wikidata ("life/Q140") becomes a chart step below its milestone, after the groups in between.
+// They have no dates of their own, so they sit just after the milestone: "after 25 million yrs ago".
+// A group seen only on the way is a stub until its own record is loaded (its chart opened, or it is picked in the drawer).
+const plural = r => /species$|series$/.test(r) ? r : /ss$/.test(r) ? r + "es" : /us$/.test(r) ? r.slice(0, -2) + "era"
+  : /um$/.test(r) ? r.slice(0, -2) + "a" : /[^aeiou]y$/.test(r) ? r.slice(0, -1) + "ies" : r + "s"; // genus: genera, family: families
+function lifeNode(id, name, rank, sci, a, m, up) {
+  const r = m.ranks[rank] || "";
+  return { id, name, icon: a.icon, lane: a.lane, year: a.year, when: "after " + a.when.replace(/^c\. /, ""), who: sci || "", rank: r, text: "",
+    wiki: name, people: [], at: [], users: [], needs: { [up.id]: r ? `one of its ${plural(r)}` : "a group within it" }, life: true, auto: true, stub: true };
+}
+async function loadLife(id) {
+  try {
+    const m = await lifeMeta(), q = +id.slice(6), f = q % m.shards;
+    if (!LIV.i.has(f)) LIV.i.set(f, getJSON(`life/i/${f}.json`).catch(e => { LIV.i.delete(f); throw e; }));
+    const rec = (await LIV.i.get(f))[q];
+    if (!rec) return null;
+    const [name, sci, rank, title, img, desc, ai, chain = []] = rec, a = byId.get("life/" + m.anchors[ai]);
+    if (!a) return null; // its milestone was taken out of life.js since the build
+    let up = a;
+    for (const [cq, cn, cr, cs] of chain) { const cid = "life/Q" + cq; if (!byId.has(cid)) byId.set(cid, lifeNode(cid, cn, cr, cs, a, m, up)); up = byId.get(cid); }
+    const n = byId.get(id)?.stub ? byId.get(id) : lifeNode(id, name, rank, sci, a, m, up); // a stub is filled in, so an open chart shows it too
+    Object.assign(n, { stub: false, anchor: a.id, wiki: title || name, img, text: desc ? cap(desc) + (/[.!?]$/.test(desc) ? "" : ".") : "" });
+    byId.set(id, n);
+    return n;
+  } catch { return false; }
 }
 
 // nothing matched: the hand-made chart a shorter search finds ("quantum flux capacitor": Quantum computer, "telephonez": Telephone)
@@ -744,7 +795,7 @@ function combobox(input, list, onPick) {
     const s = ++seq, raw = input.value;
     const cur = search(raw), mine = cur.filter(inFilter);
     items = mine; active = items.length ? 0 : -1; waiting = true; guess = false; render();
-    catSearch(raw).catch(() => []).then(more => {
+    autoSearch(raw).then(more => {
       if (s !== seq) return;
       // a chart whose text has the very words typed ("george boole") beats near spellings in the catalog (George Bodley)
       const have = new Set(mine.map(n => fold(n.name))), weak = mine.filter(n => cur.weak.has(n));
@@ -760,7 +811,7 @@ function combobox(input, list, onPick) {
   const pick = n => { input.value = ""; items = []; seq++; close(); input.blur(); onPick(n); };
   const go = async () => {
     const raw = input.value, cur = search(raw), mine = cur.filter(inFilter);
-    const n = items[active] || mine.find(x => !cur.weak.has(x)) || (await catSearch(raw).catch(() => []))[0] || mine[0];
+    const n = items[active] || mine.find(x => !cur.weak.has(x)) || (await autoSearch(raw))[0] || mine[0];
     if (n) pick(n); else input.focus();
   };
   input.addEventListener("input", update);
@@ -842,6 +893,7 @@ const TABS = { // the home page's two tabs: Things (#/) and Living things (#/lif
       "a dog?", "a sunflower?", "a jellyfish?", "a human?"] },
 };
 catMeta().then(m => { TABS.things.foot = `${INVENTIONS.length} inventions and discoveries with hand-made charts, and ${m.count.toLocaleString("en")} more made things from Wikipedia to search. Every one of them has its own chart.`; if (!lifeTab) $("foot").textContent = TABS.things.foot; }, () => {});
+lifeMeta().then(m => { TABS.life.foot = `${LIFE.length} living things with hand-made charts, from the first cells to us, and ${m.count.toLocaleString("en")} more species and groups from Wikipedia to search. Every one of them has its own chart.`; if (lifeTab) $("foot").textContent = TABS.life.foot; }, () => {});
 function setTab(life) {
   lifeTab = life;
   const t = life ? TABS.life : TABS.things;
@@ -988,10 +1040,12 @@ function build(T, ahead) {
   if (ahead) { (function visit(n) { if (keep.has(n.id)) return; keep.add(n.id); for (const u of n.users) visit(u); order.push(n); })(T); order.reverse(); }
   else (function visit(n) { if (keep.has(n.id)) return; keep.add(n.id); for (const p in n.needs) visit(byId.get(p)); order.push(n); })(T);
   const V = new Map(order.map((n, i) => [n.id, { n, i, kids: [], size: 1, parent: null }]));
+  const extra = new Map(); // automatic steps (from the catalog or Wikidata's living things) aren't in their steps' users
+  for (const n of order) if (n.cat || n.auto) for (const p in n.needs) push(extra, p, n);
   for (const v of V.values()) {
     if (v.n === T) continue;
     const opts = ahead ? Object.keys(v.n.needs).filter(p => keep.has(p)).map(p => byId.get(p))
-      : v.n.users.concat(T.cat && T.needs[v.n.id] ? [T] : []).filter(u => keep.has(u.id)); // catalog items aren't in users
+      : v.n.users.concat(extra.get(v.n.id) || []).filter(u => keep.has(u.id));
     const t = (a, b) => ahead ? b.year - a.year : a.year - b.year, at = id => V.get(id).i;
     opts.sort((a, b) => t(a, b) || (b.lane === v.n.lane) - (a.lane === v.n.lane) || (ahead ? at(b.id) - at(a.id) : at(a.id) - at(b.id)));
     v.parent = V.get(opts[0].id);
@@ -1006,7 +1060,7 @@ function build(T, ahead) {
   for (const v of V.values()) (byKey.get(v.key) || byKey.set(v.key, []).get(v.key)).push(v);
   keys.forEach((k, i) => {
     let x = i ? X.get(keys[i - 1]) + 10 + 18 * Math.log10(1 + Math.floor(k) - Math.floor(keys[i - 1])) : 0;
-    for (const v of byKey.get(k)) for (const c of up(v)) x = Math.max(x, X.get(c.key) + GAP);
+    for (const v of byKey.get(k)) for (const c of up(v)) x = Math.max(x, X.get(c.key) + (v.n.auto ? 172 : GAP)); // "after 12 million yrs ago" is a long label
     X.set(k, x);
   });
   for (const v of V.values()) v.x = PADX + X.get(v.key);
@@ -1035,7 +1089,7 @@ function build(T, ahead) {
     for (let i = 1; i < ks.length; i++) if (y <= ks[i]) return PADX + X.get(ks[i - 1]) + (X.get(ks[i]) - X.get(ks[i - 1])) * (y - ks[i - 1]) / (ks[i] - ks[i - 1]);
     return W;
   };
-  return { T, V, order, main, W, H, yearX, ahead: !!ahead };
+  return { T, V, order, main, W, H, yearX, extra, ahead: !!ahead };
 }
 
 // ---------- chart drawing ----------
@@ -1117,8 +1171,8 @@ function draw(T, ahead) {
   // header: name, numbers, the short version, which way we're looking
   $("tc-icon").textContent = T.icon;
   // hand-made or automatic, said up front, with a link to how each is made
-  const how = el("a", "", T.cat ? "Automatic chart · may be rough" : "Hand-made chart");
-  how.href = T.cat ? "about.html#automatic" : T.life ? "about.html#living-things" : "about.html#hand-made";
+  const how = el("a", "", T.cat || T.auto ? "Automatic chart · may be rough" : "Hand-made chart");
+  how.href = T.cat ? "about.html#automatic" : T.auto ? "about.html#automatic-life" : T.life ? "about.html#living-things" : "about.html#hand-made";
   $("tc-kicker").replaceChildren(...(ahead ? [T.life ? "What came from it" : "What it made possible"] : [how]));
   $("tc-name").textContent = T.name;
   const fields = new Set(c.order.map(n => n.lane)), rest = c.order.filter(n => n !== T), N = rest.length, fieldsText = `${fields.size} field${fields.size > 1 ? "s" : ""} of knowledge`;
@@ -1145,7 +1199,7 @@ function draw(T, ahead) {
   box.hidden = short.length < 2;
   $("m-back").href = "#/" + T.id;
   $("m-ahead").href = `#/${T.id}/next`;
-  $("m-ahead").hidden = !!T.cat;
+  $("m-ahead").hidden = !!(T.cat || T.auto);
   $("m-back").textContent = T.life ? "Ancestors" : "How we got here";
   $("m-ahead").textContent = T.life ? "What came from it" : "What it made possible";
   $("who-btn").hidden = !!T.life; // a living thing has no people or places
@@ -1333,7 +1387,7 @@ let hot = null, sel = null;
 function trace(v) { // light up where a step came from and what it led to; dim the rest
   if (!chart) return;
   const on = v && new Set([...rootsOf(v.n), ...laterOf(v.n), v.n.id]);
-  if (on && chart.T.cat && rootsOf(chart.T).has(v.n.id)) on.add(chart.T.id);
+  if (on) for (const w of chart.V.values()) if ((w.n.cat || w.n.auto) && rootsOf(w.n).has(v.n.id)) on.add(w.n.id); // automatic steps aren't in laterOf
   for (const w of chart.V.values()) w.el?.classList.toggle("dim", !!on && !on.has(w.n.id)); // no el yet: a focused step was removed while the next chart is drawn
   for (const l of chart.links) for (const p of l.els) p.classList.toggle("dim", !!on && !(on.has(l.from.n.id) && on.has(l.to.n.id)));
   for (const x of chart.cross) x.el.classList.toggle("show", !!v && (x.to === v || x.from === v));
@@ -1422,7 +1476,8 @@ function select(v, fly = true) {
   v.el.classList.add("sel");
   const n = v.n, roots = rootsOf(n).size;
   drawer.style.setProperty("--c", color(n));
-  $("d-field").textContent = n.cat ? n.cat.kind || "Made thing" : laneOf.get(n.lane).name;
+  $("d-field").textContent = n.cat ? n.cat.kind || "Made thing" : n.auto ? cap(n.rank) || "Living thing" : laneOf.get(n.lane).name;
+  if (n.stub) loadLife(n.id).then(() => { if (sel === v && !n.stub) select(v, false); }); // a group seen on the way: its picture and description
   $("d-icon").textContent = n.icon;
   $("d-when").textContent = `${n.when} · ${eraOf(n).name}`;
   $("d-name").textContent = n.name;
@@ -1444,7 +1499,7 @@ function select(v, fly = true) {
   $("d-needs").replaceChildren(...(Object.keys(n.needs).length
     ? Object.entries(n.needs).map(([p, why]) => [byId.get(p), why]).sort((a, b) => a[0].year - b[0].year).map(([m, why]) => linkItem(m, why, true))
     : [el("li", "none", "Nothing. This is where it all starts.")]));
-  const users = n.users.concat(chart.T.cat && chart.T.needs[n.id] ? [chart.T] : []).sort((a, b) => a.year - b.year);
+  const users = n.users.concat(chart.extra.get(n.id) || []).sort((a, b) => a.year - b.year);
   $("d-leads").replaceChildren(...(users.length
     ? users.map(u => linkItem(u, u.needs[n.id], chart.V.has(u.id)))
     : [el("li", "none", n.life ? (n.dead ? "Nothing. It died out." : "Nothing more on this map yet.") : n.dead ? "Nothing directly." : "Nothing yet. What will be built on it next?")]));
@@ -1699,7 +1754,8 @@ async function route() {
   try { parts = decodeURIComponent(path).split("/"); } catch { parts = path.split("/"); } // a mangled link is just unknown
   if (parts[0] === "life" && parts[1]) parts = ["life/" + parts[1], parts[2]]; // #/life/cat/next; #/life alone is the Living things tab
   const [id, mode] = parts, step = new URLSearchParams(query).get("step"), ahead = mode === "next";
-  const n = byId.get(id) || (/^Q\d+$/.test(id) ? await loadItem(id) : null);
+  const known = byId.get(id), n = known && !known.stub ? known
+    : /^Q\d+$/.test(id) ? await loadItem(id) : /^life\/Q\d+$/.test(id) ? await loadLife(id) : null;
   if (h !== location.hash) return; // moved on while it loaded
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
   $("notice").hidden = !!n || !id || id === "life";

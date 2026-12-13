@@ -3,7 +3,7 @@
 // files are skipped, so the script can be re-run after an interruption.
 // QLever allows each client 30 s of query time per minute and 600 s per hour, and stops a query after
 // about 30 s, so every query here is kept small and the script waits when told to.
-// Usage: node tools/fetch-wikidata.js <outdir> [step ...]
+// Usage: node tools/fetch-wikidata.js <outdir> [step ...]   ("life" runs every life-* step, for tools/build-life.js)
 const fs = require("fs"), path = require("path");
 const { INVENTIONS } = require("../data.js");
 const { CONCEPTS } = require("./concepts.js");
@@ -50,6 +50,7 @@ const WORKS = `wd:Q3305213 wd:Q11424 wd:Q202866 wd:Q24869 wd:Q93204 wd:Q5398426 
 const WORK_FROM = `VALUES ?wc { ${WORKS} } ?item wdt:P31 ?wc ; wikibase:sitelinks ?s FILTER(?s >= 10)
     ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/>`;
 const WSET = `{ SELECT DISTINCT ?item WHERE { ${WORK_FROM} . } }`;
+const LSET = `{ SELECT DISTINCT ?item WHERE { ?item wdt:P171 ?up . ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> . } }`;
 
 // the earliest year an item has for each of the date properties
 const dateQ = (S, props) => `SELECT ?itemq ?p (MIN(?y) AS ?yr) WHERE { ${S}
@@ -128,6 +129,15 @@ const QUERIES = {
   "w-set": () => `SELECT ${QID("item")} ?s ?t WHERE { { SELECT DISTINCT ?item ?s ?t WHERE { ${WORK_FROM} ; schema:name ?t . } } }`,
   ...Object.fromEntries(Object.entries(perSet(WSET, ["P170", "P50", "P57", "P86", "P175"])).map(([k, q]) => ["w-" + k, q])),
   "w-p279": null,
+  // living things: every taxon (an item with a parent taxon, P171) with an English article, saved as life-<name>.tsv
+  "life-set": () => `SELECT ${QID("item")} ?s ?t WHERE { { SELECT DISTINCT ?item ?t WHERE { ?item wdt:P171 ?up .
+    ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?t . } } ?item wikibase:sitelinks ?s }`,
+  ...Object.fromEntries(["label", "mul", "desc", "img", "alias"].map(k => ["life-" + k, perSet(LSET, [])[k]])),
+  "life-sci": () => `SELECT ${QID("item")} ?n WHERE { ${LSET} ?item wdt:P225 ?n }`,
+  "life-rank": () => `SELECT ${QID("item")} ${QID("r")} WHERE { ${LSET} ?item wdt:P105 ?r }`,
+  "life-ranks": () => `SELECT ${QID("r")} ?l WHERE { { SELECT DISTINCT ?r WHERE { ?x wdt:P105 ?r } } ?r @en@rdfs:label ?l }`,
+  "life-up": () => `SELECT ${QID("item")} ${QID("p")} WHERE { ${LSET} ?item wdt:P171 ?p }`,
+  "life-anc": null, // the parent links above them that have no article, up to the top: see lifeAnc() below
 };
 
 // SPARQL TSV -> rows of plain strings ("Q42", "Eiffel Tower", "1889").
@@ -189,34 +199,43 @@ async function sparql(name, file) {
 // Every subclass-of link above the classes the catalog uses (its items' classes and what they're made of,
 // use or are based on), one level at a time in batches: QLever's P279* from that many classes runs out of time.
 async function p279(file, pre = "") { // pre "w-": only the classes the works add
-  const seen = new Set(), links = [];
+  const seen = new Set(pre ? tsv(path.join(out, "p279.tsv")).map(r => r[0]) : []), start = [];
+  for (const r of tsv(path.join(out, pre + "cls.tsv"))) start.push(r[2]);
+  for (const r of tsv(path.join(out, pre + "rel.tsv"))) if (["P186", "P2283", "P527", "P144"].includes(r[1])) start.push(r[2]);
+  await climb(file, pre + "p279", "P279", seen, start);
+}
+// The parent taxa above the ones with articles that have no article themselves, so every taxon can be followed to the top.
+async function lifeAnc(file) {
+  await climb(file, "life-anc", "P171", new Set(tsv(path.join(out, "life-set.tsv")).map(r => r[0])), tsv(path.join(out, "life-up.tsv")).map(r => r[1]));
+}
+// Follows a property up from the start ids, one level at a time in batches, skipping ids already seen; saves the links as ?c ?p.
+async function climb(file, name, prop, seen, start) {
+  const links = [];
   let next = [];
-  if (pre) for (const [c] of tsv(path.join(out, "p279.tsv"))) seen.add(c);
   const add = q => { if (/^Q\d+$/.test(q) && !seen.has(q)) { seen.add(q); next.push(q); } };
-  for (const r of tsv(path.join(out, pre + "cls.tsv"))) add(r[2]);
-  for (const r of tsv(path.join(out, pre + "rel.tsv"))) if (["P186", "P2283", "P527", "P144"].includes(r[1])) add(r[2]);
+  start.forEach(add);
   for (let level = 1; next.length; level++) {
     const now = next;
     next = [];
     for (let i = 0; i < now.length; i += 10000) {
       const vals = now.slice(i, i + 10000).map(q => "wd:" + q).join(" ");
-      const { text } = await query(pre + "p279", `SELECT ${QID("c")} ${QID("p")} WHERE { VALUES ?c { ${vals} } ?c wdt:P279 ?p }`);
+      const { text } = await query(name, `SELECT ${QID("c")} ${QID("p")} WHERE { VALUES ?c { ${vals} } ?c wdt:${prop} ?p }`);
       for (const [c, p] of parse(text)) { links.push(`${c}\t${p}`); add(p); }
       await sleep(1000);
     }
-    console.log(`${pre}p279: level ${level} done, ${links.length} links, ${next.length} classes for the next level`);
+    console.log(`${name}: level ${level} done, ${links.length} links, ${next.length} for the next level`);
   }
   save(file, "?c\t?p\n" + links.join("\n") + "\n");
-  console.log(`${pre}p279: ${links.length} rows, ${seen.size} classes`);
+  console.log(`${name}: ${links.length} rows, ${seen.size} seen`);
 }
 
 if (require.main === module) (async () => {
   if (!out) throw new Error("usage: node tools/fetch-wikidata.js <outdir> [step ...]");
   fs.mkdirSync(out, { recursive: true });
   for (const name of Object.keys(QUERIES)) {
-    if (only.size && !only.has(name)) continue;
+    if (only.size && !only.has(name) && !only.has(name.split("-")[0])) continue; // "life": every life-* step
     const file = path.join(out, name + ".tsv");
     if (fs.existsSync(file) && fs.statSync(file).size > 0) { console.log(`${name}: already downloaded`); continue; }
-    await (name.endsWith("p279") ? p279(file, name.slice(0, -4)) : sparql(name, file));
+    await (name.endsWith("p279") ? p279(file, name.slice(0, -4)) : name === "life-anc" ? lifeAnc(file) : sparql(name, file));
   }
 })().catch(e => { console.error(e.message); process.exit(1); });
