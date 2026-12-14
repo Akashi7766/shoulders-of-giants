@@ -185,7 +185,7 @@ function resolver(rows) {
     return pick && pick[0];
   };
 }
-module.exports = { tsv, titlesOf, variants, resolver };
+module.exports = { tsv, titlesOf, variants, resolver, query };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const save = (file, body) => { fs.writeFileSync(file + ".part", body); fs.renameSync(file + ".part", file); };
