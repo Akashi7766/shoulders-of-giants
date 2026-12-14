@@ -3,7 +3,7 @@
 // files are skipped, so the script can be re-run after an interruption.
 // QLever allows each client 30 s of query time per minute and 600 s per hour, and stops a query after
 // about 30 s, so every query here is kept small and the script waits when told to.
-// Usage: node tools/fetch-wikidata.js <outdir> [step ...]   ("life" runs every life-* step, for tools/build-life.js)
+// Usage: node tools/fetch-wikidata.js <outdir> [step ...]   ("life" runs every life-* step, for tools/build-life.js; "person" every person-* step, for tools/build-people.js)
 const fs = require("fs"), path = require("path");
 const { INVENTIONS } = require("../data.js");
 const { CONCEPTS } = require("./concepts.js");
@@ -138,6 +138,29 @@ const QUERIES = {
   "life-ranks": () => `SELECT ${QID("r")} ?l WHERE { { SELECT DISTINCT ?r WHERE { ?x wdt:P105 ?r } } ?r @en@rdfs:label ?l }`,
   "life-up": () => `SELECT ${QID("item")} ${QID("p")} WHERE { ${LSET} ?item wdt:P171 ?p }`,
   "life-anc": null, // the parent links above them that have no article, up to the top: see lifeAnc() below
+  // people (tools/build-people.js), saved as person-<name>.tsv: the links between people with English articles, one query per
+  // property (see peopleLinks()), then the fields of everyone in them and of the makers catalog/p credits, asked in batches of ids
+  // (see PEOPLE, peopleBatch()). Not "people-": that is the catalog's own table of the people it credits.
+  "person-links": null,
+  "person-info": null,
+  "person-occ": null,
+  "person-occup": null, // the subclass links above their occupations
+  "person-alias": null,
+  // every occupation's name, for the build report
+  "person-occlabel": () => `SELECT ${QID("o")} ?l WHERE { { SELECT DISTINCT ?o WHERE { ?p wdt:P106 ?o . ?p wdt:P31 wd:Q5 } } ?o @en@rdfs:label ?l }`,
+};
+// father, mother, child, spouse, unmarried partner, sibling, student of, student, doctoral advisor, doctoral student, influenced by
+const PLINKS = ["P22", "P25", "P40", "P26", "P451", "P3373", "P1066", "P802", "P184", "P185", "P737"];
+const PEOPLE = { // the query for one batch of people, given as "VALUES ?p { ... }". Every OPTIONAL is one plain triple and every
+  // expression is worked out after the joins, so QLever reads only the index blocks these people are in: a BIND or a second
+  // triple inside an OPTIONAL made it read the whole property for every batch, about 5 minutes of its hourly budget each.
+  "person-info": vals => `SELECT ?p ?l ?m ?d (MIN(YEAR(?b)) AS ?born) (MIN(YEAR(?x)) AS ?died)
+    (SAMPLE(IF(?g = wd:Q6581097, "m", IF(?g = wd:Q6581072, "f", ""))) AS ?sex) (SAMPLE(STRAFTER(STR(?im), "FilePath/")) AS ?img) ?s WHERE { ${vals}
+    ?p wikibase:sitelinks ?s . OPTIONAL { ?p @en@rdfs:label ?l } OPTIONAL { ?p @mul@rdfs:label ?m } OPTIONAL { ?p @en@schema:description ?d }
+    OPTIONAL { ?p wdt:P569 ?b } OPTIONAL { ?p wdt:P570 ?x } OPTIONAL { ?p wdt:P21 ?g } OPTIONAL { ?p wdt:P18 ?im } } GROUP BY ?p ?l ?m ?d ?s`,
+  // occupations, and a noble title (?n): a title counts as the occupation "aristocrat", so kings and dukes with no occupation are rulers
+  "person-occ": vals => `SELECT ?p ?o (SAMPLE(?t) AS ?n) WHERE { ${vals} OPTIONAL { ?p wdt:P106 ?o } OPTIONAL { ?p wdt:P97 ?t } } GROUP BY ?p ?o`,
+  "person-alias": vals => `SELECT ?p ?a WHERE { ${vals} ?p @en@skos:altLabel ?a }`, // asked only for people in 15+ Wikipedias
 };
 
 // SPARQL TSV -> rows of plain strings ("Q42", "Eiffel Tower", "1889").
@@ -175,8 +198,8 @@ async function query(name, q) { // -> the TSV text
       headers: { "Accept": "text/tab-separated-values", "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA },
       body: new URLSearchParams({ query: PRE + q }),
     });
+    if (res.ok) { const text = await res.text(); return { text, secs: ((Date.now() - t0) / 1000).toFixed(0) }; } // the rows arrive after the headers
     const secs = ((Date.now() - t0) / 1000).toFixed(0);
-    if (res.ok) return { text: await res.text(), secs };
     // 429 means either QLever's hourly budget ("retry in Ns") or the web server's request limit (an HTML page);
     // both pass with time. A query that timed out would only time out again.
     const msg = await res.text(), budget = +(msg.match(/retry in (\d+)s/) || [])[1];
@@ -208,6 +231,48 @@ async function p279(file, pre = "") { // pre "w-": only the classes the works ad
 async function lifeAnc(file) {
   await climb(file, "life-anc", "P171", new Set(tsv(path.join(out, "life-set.tsv")).map(r => r[0])), tsv(path.join(out, "life-up.tsv")).map(r => r[1]));
 }
+// Every link of each kind between two humans with English articles, saved as ?a ?p ?b ("Q1035 P22 Q2069405": Darwin's father).
+async function peopleLinks(file) {
+  const rows = [];
+  for (const p of PLINKS) {
+    const { text, secs } = await query("person-links " + p, `SELECT ${QID("a")} ${QID("b")} WHERE { ?a wdt:${p} ?b .
+      ?a wdt:P31 wd:Q5 . ?b wdt:P31 wd:Q5 .
+      ?x schema:about ?a ; schema:isPartOf <https://en.wikipedia.org/> . ?y schema:about ?b ; schema:isPartOf <https://en.wikipedia.org/> . }`);
+    const got = parse(text);
+    for (const [a, b] of got) rows.push(`${a}\t${p}\t${b}`);
+    console.log(`person-links ${p}: ${got.length} rows, ${secs} s`);
+    await sleep(1000);
+  }
+  save(file, "?a\t?p\t?b\n" + rows.join("\n") + "\n");
+}
+// the people: everyone in the links, and the makers catalog/p credits with things
+function peopleSet() {
+  const set = new Set(), dir = path.join(__dirname, "..", "catalog", "p");
+  for (const [a, , b] of tsv(path.join(out, "person-links.tsv"))) { set.add(a); set.add(b); }
+  for (const f of fs.readdirSync(dir)) for (const k of Object.keys(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")))) set.add("Q" + k);
+  return [...set];
+}
+// One query per 50,000 people (the most its web server takes in one request, about 1 MB): each query reads its properties right through whatever its batch, so few big batches cost far less
+// of QLever's hourly budget than many small ones. The ids go in sorted, as QLever stores them, and each batch is saved as it
+// arrives (<file>.<n>.part), so a stopped download starts again where it was.
+const BATCH = 50000;
+async function peopleBatch(file, name) {
+  const ids = (name === "person-alias" ? tsv(path.join(out, "person-info.tsv")).filter(r => +r[8] >= 15).map(r => r[0]) : peopleSet()).sort();
+  const parts = [];
+  for (let i = 0; i < ids.length; i += BATCH) {
+    const part = `${file}.${i / BATCH}.part`;
+    parts.push(part);
+    if (fs.existsSync(part)) continue;
+    const { text, secs } = await query(name, PEOPLE[name](`VALUES ?p { ${ids.slice(i, i + BATCH).map(q => "wd:" + q).join(" ")} }`));
+    if (!text.endsWith("\n")) throw new Error(`${name}: the result was cut off`); // a broken stream, not a short list
+    fs.writeFileSync(part, text);
+    console.log(`${name}: ${Math.min(i + BATCH, ids.length)} of ${ids.length} people, ${text.split("\n").length - 2} rows, ${secs} s`);
+    await sleep(1000);
+  }
+  const texts = parts.map(p => fs.readFileSync(p, "utf8").split("\n"));
+  save(file, texts[0][0] + "\n" + texts.flatMap(l => l.slice(1).filter(Boolean)).join("\n") + "\n");
+  for (const p of parts) fs.rmSync(p);
+}
 // Follows a property up from the start ids, one level at a time in batches, skipping ids already seen; saves the links as ?c ?p.
 async function climb(file, name, prop, seen, start) {
   const links = [];
@@ -236,6 +301,9 @@ if (require.main === module) (async () => {
     if (only.size && !only.has(name) && !only.has(name.split("-")[0])) continue; // "life": every life-* step
     const file = path.join(out, name + ".tsv");
     if (fs.existsSync(file) && fs.statSync(file).size > 0) { console.log(`${name}: already downloaded`); continue; }
-    await (name.endsWith("p279") ? p279(file, name.slice(0, -4)) : name === "life-anc" ? lifeAnc(file) : sparql(name, file));
+    await (name.endsWith("p279") ? p279(file, name.slice(0, -4)) : name === "life-anc" ? lifeAnc(file)
+      : name === "person-links" ? peopleLinks(file) : PEOPLE[name] ? peopleBatch(file, name)
+      : name === "person-occup" ? climb(file, name, "P279", new Set(), tsv(path.join(out, "person-occ.tsv")).map(r => r[1]).filter(o => /^Q\d+$/.test(o)))
+      : sparql(name, file));
   }
 })().catch(e => { console.error(e.message); process.exit(1); });

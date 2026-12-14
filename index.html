@@ -42,8 +42,10 @@
 }
 html.life { --bg-rgb: 7 15 11; --panel-rgb: 11 21 16; --tile-rgb: 13 25 19; --tile-2-rgb: 21 39 30; --gold-rgb: 149 227 156;
   --glow: #10241a; --dot-1: #1a3025; --dot-2: #0a130e; --text-2: #acc0b3; --text-3: #6e8679; }
-html.life #home { background: radial-gradient(1200px 640px at 50% -8%, rgb(var(--gold-rgb) / .13), transparent 72%); }
-html.life .tc-modes a[aria-current="page"], html.life .go { background: var(--gold); color: var(--bg); }
+html.people { --bg-rgb: 12 10 22; --panel-rgb: 18 15 31; --tile-rgb: 20 17 34; --tile-2-rgb: 32 27 52; --gold-rgb: 196 172 255;
+  --glow: #1b1530; --dot-1: #261f3d; --dot-2: #110d1d; --text-2: #b9b1cc; --text-3: #7d7591; }
+html.life #home, html.people #home { background: radial-gradient(1200px 640px at 50% -8%, rgb(var(--gold-rgb) / .13), transparent 72%); }
+html.life .tc-modes a[aria-current="page"], html.life .go, html.people .tc-modes a[aria-current="page"], html.people .go { background: var(--gold); color: var(--bg); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.55 var(--ui); -webkit-font-smoothing: antialiased; }
@@ -104,6 +106,7 @@ button { font: inherit; color: inherit; }
 .pick { display: flex; flex-direction: column; padding: 16px 16px 14px; border-radius: 18px; border: 1px solid var(--line); background: rgb(var(--tile-rgb) / .72); text-decoration: none; backdrop-filter: blur(6px); transition: transform .2s, background .2s, border-color .2s; }
 .pick:hover { transform: translateY(-3px); background: rgb(var(--tile-2-rgb) / .9); border-color: var(--line-2); }
 .pi { font: 30px/1.1 var(--emoji); }
+.pi img { display: block; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
 .pn { margin-top: 10px; font: 600 15px/1.25 var(--ui); }
 .ps { margin-top: 3px; font: 12px var(--mono); color: var(--text-3); }
 .foot { margin-top: 40px; text-align: center; color: var(--text-3); font-size: 13px; }
@@ -131,11 +134,16 @@ button { font: inherit; color: inherit; }
 #wires .xl.show { opacity: .55; }
 #wires .t { stroke-dasharray: var(--len) var(--len); transition: stroke-dashoffset .9s cubic-bezier(.3, .6, .3, 1) var(--d, 0ms), opacity .35s; }
 #wires .dim { opacity: .04; }
+/* a person's influences: dotted, fading in rather than growing */
+#wires .t.inf { stroke-dasharray: 0 calc((var(--w) * 2px + 4px) * var(--sw)); transition: opacity .6s var(--d, 0ms); }
+#wires .halo.inf { display: none; }
+.growing #wires .t.inf { opacity: 0; }
 
 .node { position: absolute; width: 136px; margin: -38px 0 0 -68px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); cursor: pointer; transition: opacity .35s var(--d, 0ms), transform .5s cubic-bezier(.2, 1.35, .4, 1) var(--d, 0ms); }
 .yr { height: 12px; font: 500 10.5px/12px var(--mono); color: var(--text-3); white-space: nowrap; transition: opacity .25s; }
 .dot { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font: 21px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, var(--dot-1), var(--dot-2) 72%); box-shadow: 0 0 0 1.5px var(--c), 0 0 24px -6px var(--c), inset 0 0 12px -4px var(--c); transition: transform .2s, box-shadow .2s; }
 .nm { max-width: 132px; font: 600 12.5px/1.2 var(--ui); text-align: center; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); transform-origin: 50% 0; transition: opacity .25s; }
+.dot img, .tc-icon img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
 .node:hover .dot, .node.sel .dot { transform: scale(1.14); box-shadow: 0 0 0 2px var(--c), 0 0 36px -2px var(--c), inset 0 0 14px -4px var(--c); }
 .node.sel .nm { color: #fff; }
 .node.dim { opacity: .13; }
@@ -161,7 +169,6 @@ button { font: inherit; color: inherit; }
 .tc-modes a:hover { color: var(--text); }
 .tc-modes a[aria-current="page"] { background: var(--text); color: var(--bg); }
 .home-tabs { margin: 0 0 24px; }
-.home-tabs span { padding: 7px 13px; font: 600 12.5px/1 var(--ui); color: var(--text-3); white-space: nowrap; cursor: default; }
 .tc-kicker a { color: var(--gold); text-decoration: none; }
 .tc-kicker a:hover { text-decoration: underline; }
 .tc-line { display: flex; align-items: center; gap: 8px; }
@@ -174,7 +181,7 @@ button { font: inherit; color: inherit; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 6px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .04); font: 600 12.5px/1.2 var(--ui); color: var(--text); cursor: pointer; }
 .chip:hover { background: rgba(255, 255, 255, .1); border-color: var(--line-2); }
 .chip i { font: normal 15px/1 var(--emoji); }
-.empty { position: absolute; left: 50%; top: 55%; translate: -50% -50%; z-index: 5; max-width: 420px; padding: 18px 22px; border-radius: 18px; border: 1px solid var(--line); background: rgba(12, 16, 24, .85); color: var(--text-2); text-align: center; }
+.empty { position: absolute; left: 50%; top: 72%; translate: -50% -50%; z-index: 5; max-width: 420px; padding: 18px 22px; border-radius: 18px; border: 1px solid var(--line); background: rgba(12, 16, 24, .85); color: var(--text-2); text-align: center; }
 .tc-icon { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; font: 28px/1 var(--emoji); background: radial-gradient(circle at 50% 30%, var(--dot-1), var(--dot-2) 72%); box-shadow: 0 0 0 1.5px var(--gold), 0 0 34px -8px var(--gold); }
 .tc-kicker { font: 600 10.5px/1 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
 .tc-name { margin: 5px 0 0; font: 500 30px/1.05 var(--display); letter-spacing: -.015em; }
@@ -182,6 +189,8 @@ button { font: inherit; color: inherit; }
 .legend { position: absolute; left: 20px; bottom: 44px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 16px; max-width: min(640px, 55%); font: 12px/1.2 var(--ui); color: var(--text-2); pointer-events: none; }
 .legend span { display: inline-flex; align-items: center; gap: 7px; }
 .legend span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.legend .lk::before { width: 18px; height: 3px; border-radius: 2px; box-shadow: none; }
+.legend .lk.inf::before { background: radial-gradient(circle, var(--c) 1.5px, transparent 1.8px) 0 50% / 6px 3px repeat-x; }
 .dock { position: absolute; right: 18px; bottom: 44px; z-index: 6; display: flex; gap: 6px; }
 .dock .btn { padding: 9px 13px; background: rgb(var(--panel-rgb) / .88); }
 .hint { position: absolute; left: 50%; top: 22px; translate: -50% 0; z-index: 5; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: rgba(12, 16, 24, .8); color: var(--text-2); font-size: 13px; pointer-events: none; white-space: nowrap; }
@@ -203,6 +212,7 @@ button { font: inherit; color: inherit; }
 .links button { width: 100%; display: grid; grid-template-columns: 30px 1fr auto; gap: 1px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .03); text-align: left; cursor: pointer; }
 .links button:hover { background: rgba(255, 255, 255, .08); }
 .li-i { grid-row: 1 / 3; font: 20px/1 var(--emoji); text-align: center; }
+.li-i img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
 .li-n { font: 600 14px/1.3 var(--ui); }
 .li-w { font: 11px var(--mono); color: var(--text-3); white-space: nowrap; }
 .li-y { grid-column: 2 / 4; font-size: 13px; line-height: 1.35; color: var(--text-2); }
@@ -363,9 +373,9 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
   </header>
   <section class="hero">
     <p class="notice" id="notice" role="status" hidden></p>
-    <nav class="tc-modes home-tabs" aria-label="What to explore"><a id="tab-things" href="#/">Things</a><a id="tab-life" href="#/life">Living things</a><span title="Coming soon">People (soon)</span></nav>
+    <nav class="tc-modes home-tabs" aria-label="What to explore"><a id="tab-things" href="#/">Things</a><a id="tab-life" href="#/life">Living things</a><a id="tab-people" href="#/people">People</a></nav>
     <p class="kicker" id="kicker">Every invention stands on earlier ones</p>
-    <h1 class="ask"><label for="q">What did it take to make</label></h1>
+    <h1 class="ask"><label for="q" id="ask">What did it take to make</label></h1>
     <div class="search big">
       <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="q-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="a smartphone?">
       <div class="suggest" hidden><div class="filters" role="group" aria-label="Show only"></div><ul class="opts" id="q-list" role="listbox" aria-label="Suggestions"></ul></div>
@@ -491,6 +501,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
 
 <script src="data.js"></script>
 <script src="life.js"></script>
+<script src="people.js"></script>
 <script src="faces.js"></script>
 <script>
 "use strict";
@@ -506,10 +517,11 @@ const byId = new Map(INVENTIONS.map(n => [n.id, n]));
 const LIVING = LIFE.map(n => ({ ...n, id: "life/" + n.id, life: true, who: n.sci || "", people: [], at: [],
   needs: Object.fromEntries(Object.entries(n.needs).map(([p, why]) => ["life/" + p, why])) }));
 for (const n of LIVING) byId.set(n.id, n);
-const laneOf = new Map([...LANES, ...LIFE_LANES].map(l => [l.id, l]));
+const laneOf = new Map([...LANES, ...LIFE_LANES, ...PEOPLE_LANES].map(l => [l.id, l]));
 for (const n of byId.values()) n.users = [];
 for (const n of byId.values()) for (const p in n.needs) byId.get(p).users.push(n);
-let lifeTab = false; // the home page's Living things tab: its results come first in search
+let tab = "things"; // the home page's open tab (things, life or people): its results come first in search
+const tabOf = n => n.pp ? "people" : n.life ? "life" : "things";
 const rootsCache = new Map();
 function rootsOf(n) { // every earlier invention this one depends on, directly or not
   if (!rootsCache.has(n.id)) {
@@ -532,6 +544,7 @@ function laterOf(n) { // every later invention that depends on this one, directl
 // The short version: the most far-reaching turning point from each slice of history, in order.
 const MILE = new Set([...MILESTONES, ...LIFE_TURNS.map(id => "life/" + id)]), SLICES = [-3000, 1500, 1800, 1900, 1950, 1990, Infinity];
 function shortVersion(c) {
+  if (c.T.pp) return c.ahead ? [c.T, ...c.main.slice(1, 5)] : [...c.main.slice(1, 5).reverse(), c.T]; // a person: the nearest of their own stream
   if (c.ahead) { // looking ahead: the six most far-reaching milestones it fed into, in date order
     const ms = c.order.filter(n => n !== c.T && MILE.has(n.id)).sort((a, b) => laterOf(b).size - laterOf(a).size).slice(0, 6);
     return [c.T, ...ms.sort((a, b) => a.year - b.year)];
@@ -556,14 +569,17 @@ function shortVersion(c) {
   return [...picks.sort((a, b) => a.year - b.year), c.T];
 }
 const wikiUrl = title => "https://en.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_")); // the article itself, not a search
+const enwiki = q => `https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/${q}`; // a Wikidata item's English article
 const REPO = "https://github.com/Akashi7766/shoulders-of-giants";
-const eraOf = n => (n.life ? LIFE_ERAS : ERAS).find(e => n.year < e.to);
+const eraOf = n => (n.pp ? PEOPLE_ERAS : n.life ? LIFE_ERAS : ERAS).find(e => n.year < e.to);
 const span = y => -y >= 1e9 ? `${+(-y / 1e9).toFixed(1)} billion years` : `${Math.round(-y / 1e6)} million years`; // deep time: "3.8 billion years"
 const color = n => laneOf.get(n.lane).color;
 const firstSentence = t => (t.match(/^.+?[.!?](?=\s+[A-Z“(]|$)/) || [t])[0];
 const push = (m, k, v) => (m.get(k) || m.set(k, []).get(k)).push(v);
 const fmtYear = y => y < 0 ? `${-y < 1e4 ? -y : (-y).toLocaleString("en")} BCE` : y < 1000 ? `${y} CE` : String(y); // 3300 BCE, 10,000 BCE, like the hand-made charts
 const commons = (file, w) => `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=${w}`;
+const portrait = (file, w, instead = "") => { const im = el("img"); im.alt = ""; im.src = commons(file, w); im.onerror = () => im.replaceWith(instead); return im; };
+const faceOf = (n, w) => n.pp && n.img ? portrait(n.img, w, n.icon) : n.icon; // a person's portrait, else the icon
 // a picture's author and licence, asked of Wikimedia Commons when the picture is shown
 const credits = new Map();
 const creditOf = file => credits.get(file) || credits.set(file, (async () => {
@@ -587,9 +603,10 @@ function creditLink(file, what) { // "Picture: Jane Doe · CC BY-SA 4.0 · Wikim
 // ---------- search ----------
 const fold = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const key = s => fold(s).replace(/['’‘`]/g, ""); // for search: "Rubik's" = "rubiks"
-const toks = s => { // a name's search words, with hyphenated words also joined: "AK-47" -> ak, 47, ak47; "Wi-Fi" -> wifi
+const toks = s => { // a name's search words, with hyphenated words and initials also joined: "AK-47" -> ak, 47, ak47; "Wi-Fi" -> wifi; "J. S. Bach" -> js
   const f = key(s), w = f.split(/[^a-z0-9]+/).filter(Boolean);
   for (const c of f.split(/\s+/)) if (/[^a-z0-9]/.test(c)) w.push(c.replace(/[^a-z0-9]/g, ""));
+  for (const m of f.match(/(\b[a-z]\b[^a-z0-9]*){2,}/g) || []) w.push(m.replace(/[^a-z]/g, ""));
   return w;
 };
 // Questions become their subject: "who invented the telephone" -> "telephone", "how is chocolate made" -> "chocolate"
@@ -627,7 +644,7 @@ function search(raw) { // the hand-made charts; .weak holds the ones that only m
   const sing = it => !q1 ? 0 : it.name === q1 ? 100 : it.alias.includes(q1) ? 90 : it.words.includes(q1) || it.aliasWords.includes(q1) ? 60 : 0;
   for (const it of index) {
     const s = Math.max(plain(it), sing(it));
-    if (s) hits.push([it.n, s + Math.min(12, steps(it.n) / 12) + (!!it.n.life === lifeTab ? 4 : 0)]); // the open tab's things win ties
+    if (s) hits.push([it.n, s + Math.min(12, steps(it.n) / 12) + (tabOf(it.n) === tab ? 4 : 0)]); // the open tab's things win ties
   }
   for (const [n, sc] of hits.sort((a, b) => b[1] - a[1]).slice(0, 8)) { out.push(n); if (sc < 35) out.weak.add(n); }
   return out;
@@ -643,7 +660,7 @@ const catMeta = () => CAT.meta || (CAT.meta = getJSON("catalog/meta.json").then(
 }));
 // the search filter: "" = everything, "made" = hand-made charts, "life", "people", or a group of kinds from meta.json ("films", "vehicles")
 let filter = "";
-const inFilter = n => !filter || (filter === "made" ? !n.hit && !n.life : filter === "life" ? !!n.life : filter === "people" ? !!n.person : n.group === filter);
+const inFilter = n => !filter || (filter === "made" ? !n.hit && !n.life : filter === "life" ? !!n.life : filter === "people" ? !!n.pp : n.group === filter);
 const filterNames = m => [["", "All"], ["made", "Hand-made"], ["life", "Living things"], ...m.groups, ["people", "People"]];
 const words = s => key(s).split(/[^a-z0-9]+/).filter(Boolean);
 const singular = x => x.length > 3 && x.endsWith("s") && !x.endsWith("ss") ? [x.slice(0, -1), ...(x.endsWith("es") ? [x.slice(0, -2)] : [])] : []; // "pencils", "boxes"
@@ -664,21 +681,33 @@ const near = (x, t) => { const max = x.length >= 8 ? 2 : x.length >= 4 ? 1 : 0; 
 // a record hangs off its nearest hand-made milestone (life.js) through the groups in between that have articles.
 const LIV = { meta: null, s: new Map(), i: new Map(), r: new Map() };
 const lifeMeta = () => LIV.meta || (LIV.meta = getJSON("life/meta.json").then(m => (LIV.m = { ...m, split: new Set(m.split) })));
+// ---------- people from Wikidata, with their families, teachers and influences, built by tools/build-people.js ----------
+// people/i/<qid number % shards>.json: [name, born, died, portrait, description, field, Wikipedias, sex, things made, links],
+// links: { p: parents, t: teachers, a: doctoral advisors, i: influences, c: children, s: students, u: doctoral students, n: influenced, w, b }
+const PPL = { meta: null, s: new Map(), i: new Map() };
+const peopleMeta = () => PPL.meta || (PPL.meta = getJSON("people/meta.json").then(m => (PPL.m = { ...m, split: new Set(m.split) })));
 // where to search: the catalog's shards or the living things', what each entry is called, and the hit it makes
 const SOURCES = {
   cat: { meta: catMeta, dir: "catalog", s: CAT.s, // e: [qid number, name, kind, year, Wikipedias, short description, other names, icon if not its kind's]
     names: e => [e[1], ...(e[6] ? e[6].split("|") : [])], fame: e => e[4] || 0, person: (e, m) => e[2] === m.person,
-    hit: ([id, name, kind, year, , desc, , icon], m) => ({ hit: true, id: "Q" + id, person: kind === m.person, name, icon: icon || m.kinds[kind]?.[1] || "🔹",
+    hit: ([id, name, kind, year, , desc, , icon], m) => ({ hit: true, id: "Q" + id, name, icon: icon || m.kinds[kind]?.[1] || "🔹",
       kind: m.kinds[kind]?.[0] || "", desc: desc || "", when: year == null ? "" : fmtYear(year), group: m.groups?.[m.kinds[kind]?.[2]]?.[0] }) },
   life: { meta: lifeMeta, dir: "life", s: LIV.s, // e: [qid number, name, rank, Wikipedias, milestone, scientific name, other names, short description]
     names: e => [e[1], ...(e[5] ? [e[5]] : []), ...(e[6] ? e[6].split("|") : [])], fame: e => e[3], person: () => false,
     hit: ([id, name, rank, , a, sci, , desc], m) => ({ hit: true, life: true, id: "life/Q" + id, name, icon: byId.get("life/" + m.anchors[a])?.icon || "🧬",
       kind: cap(m.ranks[rank]) || "Living thing", desc: [sci, desc].filter(Boolean).join(" · "), when: "" }) },
+  people: { meta: peopleMeta, dir: "people", s: PPL.s, // e: [qid number, name, born, died, Wikipedias, field, other names, short description]
+    names: e => [e[1], ...(e[6] ? e[6].split("|") : [])], fame: e => e[4], person: () => true,
+    hit: ([id, name, born, died, , f, , desc]) => ({ hit: true, pp: true, id: "people/Q" + id, name, icon: PEOPLE_LANES[f]?.icon || "👤",
+      kind: PEOPLE_LANES[f]?.name || "", desc: desc || "", when: lifeOf(born, died) }) },
 };
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
+// typed before a person's name: they needn't match ("sir isaac newton"), but people whose names or description have them come first ("queen elizabeth")
+const TITLE = new Set("queen king emperor empress pope prince princess president tsar czar sultan pharaoh sir dame lord lady saint st dr".split(" "));
 async function catSearch(raw, src = SOURCES.cat) {
-  const ws = words(clean(raw)), w = ws.reduce((a, b) => b.length > a.length ? b : a, "");
-  const theirs = !filter || (filter === "life") === (src === SOURCES.life); // "Living things" is the living things', the groups and People the catalog's
+  const typed = words(clean(raw)), bare = src === SOURCES.people ? typed.filter(x => !TITLE.has(x)) : typed;
+  const ws = bare.length ? bare : typed, titles = ws === typed ? [] : typed.filter(x => TITLE.has(x)), w = ws.reduce((a, b) => b.length > a.length ? b : a, "");
+  const theirs = !filter || src === (filter === "life" ? SOURCES.life : filter === "people" ? SOURCES.people : SOURCES.cat); // the groups are the catalog's
   if (w.length < 2 || filter === "made" || !theirs) return [];
   const m = await src.meta(), q = ws.join(" "), q1 = ws.map(x => singular(x)[0] || x).join(" "), hits = [], seen = new Set();
   const shard = k => src.s.get(k) || src.s.set(k, getJSON(`${src.dir}/s/${k}_.json`).catch(() => [])).get(k);
@@ -689,14 +718,17 @@ async function catSearch(raw, src = SOURCES.cat) {
       const t = list.flatMap(toks), has = x => t.some(y => y.startsWith(x)) || singular(x).some(y => t.includes(y));
       return ws.every(fuzzy ? x => has(x) || t.some(y => near(x, y)) : has);
     };
-    if (seen.has(id) || !match(names)) return;
+    if (seen.has(id) || !match(names) || (person && src === SOURCES.cat)) return; // the catalog's makers are in the people too
     seen.add(id);
     const full = names.map(x => words(x).join(" ").replace(/^(the|an?) /, "")), flat = q.replace(/ /g, ""); // "The Beatles" = "beatles"
-    const is = x => x === q || x === q1 || x.replace(/ /g, "") === flat, exact = full.some(is) || (person && full[0].endsWith(" " + q)); // "edison"
+    const is = x => x === q || x === q1 || x.replace(/ /g, "") === flat;
     // found through another name only (a stadium's old sponsor): below things with that name, unless it is exactly that name ("PS5"),
-    // and even then below a thing that is called that ("ink": Ink before Tattoo)
-    const bonus = exact ? (is(full[0]) || person ? 3 : 2) : !match([name]) ? -2 : full[0].startsWith(q) ? 1.5 : 0;
-    const h = { ...src.hit(e, m), score: Math.log2(s + 1) + bonus };
+    // and even then below a thing that is called that ("ink": Ink before Tattoo). People share their other names ("Queen Elizabeth"),
+    // so there the best known comes first, a little ahead if one of them is exactly what was typed; a surname is their name ("edison").
+    const bonus = person ? (is(full[0]) || full[0].endsWith(" " + q) ? 3 : full.some(is) ? 1 : full[0].startsWith(q) ? 1.5 : 0)
+      : full.some(is) ? (is(full[0]) ? 3 : 2) : !match([name]) ? -2 : full[0].startsWith(q) ? 1.5 : 0;
+    const titled = titles.length && titles.every(x => names.flatMap(toks).includes(x) || toks(e[7] || "").includes(x)) ? 2 : 0;
+    const h = { ...src.hit(e, m), score: Math.log2(s + 1) + bonus + titled };
     if (inFilter(h)) hits.push(h);
   };
   for (const k of new Set([w, ...singular(w)].map(keyOf))) for (const e of await shard(k)) add(e, false); // "roads": Road is in the list for "road"
@@ -709,9 +741,9 @@ async function catSearch(raw, src = SOURCES.cat) {
   out.fuzzy = fuzzy; // only near spellings were found
   return out;
 }
-async function autoSearch(raw) { // the catalog and the living things together; the open tab's come first unless the other's are far better known
-  const lists = (await Promise.all([SOURCES.cat, SOURCES.life].map(src => catSearch(raw, src).catch(() => [])))).filter(l => l.length);
-  const exact = lists.filter(l => !l.fuzzy), score = h => h.score + (!!h.life === lifeTab ? 3 : 0);
+async function autoSearch(raw) { // the catalog, the living things and the people together; the open tab's come first unless the others are far better known
+  const lists = (await Promise.all([SOURCES.cat, SOURCES.life, SOURCES.people].map(src => catSearch(raw, src).catch(() => [])))).filter(l => l.length);
+  const exact = lists.filter(l => !l.fuzzy), score = h => h.score + (tabOf(h) === tab ? 3 : 0);
   const out = (exact.length ? exact : lists).flat().sort((a, b) => score(b) - score(a)).slice(0, 10);
   out.fuzzy = !exact.length;
   return out;
@@ -828,6 +860,11 @@ async function openRelatives(n) { // its own members, then its group's other mem
   });
   body.append(el("p", "w-note", take.some(Boolean) ? "The best-known first. Search finds the rest." : "No relatives on the map yet."));
 }
+$("person").addEventListener("close", () => { // a person's Work closed: back to their chart
+  if ($("person").open || !/\/work(\?|$)/.test(location.hash)) return;
+  history.replaceState(null, "", location.hash.replace(/\/work(?=\?|$)/, ""));
+  if (chart) markMode(chart.ahead ? "m-ahead" : "m-back");
+});
 $("rel").addEventListener("close", () => { // back to the chart: the address and the pills say so
   if ($("rel").open) return; // opened again since (another living thing's relatives)
   if (/\/relatives(\?|$)/.test(location.hash)) history.replaceState(null, "", location.hash.replace(/\/relatives(?=\?|$)/, ""));
@@ -866,7 +903,8 @@ function combobox(input, list, onPick) {
     const q = input.value.trim();
     if (q && (guess || !items.length) && !(waiting && pop.hidden)) list.prepend(el("li", "none", waiting ? "Searching…" // an open list stays open while a new filter loads
       : filter ? `Nothing in “${filterNames(CAT.m).find(([k]) => k === filter)[1]}” matches. Try “All”.`
-      : guess ? `Nothing matches “${q}”. The nearest hand-made chart:` : `Nothing matches “${q}”. Try a shorter word, or “phone”, “plane” or “vaccine”.`));
+      : guess ? `Nothing matches “${q}”. The nearest hand-made chart:` : tab === "people" ? `Nothing matches “${q}”. Try a surname, such as “Curie”, “Mozart” or “Gandhi”.`
+      : `Nothing matches “${q}”. Try a shorter word, or “phone”, “plane” or “vaccine”.`));
     if (!list.children.length) return close();
     pop.hidden = false;
     input.setAttribute("aria-expanded", "true");
@@ -881,7 +919,8 @@ function combobox(input, list, onPick) {
       // a chart whose text has the very words typed ("george boole") beats near spellings in the catalog (George Bodley)
       const have = new Set(mine.map(n => fold(n.name))), weak = mine.filter(n => cur.weak.has(n));
       items = [...mine.filter(n => !cur.weak.has(n)), ...(more.fuzzy ? weak : []), ...more.filter(n => !have.has(fold(n.name))), ...(more.fuzzy ? [] : weak)].slice(0, 14);
-      const g = !items.length && !filter && nearest(raw);
+      if (tab === "people") items.sort((a, b) => !!b.pp - !!a.pp); // the People tab: people first
+      const g = !items.length && !filter && tab !== "people" && nearest(raw); // no thing's chart for a person's name
       guess = !!g;
       if (g) items = [g];
       active = items.length && !guess ? 0 : -1; // Enter doesn't open a guess, a click or the arrow keys do
@@ -916,7 +955,7 @@ function combobox(input, list, onPick) {
   list.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) pick(items[+li.dataset.i]); });
   return go;
 }
-const open = n => { if (n.person) openPerson(n.id); else location.hash = "#/" + n.id; };
+const open = n => { location.hash = "#/" + n.id; };
 
 // ---------- people: everything a person is credited with ----------
 // record: [name, portrait, born, died, hand-made chart ids, [[qid number, name, year, kind index, role]], how many more]
@@ -946,7 +985,7 @@ async function openPerson(id) {
     list.append(li);
   }
   const wiki = el("a", "pe-wiki", "Read about them on Wikipedia ↗");
-  wiki.href = `https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/${id}`;
+  wiki.href = enwiki(id);
   wiki.target = "_blank";
   wiki.rel = "noopener";
   body.replaceChildren(head);
@@ -959,43 +998,124 @@ async function openPerson(id) {
   $("person").scrollTop = 0;
 }
 
+// ---------- a person's chart: who shaped them (Roots) or whom they shaped (Legacy) ----------
+// Loaded a generation at a time, up to 40 people: family and teachers before influences, the best known first.
+// Its people are made fresh for each chart, so build(), draw(), the drawer, story and player work on them as on anything else.
+async function personRec(q) {
+  const m = await peopleMeta(), f = q % m.shards;
+  if (!PPL.i.has(f)) PPL.i.set(f, getJSON(`people/i/${f}.json`).catch(e => { PPL.i.delete(f); throw e; }));
+  return (await PPL.i.get(f))[q] || null;
+}
+const BACK = ["p", "t", "a", "i"], FWD = ["c", "s", "u", "n"], PEOPLE_MAX = 40; // FWD[k] is BACK[k] read the other way
+const LINK_OF = { p: "family", t: "teacher", a: "teacher", i: "influence" };
+const WORDS = { // what someone was to the person they shaped, and what that person was to them
+  p: [s => s === "m" ? "father" : s === "f" ? "mother" : "parent", s => s === "m" ? "son" : s === "f" ? "daughter" : "child"],
+  t: [() => "teacher", () => "student"], a: [() => "doctoral advisor", () => "doctoral student"], i: [() => "influence", () => "influenced"] };
+function personNode(q, rec, year, when) {
+  const [name, , , img, desc, f, , sex, made, links] = rec, lane = PEOPLE_LANES[f] || PEOPLE_LANES[PEOPLE_LANES.length - 1];
+  return { id: "people/Q" + q, q: "Q" + q, pp: true, name, icon: lane.icon, img: img || "", lane: lane.id, year, when, sex, made,
+    fwd: FWD.some(k => links[k]), who: "", text: desc ? cap(desc) + (/[.!?]$/.test(desc) ? "" : ".") : "",
+    people: [], at: [], needs: {}, users: [], kinds: {}, as: {} };
+}
+const peopleCharts = new Map(); // "people/Q1035" or "people/Q1035/next" -> its person, once loaded
+const peopleChart = (id, ahead) => {
+  const key = id + (ahead ? "/next" : "");
+  if (!peopleCharts.has(key)) peopleCharts.set(key, makePeopleChart(+id.slice(8), ahead).catch(() => { peopleCharts.delete(key); return false; }));
+  return peopleCharts.get(key);
+};
+async function makePeopleChart(q0, ahead) {
+  const first = await personRec(q0);
+  if (!first) return null;
+  const recs = new Map([[q0, first]]), depth = new Map([[q0, 0]]), via = new Map(), dirs = ahead ? FWD : BACK;
+  for (let gen = [q0], d = 1; gen.length && depth.size < PEOPLE_MAX; d++) {
+    const next = [];
+    for (const kinds of [dirs.slice(0, 3), dirs.slice(3)]) for (const x of gen) for (const k of kinds) for (const y of recs.get(x)[9][k] || [])
+      if (!depth.has(y) && depth.size < PEOPLE_MAX) { depth.set(y, d); via.set(y, x); next.push(y); }
+    const got = await Promise.all(next.map(personRec));
+    next.forEach((y, i) => { if (got[i]) recs.set(y, got[i]); else depth.delete(y); });
+    gen = next.filter(y => recs.has(y));
+  }
+  // years: born, else died - 60, else 30 years from the person they were reached through ("born c. 1750"); with nothing to go on, left out,
+  // except the person themself, put in the modern world: people with no dates at all are nearly all recent
+  const own = q => { const [, b, x] = recs.get(q); return b ?? (x == null ? null : x - 60); };
+  const near = [...depth.keys()].filter(q => depth.get(q) === 1).map(own).filter(y => y != null), lost = own(q0) == null && !near.length;
+  const Y = new Map(), when = new Map();
+  for (const q of depth.keys()) { // the subject first, then a generation at a time
+    const [, b, x] = recs.get(q), from = Y.get(via.get(q));
+    const y = own(q) ?? (q === q0 ? (lost ? 1950 : ahead ? Math.min(...near) - 30 : Math.max(...near) + 30) : from == null ? null : from + (ahead ? 30 : -30));
+    if (y == null) continue;
+    Y.set(q, y);
+    when.set(q, b != null || x != null ? lifeOf(b, x) : lost ? "date unknown" : `born c. ${fmtYear(y)}`);
+  }
+  // a link is kept only forward in time, so the chart reads left to right: by year, then the nearer generation last (Roots) or first (Legacy)
+  const rank = q => [Y.get(q), ahead ? depth.get(q) : -depth.get(q)];
+  const before = (x, q) => { const [a, b] = rank(x), [c, d] = rank(q); return a < c || (a === c && b < d); };
+  const nodes = new Map([...Y].map(([q, y]) => [q, personNode(q, recs.get(q), y, when.get(q))])), pair = new Map();
+  for (const q of nodes.keys()) BACK.forEach((k, j) => { // each link both ways, as the two people's records give it: "x q" -> how x shaped q
+    for (const x of recs.get(q)[9][k] || []) if (nodes.has(x)) push(pair, `${x} ${q}`, k);
+    for (const y of recs.get(q)[9][FWD[j]] || []) if (nodes.has(y)) push(pair, `${q} ${y}`, k);
+  });
+  for (const [key, ks] of pair) {
+    const [x, q] = key.split(" ").map(Number);
+    if (!before(x, q)) continue;
+    const a = nodes.get(x), n = nodes.get(q), kinds = BACK.filter(k => ks.includes(k)); // "father and teacher"
+    n.needs[a.id] = kinds.map(k => WORDS[k][0](a.sex)).join(" and ");
+    n.as[a.id] = kinds.map(k => WORDS[k][1](n.sex)).join(" and ");
+    n.kinds[a.id] = LINK_OF[kinds[0]];
+  }
+  const all = [...nodes.values()], byPid = new Map(all.map(n => [n.id, n]));
+  for (const n of all) for (const p in n.needs) byPid.get(p).users.push(n);
+  return Object.assign(nodes.get(q0), { all });
+}
+function usePeople(T) { // the open chart's people are the ones byId knows; what they built on is counted again
+  if (PPL.on === T) return;
+  PPL.on = T;
+  for (const n of T.all) byId.set(n.id, n);
+  for (const c of [rootsCache, laterCache]) for (const k of c.keys()) if (k.startsWith("people/")) c.delete(k);
+}
+
 // ---------- home ----------
 const home = $("home"), chartEl = $("chart");
-const TABS = { // the home page's two tabs: Things (#/) and Living things (#/life)
-  things: { kicker: "Every invention stands on earlier ones", picks: FEATURED.map(id => byId.get(id)),
+const TABS = { // the home page's tabs: Things (#/), Living things (#/life) and People (#/people)
+  things: { kicker: "Every invention stands on earlier ones", ask: "What did it take to make", picks: FEATURED.map(id => byId.get(id)),
     intro: "Type anything people have made. You’ll see every discovery it took, step by step, starting with the first sticks used as tools over 3.3 million years ago.",
     foot: `${INVENTIONS.length} inventions and discoveries so far. Every one of them has its own chart.`,
     prompts: ["a smartphone?", "an AI chatbot?", "a jet airliner?", "the light bulb?", "an MRI scanner?", "a reusable rocket?",
       "the internet?", "a fridge?", "an electric guitar?", "a vaccine?", "a skyscraper?", "a solar panel?"] },
-  life: { kicker: "Every living thing descends from earlier ones", picks: LIFE_FEATURED.map(id => byId.get("life/" + id)),
+  life: { kicker: "Every living thing descends from earlier ones", ask: "What did it take to make", picks: LIFE_FEATURED.map(id => byId.get("life/" + id)),
     intro: "Type any living thing. You’ll see every ancestor it took, step by step, starting with the first life on Earth about 3.8 billion years ago.",
     foot: `${LIFE.length} living things so far, from the first cells to us. Every one of them has its own chart.`,
     prompts: ["a cat?", "a blue whale?", "an oak tree?", "a T. rex?", "a honey bee?", "an octopus?", "a mushroom?", "a penguin?",
       "a dog?", "a sunflower?", "a jellyfish?", "a human?"] },
+  people: { kicker: "Everyone stands on someone’s shoulders", ask: "Who did it take to make", picks: [],
+    intro: "Type anyone. You’ll see the family, teachers and influences who shaped them, generation by generation, as far back as the records go.",
+    foot: "People from Wikipedia, with their families, teachers and influences. Every one of them has a chart of their own.",
+    prompts: ["Einstein?", "Marie Curie?", "Mozart?", "Queen Victoria?", "Darwin?", "Ada Lovelace?", "Picasso?", "Gandhi?",
+      "Shakespeare?", "Newton?", "Frida Kahlo?", "Bach?"] },
 };
-catMeta().then(m => { TABS.things.foot = `${INVENTIONS.length} inventions and discoveries with hand-made charts, and ${m.count.toLocaleString("en")} more made things from Wikipedia to search. Every one of them has its own chart.`; if (!lifeTab) $("foot").textContent = TABS.things.foot; }, () => {});
-lifeMeta().then(m => { TABS.life.foot = `${LIFE.length} living things with hand-made charts, from the first cells to us, and ${m.count.toLocaleString("en")} more species and groups from Wikipedia to search. Every one of them has its own chart.`; if (lifeTab) $("foot").textContent = TABS.life.foot; }, () => {});
-function setTab(life) {
-  lifeTab = life;
-  const t = life ? TABS.life : TABS.things;
-  $(life ? "tab-life" : "tab-things").setAttribute("aria-current", "page");
-  $(life ? "tab-things" : "tab-life").removeAttribute("aria-current");
+catMeta().then(m => { TABS.things.foot = `${INVENTIONS.length} inventions and discoveries with hand-made charts, and ${m.count.toLocaleString("en")} more made things from Wikipedia to search. Every one of them has its own chart.`; if (tab === "things") $("foot").textContent = TABS.things.foot; }, () => {});
+lifeMeta().then(m => { TABS.life.foot = `${LIFE.length} living things with hand-made charts, from the first cells to us, and ${m.count.toLocaleString("en")} more species and groups from Wikipedia to search. Every one of them has its own chart.`; if (tab === "life") $("foot").textContent = TABS.life.foot; }, () => {});
+peopleMeta().then(m => { TABS.people.foot = `${m.count.toLocaleString("en")} people from Wikipedia, with their families, teachers and influences. Every one of them has a chart of their own.`; if (tab === "people") $("foot").textContent = TABS.people.foot; }, () => {});
+const tile = (href, icon, name, sub) => { const a = el("a", "pick"), i = el("span", "pi"); a.href = href; i.append(icon); a.append(i, el("span", "pn", name), el("span", "ps", sub)); return a; };
+function setTab(which) {
+  tab = which;
+  const t = TABS[tab];
+  for (const k in TABS) if (k === tab) $("tab-" + k).setAttribute("aria-current", "page"); else $("tab-" + k).removeAttribute("aria-current");
   $("kicker").textContent = t.kicker;
+  $("ask").textContent = t.ask;
   $("intro").textContent = t.intro;
   $("foot").textContent = t.foot;
   $("q").placeholder = t.prompts[0];
-  $("picks").replaceChildren(...t.picks.map(n => {
-    const a = el("a", "pick");
-    a.href = "#/" + n.id;
-    a.append(el("span", "pi", n.icon), el("span", "pn", n.name), el("span", "ps", `${steps(n)} steps`));
-    return a;
-  }));
+  $("picks").replaceChildren(...t.picks.map(n => tile("#/" + n.id, n.icon, n.name, `${steps(n)} steps`)));
+  if (tab === "people") peopleMeta().then(m => { // the featured people, with their portraits
+    if (tab === "people") $("picks").replaceChildren(...m.featured.map(([q, name, img, born, died]) => tile("#/people/Q" + q, img ? portrait(img, 96, "👤") : "👤", name, lifeOf(born, died))));
+  }, () => {});
   if (amb.on) ambientSetup(); // its colours are the tab's fields
 }
 $("q-go").onclick = combobox($("q"), $("q-list"), open);
 combobox($("q2"), $("q2-list"), open);
 let promptI = 0;
-setInterval(() => { const p = TABS[lifeTab ? "life" : "things"].prompts; if (!home.hidden && !reduceMotion) $("q").placeholder = p[++promptI % p.length]; }, 2600);
+setInterval(() => { const p = TABS[tab].prompts; if (!home.hidden && !reduceMotion) $("q").placeholder = p[++promptI % p.length]; }, 2600);
 
 // ambient background: streams of light flowing into the question
 const amb = { cv: $("streams"), on: false, raf: 0, curves: [], layer: null };
@@ -1009,7 +1129,7 @@ function ambientSetup() {
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   amb.curves = Array.from({ length: 70 }, (_, i) => {
     const sy = (rnd() * 1.3 - .15) * h, mx = w * (.18 + rnd() * .22);
-    const lanes = lifeTab ? LIFE_LANES : LANES;
+    const lanes = tab === "life" ? LIFE_LANES : tab === "people" ? PEOPLE_LANES : LANES;
     return { p: [[-30, sy], [mx, sy], [tx - w * .16, ty + (sy - ty) * .12], [tx, ty]], c: lanes[i % lanes.length].color, v: .00005 + rnd() * .00007, o: rnd() };
   });
   amb.layer = document.createElement("canvas");
@@ -1062,7 +1182,7 @@ async function openBrowse() {
   };
   body.replaceChildren();
   const parts = [["Hand-made charts", LANES, INVENTIONS], ["Living things", LIFE_LANES, LIVING]], groups = el("div");
-  for (const p of lifeTab ? parts.reverse() : parts) { section(...p); if (p[2] === LIVING) body.append(groups); }
+  for (const p of tab === "life" ? parts.reverse() : parts) { section(...p); if (p[2] === LIVING) body.append(groups); }
   if (!$("browse").open) $("browse").showModal();
   lifeMeta().then(m => { // the rest of the living things, by group
     const grid = el("div", "b-grid");
@@ -1130,7 +1250,11 @@ $("browse-body").addEventListener("click", async e => { // one kind: its best-kn
   $("browse").scrollTop = 0;
 });
 $("browse-btn").onclick = openBrowse;
-$("surprise").onclick = () => { const pool = (lifeTab ? LIVING : INVENTIONS).filter(n => steps(n) >= 15); open(pool[Math.floor(Math.random() * pool.length)]); };
+$("surprise").onclick = () => {
+  if (tab === "people") return open({ id: "people/" + PEOPLE_FEATURED[Math.floor(Math.random() * PEOPLE_FEATURED.length)] });
+  const pool = (tab === "life" ? LIVING : INVENTIONS).filter(n => steps(n) >= 15);
+  open(pool[Math.floor(Math.random() * pool.length)]);
+};
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => {
   if (e.target === d || e.target.closest("[data-close]") || e.target.closest("a[href^='#/']")) d.close();
 });
@@ -1213,7 +1337,7 @@ function draw(T, ahead) {
   bands.replaceChildren();
   const years = c.order.map(n => n.year), first = Math.min(...years), last = Math.max(...years);
   c.eras = [];
-  const E = T.life ? LIFE_ERAS : ERAS;
+  const E = T.pp ? PEOPLE_ERAS : T.life ? LIFE_ERAS : ERAS;
   E.forEach((e, i) => {
     const from = i ? E[i - 1].to : -Infinity;
     if (e.to <= first || from > last) return;
@@ -1236,16 +1360,19 @@ function draw(T, ahead) {
   };
   c.links = [];
   c.cross = [];
+  c.kinds = new Set(); // a person's chart: the kinds of link drawn
   const delay = v => reduceMotion ? 0 : Math.round(v.x / W * 2200);
   for (const v of [...V.values()].sort((a, b) => b.size - a.size)) {
     if (!v.parent) continue;
     const [a, b] = ahead ? [v.parent, v] : [v, v.parent];
     const d = pathD(a, b), w = Math.min(10, 1.2 + Math.sqrt(v.size) * 1.05).toFixed(2), link = { from: a, to: b, els: [] };
+    const kind = T.pp && b.n.kinds[a.n.id]; // people: the line says how they were linked, family, teacher or influence (dotted)
+    if (kind) c.kinds.add(kind);
     for (const [g, cls] of [[gH, "halo"], [gC, "core"]]) {
       const p = document.createElementNS(NS, "path");
       p.setAttribute("d", d);
-      p.setAttribute("class", `t ${cls}`);
-      p.setAttribute("stroke", color(v.n));
+      p.setAttribute("class", `t ${cls}${kind === "influence" ? " inf" : ""}`);
+      p.setAttribute("stroke", kind ? LINK_KINDS[kind].color : color(v.n));
       p.style.cssText = `--w:${w};--d:${delay(v) + 120}ms`;
       g.append(p);
       link.els.push(p);
@@ -1271,20 +1398,26 @@ function draw(T, ahead) {
     b.dataset.id = n.id;
     b.style.cssText = `left:${v.x}px;top:${v.y}px;--c:${color(n)};--d:${delay(v)}ms`;
     b.setAttribute("aria-label", `${n.name}, ${n.when}`);
-    b.append(el("span", "yr", n.when), el("span", "dot", n.icon), el("span", "nm", n.name));
+    const dot = el("span", "dot");
+    dot.append(faceOf(n, n === T ? 160 : 96));
+    b.append(el("span", "yr", n.when), dot, el("span", "nm", n.name));
     nodesEl.append(b);
     v.el = b;
   }
   // header: name, numbers, the short version, which way we're looking
-  $("tc-icon").textContent = T.icon;
+  $("tc-icon").replaceChildren(faceOf(T, 120));
   // hand-made or automatic, said up front, with a link to how each is made
-  const how = el("a", "", T.cat || T.auto ? "Automatic chart · may be rough" : "Hand-made chart");
-  how.href = T.cat ? "about.html#automatic" : T.auto ? "about.html#automatic-life" : T.life ? "about.html#living-things" : "about.html#hand-made";
-  $("tc-kicker").replaceChildren(...(ahead ? [T.life ? "What came from it" : "What it made possible"] : [how]));
+  const how = el("a", "", T.cat || T.auto || T.pp ? "Automatic chart · may be rough" : "Hand-made chart");
+  how.href = T.pp ? "about.html#people" : T.cat ? "about.html#automatic" : T.auto ? "about.html#automatic-life" : T.life ? "about.html#living-things" : "about.html#hand-made";
+  $("tc-kicker").replaceChildren(...(ahead ? [T.pp ? "Who came after" : T.life ? "What came from it" : "What it made possible"] : [how]));
   $("tc-name").textContent = T.name;
-  const fields = new Set(c.order.map(n => n.lane)), rest = c.order.filter(n => n !== T), N = rest.length, fieldsText = `${fields.size} field${fields.size > 1 ? "s" : ""} of knowledge`;
+  const fields = new Set(c.order.map(n => n.lane)), rest = c.order.filter(n => n !== T), N = rest.length, fieldsText = `${fields.size} field${fields.size > 1 ? "s" : ""}${T.pp ? "" : " of knowledge"}`;
   const recent = rest.filter(n => n.year >= 1825).length, dino = rest.filter(n => n.year >= -66e6).length;
-  $("tc-stats").textContent = T.life
+  const who = N > 1 ? "people" : "person";
+  $("tc-stats").textContent = T.pp
+    ? ahead ? (N ? `${N} ${who} who came after · ${fieldsText}` : "No children, students or followers on record")
+      : N ? `${N} ${who} who shaped them · ${fieldsText}` : "No family, teachers or influences on record"
+    : T.life
     ? ahead ? (N ? `${N} later step${N > 1 ? "s" : ""} came from it` : "Nothing on this map came from it yet")
       : N ? `${N} steps over ${span(first)} · ${dino ? `${dino} of them` : "none"} since the dinosaurs died out` : "Where all life on this map begins"
     : ahead
@@ -1293,7 +1426,7 @@ function draw(T, ahead) {
   const short = shortVersion(c), box = $("tc-short");
   box.replaceChildren();
   if (short.length > 1) {
-    box.append(el("span", "tc-short-label", ahead ? "What it led to" : "The short version"));
+    box.append(el("span", "tc-short-label", ahead && !T.pp ? "What it led to" : "The short version"));
     short.forEach((n, i) => {
       if (i) box.append(el("span", "arrow", "→"));
       const b = el("button", "chip");
@@ -1306,21 +1439,24 @@ function draw(T, ahead) {
   box.hidden = short.length < 2;
   $("m-back").href = "#/" + T.id;
   $("m-ahead").href = `#/${T.id}/next`;
-  $("m-ahead").hidden = !!(T.cat || T.auto);
-  $("m-rel").href = `#/${T.id}/relatives`;
-  $("m-rel").hidden = !T.life;
-  $("m-back").textContent = T.life ? "Ancestors" : "How we got here";
-  $("m-ahead").textContent = T.life ? "Descendants" : "What it made possible"; // three pills fit a phone: Ancestors, Descendants, Relatives
-  $("who-btn").hidden = !!T.life; // a living thing has no people or places
-  chartEl.querySelector(".brand").href = T.life ? "#/life" : "#/";
+  $("m-ahead").hidden = !!(T.cat || T.auto || (T.pp && !T.fwd));
+  $("m-rel").href = `#/${T.id}/${T.pp ? "work" : "relatives"}`; // a person's Work: what they made, in its pop-up
+  $("m-rel").hidden = !(T.life || T.pp && T.made);
+  $("m-rel").textContent = T.pp ? "Work" : "Relatives";
+  $("m-back").textContent = T.pp ? "Roots" : T.life ? "Ancestors" : "How we got here";
+  $("m-ahead").textContent = T.pp ? "Legacy" : T.life ? "Descendants" : "What it made possible"; // three pills fit a phone: Ancestors, Descendants, Relatives
+  $("who-btn").hidden = !!(T.life || T.pp); // a living thing has no people or places, and a person's chart is all people
+  chartEl.querySelector(".brand").href = T.pp ? "#/people" : T.life ? "#/life" : "#/";
   markMode(ahead ? "m-ahead" : "m-back");
   $("empty").hidden = N > 1;
-  $("empty").textContent = !ahead ? "" : T.life ? "Nothing on this map came from it yet." : "Nothing on the map builds on this yet. It’s the newest step in its chain.";
-  $("legend").replaceChildren(...[...LANES, ...LIFE_LANES].filter(l => fields.has(l.id)).map(l => { const s = el("span", "", l.name); s.style.setProperty("--c", l.color); return s; }));
+  $("empty").textContent = T.pp ? (N ? "" : ahead ? "No children, students or followers of theirs are on record." : "No family, teachers or influences of theirs are on record.") : !ahead ? "" : T.life ? "Nothing on this map came from it yet." : "Nothing on the map builds on this yet. It’s the newest step in its chain.";
+  const key = (cls, name, color) => { const s = el("span", cls, name); s.style.setProperty("--c", color); return s; };
+  $("legend").replaceChildren(...[...LANES, ...LIFE_LANES, ...PEOPLE_LANES].filter(l => fields.has(l.id)).map(l => key("", l.name, l.color)),
+    ...Object.entries(LINK_KINDS).filter(([k]) => c.kinds.has(k)).map(([k, l]) => key(k === "influence" ? "lk inf" : "lk", l.name, l.color)));
   // each age's name: whole, short ("Steam"), or not at all where even that won't fit, never cut off
   $("ruler").replaceChildren(...c.eras.map(r => {
     const d = el("div", "era");
-    d.append(el("span", "", r.e.name), el("span", "", r.e.name === "Middle Ages" ? "Medieval" : r.e.name.replace(/^Age of | Age$/g, "")),
+    d.append(el("span", "", r.e.name), el("span", "", r.e.short || (r.e.name === "Middle Ages" ? "Medieval" : r.e.name.replace(/^Age of | Age$/g, ""))),
       el("small", "", T.life ? (r.from > -Infinity ? `from ${span(r.from)} ago` : "") : r.from < -1e8 ? "" : r.from < 0 ? `from ${-r.from} BCE` : `from ${r.from}`));
     r.el = d;
     return d;
@@ -1328,7 +1464,7 @@ function draw(T, ahead) {
   const eraWidths = () => { for (const r of c.eras) { const [full, short, date] = r.el.children; full.hidden = short.hidden = date.hidden = false; r.w = [full.offsetWidth, short.offsetWidth, date.offsetWidth + 8].map(w => w + 4); short.hidden = true; } };
   eraWidths();
   document.fonts.ready.then(() => { if (chart === c) { eraWidths(); redraw(); } }); // measured again in the real typeface
-  document.title = `${ahead ? (T.life ? "What came from it" : "What it made possible") : "What it took to make"}: ${T.name} · Shoulders of Giants`;
+  document.title = `${ahead ? (T.pp ? "Who came after" : T.life ? "What came from it" : "What it made possible") : T.pp ? "Who it took to make" : "What it took to make"}: ${T.name} · Shoulders of Giants`;
   // grow it
   measure();
   if (narrow.matches) { // phones: open on the object itself, readable; swipe through time from there
@@ -1516,7 +1652,9 @@ function linkItem(n, why, inChart) {
   const li = el("li"), b = el("button", inChart ? "" : "out");
   b.type = "button";
   b.dataset.id = n.id;
-  b.append(el("span", "li-i", n.icon), el("span", "li-n", n.name), el("span", "li-w", n.when), el("span", "li-y", why));
+  const i = el("span", "li-i");
+  i.append(faceOf(n, 64));
+  b.append(i, el("span", "li-n", n.name), el("span", "li-w", n.when), el("span", "li-y", why));
   li.append(b);
   return li;
 }
@@ -1568,7 +1706,7 @@ $("d-img").onerror = () => { $("d-pic").hidden = true; };
 function stepInLink(v) { // the open step goes in the link (#/smartphone?step=transistor), so a shared link opens it too
   const base = `#/${chart.T.id}${chart.ahead ? "/next" : ""}`;
   if (location.hash.split("?")[0] !== base) return; // on the way to another chart
-  history.replaceState(null, "", base + (v && v.n !== chart.T ? "?step=" + encodeURIComponent(v.n.id.replace(/^life\//, "")) : ""));
+  history.replaceState(null, "", base + (v && v.n !== chart.T ? "?step=" + encodeURIComponent(v.n.id.replace(/^(life|people)\//, "")) : ""));
 }
 function select(v, fly = true) {
   sel?.el.classList.remove("sel");
@@ -1600,25 +1738,27 @@ function select(v, fly = true) {
   $("d-text").textContent = n.text;
   $("d-dead").textContent = n.dead || "";
   $("d-dead").hidden = !n.dead;
-  $("d-count").textContent = n.life ? (roots ? `Came from ${roots} earlier steps, going all the way back to the first life.` : "Every living thing on this map descends from it.")
+  $("d-count").textContent = n.pp ? (roots ? `Shaped by ${roots} earlier ${roots > 1 ? "people" : "person"} on this chart, directly or not.` : "Nobody earlier on this chart.")
+    : n.life ? (roots ? `Came from ${roots} earlier steps, going all the way back to the first life.` : "Every living thing on this map descends from it.")
     : roots ? `Built on ${roots} earlier steps, going all the way back to sticks.` : "Every chain on this map begins here.";
-  $("d-needs-h").textContent = n.life ? "Came from" : "Built on";
+  $("d-needs-h").textContent = n.pp ? "Shaped by" : n.life ? "Came from" : "Built on";
+  $("d-leads-h").textContent = n.pp ? "Who came after" : "Led to";
   $("d-needs").replaceChildren(...(Object.keys(n.needs).length
     ? Object.entries(n.needs).map(([p, why]) => [byId.get(p), why]).sort((a, b) => a[0].year - b[0].year).map(([m, why]) => linkItem(m, why, true))
-    : [el("li", "none", "Nothing. This is where it all starts.")]));
+    : [el("li", "none", n.pp ? "Nobody earlier on this chart." : "Nothing. This is where it all starts.")]));
   const users = n.users.concat(chart.extra.get(n.id) || []).sort((a, b) => a.year - b.year);
   $("d-leads").replaceChildren(...(users.length
-    ? users.map(u => linkItem(u, u.needs[n.id], chart.V.has(u.id)))
-    : [el("li", "none", n.life ? (n.dead ? "Nothing. It died out." : "Nothing more on this map yet.") : n.dead ? "Nothing directly." : "Nothing yet. What will be built on it next?")]));
+    ? users.map(u => linkItem(u, n.pp ? u.as[n.id] : u.needs[n.id], chart.V.has(u.id))) // a person: what they were to this one, "son"
+    : [el("li", "none", n.pp ? "Nobody later on this chart." : n.life ? (n.dead ? "Nothing. It died out." : "Nothing more on this map yet.") : n.dead ? "Nothing directly." : "Nothing yet. What will be built on it next?")]));
   $("d-leads-h").hidden = $("d-leads").hidden = !!n.cat;
   $("d-where").textContent = n.at.length ? "📍 " + n.at.join(", ") : "";
   $("d-open").href = "#/" + n.id;
   $("d-open").hidden = n === chart.T && !chart.ahead;
-  $("d-open").textContent = n.life ? "See its ancestors →" : "What it took to make this →";
-  $("d-ahead").textContent = n.life ? "What came from it →" : "What it made possible →";
+  $("d-open").textContent = n.pp ? "See their roots →" : n.life ? "See its ancestors →" : "What it took to make this →";
+  $("d-ahead").textContent = n.pp ? "See their legacy →" : n.life ? "What came from it →" : "What it made possible →";
   $("d-ahead").href = `#/${n.id}/next`;
-  $("d-ahead").hidden = !n.users.length || (n === chart.T && chart.ahead);
-  $("d-wiki").href = wikiUrl(n.wiki);
+  $("d-ahead").hidden = (n.pp ? !n.fwd : !n.users.length) || (n === chart.T && chart.ahead);
+  $("d-wiki").href = n.pp ? enwiki(n.q) : wikiUrl(n.wiki);
   $("d-report").href = `${REPO}/issues/new?` + new URLSearchParams({ title: `Mistake: ${n.name}`,
     body: `Page: ${location.href}\nStep: ${n.name} (${n.when})\n\nWhat is wrong, and how do you know? A link to a source helps.\n` });
   drawer.hidden = false;
@@ -1677,7 +1817,8 @@ function finish() {
   play.paused = true;
   $("pl-pause").textContent = "Replay";
   const life = chart.T.life, k = play.seq.length - 1;
-  $("pl-text").textContent = chart.ahead
+  $("pl-text").textContent = chart.T.pp ? (chart.ahead ? `${k} people on this chart came after them.` : `${k} people shaped them, as far back as the records go.`)
+    : chart.ahead
     ? (life ? `${k} later steps came from it.` : `${k} later inventions grew out of it, and the chain is still growing.`)
     : life ? `${k} earlier steps, starting with the first life 3.8 billion years ago, led to this.`
     : `${k} earlier steps, starting with sticks over 3.3 million years ago, made this possible.`;
@@ -1775,20 +1916,20 @@ const storyItem = (n, num) => {
   name.type = "button";
   name.dataset.id = n.id;
   main.append(name, el("span", "s-when", n.when), el("p", "s-text", n.text));
-  if (Object.keys(n.needs).length) main.append(el("p", "s-built", (n.life ? "Came from: " : "Built on: ") + Object.keys(n.needs).map(p => byId.get(p).name).join(", ")));
+  if (Object.keys(n.needs).length) main.append(el("p", "s-built", (n.pp ? "Shaped by: " : n.life ? "Came from: " : "Built on: ") + Object.keys(n.needs).map(p => byId.get(p).name).join(", ")));
   li.append(el("span", "s-num", num), el("span", "s-icon", n.icon), main);
   return li;
 };
 $("story-btn").onclick = () => {
   const c = chart, body = $("story-body"), seq = [...c.order].sort((a, b) => a.year - b.year), short = shortVersion(c);
-  $("story-title").textContent = c.ahead ? `${c.T.life ? "What came from it" : "What it made possible"}: ${c.T.name}` : `How we got to: ${c.T.name}`;
+  $("story-title").textContent = c.ahead ? `${c.T.pp ? "Who came after" : c.T.life ? "What came from it" : "What it made possible"}: ${c.T.name}` : `${c.T.pp ? "Who it took to make" : "How we got to"}: ${c.T.name}`;
   // it opens with the thing itself and its short version, not with the sticks and stone tools every story shares
   const top = el("ol", "s-list s-top");
   top.append(storyItem(c.T, ""));
   body.replaceChildren(top);
   if (short.length > 1) {
     const path = el("p", "tc-short s-path");
-    path.append(el("span", "tc-short-label", c.ahead ? "What it led to" : "The short version"));
+    path.append(el("span", "tc-short-label", c.ahead && !c.T.pp ? "What it led to" : "The short version"));
     short.forEach((n, i) => {
       if (i) path.append(el("span", "arrow", "→"));
       const b = el("button", "chip");
@@ -1801,7 +1942,7 @@ $("story-btn").onclick = () => {
   }
   body.append(el("h3", "s-all", "The whole story, oldest first"));
   // the Stone Age, which nearly every story starts with, stays folded away in a long story
-  const stone = c.ahead || c.T.life || seq.length < 15 ? 0 : seq.filter(n => n.year < ERAS[1].to).length;
+  const stone = c.ahead || c.T.life || c.T.pp || seq.length < 15 ? 0 : seq.filter(n => n.year < ERAS[1].to).length;
   const deep = stone >= 4 && stone <= seq.length - 4 ? el("details", "s-deep") : null;
   if (deep) { deep.append(el("summary", "", `The Stone Age: ${stone} steps, from ${seq[0].name} to ${seq[stone - 1].name}`)); body.append(deep); }
   let era = null, ol = null;
@@ -1859,17 +2000,20 @@ async function route() {
   const h = location.hash, [path, query = ""] = h.replace(/^#\/?/, "").split("?");
   let parts;
   try { parts = decodeURIComponent(path).split("/"); } catch { parts = path.split("/"); } // a mangled link is just unknown
-  if (parts[0] === "life" && parts[1]) parts = ["life/" + parts[1], parts[2]]; // #/life/cat/next; #/life alone is the Living things tab
+  if ((parts[0] === "life" || parts[0] === "people") && parts[1]) parts = [parts[0] + "/" + parts[1], parts[2]]; // #/life/cat/next; #/life alone is its tab
   const [id, mode] = parts, step = new URLSearchParams(query).get("step"), ahead = mode === "next";
-  const known = byId.get(id), n = known && !known.stub ? known
+  const known = byId.get(id), n = /^people\//.test(id) ? (/^people\/Q\d+$/.test(id) ? await peopleChart(id, ahead) : null) : known && !known.stub ? known
     : /^Q\d+$/.test(id) ? await loadItem(id) : /^life\/Q\d+$/.test(id) ? await loadLife(id) : null;
   if (h !== location.hash) return; // moved on while it loaded
+  if (n?.pp) usePeople(n);
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
-  $("notice").hidden = !!n || !id || id === "life";
-  document.documentElement.classList.toggle("life", n ? !!n.life : id === "life" || id.startsWith("life/")); // Living things are green
+  $("notice").hidden = !!n || !id || id === "life" || id === "people";
+  const kind = n ? tabOf(n) : /^(life|people)(\/|$)/.test(id) ? id.split("/")[0] : "things";
+  document.documentElement.classList.toggle("life", kind === "life"); // Living things are green
+  document.documentElement.classList.toggle("people", kind === "people"); // and people violet
   if (!n) { // home; a link to something unknown or removed says so
-    setTab(id === "life" || id.startsWith("life/"));
-    const shown = id.replace(/^life\//, ""), name = shown.length > 60 ? shown.slice(0, 59) + "…" : shown;
+    setTab(kind);
+    const shown = id.replace(/^(life|people)\//, ""), name = shown.length > 60 ? shown.slice(0, 59) + "…" : shown;
     $("notice").textContent = n === false ? `Couldn’t load “${name}”. Check your connection and try again.`
       : `There’s nothing here called “${name}”. It may have been renamed or removed. Try searching for it.`;
     stopPlay();
@@ -1879,10 +2023,11 @@ async function route() {
     ambientStart();
     return;
   }
-  const v = () => step && (chart.V.get(step) || chart.V.get("life/" + step)) || null;
+  const v = () => step && (chart.V.get(step) || chart.V.get("life/" + step) || chart.V.get("people/" + step)) || null;
   if (chart && chart.T === n && chart.ahead === ahead && !chartEl.hidden) select(v()); // only the open step changed
   else {
     ambientStop();
+    tab = kind; // search here puts the chart's own kind first, as its home tab does
     home.hidden = true;
     chartEl.hidden = false;
     stopPlay();
@@ -1891,6 +2036,7 @@ async function route() {
     if (v()) select(v());
   }
   if (mode === "relatives" && n.life) openRelatives(n);
+  if (mode === "work" && n.pp && n.made) { markMode("m-rel"); openPerson(n.q); }
 }
 addEventListener("hashchange", route);
 route();
