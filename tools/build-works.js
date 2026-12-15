@@ -1,6 +1,6 @@
 // Builds works/, the data behind a creative work's Roots chart: who made it, what it drew on, its genre or art movement, and
 // what the browser needs to know about each of those that it can't find in the People data (people/i) or the catalog.
-//   works/meta.json            counts, shard sizes, role and link names, catalog kind index -> category of work
+//   works/meta.json            counts, shard sizes, role and link names, catalog kind name -> category of work
 //   works/i/<q % shards>.json  { q: [makers [[q, roles, where]], earlier works [[q, how, where]], genres [[q, "e"]]] }
 //   works/e/<q % eshards>.json { q: record } for people outside the People data, groups, genres and works outside the catalog:
 //     ["h", name, born, died, image, Wikipedias, description, en]    a person
@@ -206,7 +206,7 @@ function test() {
 
 function main(raw, peopleRaw) {
   if (!raw || !peopleRaw) throw new Error("usage: node tools/build-works.js <works-raw-dir> <people-raw-dir>   (or --test)");
-  const { tsv } = require("./fetch-wikidata.js"), { catalog: readCatalog, workIds } = require("./fetch-works.js");
+  const { tsv } = require("./fetch-wikidata.js"), { catalog: readCatalog, workIds, KINDS } = require("./fetch-works.js");
   const root = path.join(__dirname, ".."), json = f => JSON.parse(fs.readFileSync(f, "utf8"));
   const int = v => v === "" || v == null ? null : +v, pic = v => v ? v.replace(/%20/g, "_") : 0; // as the catalog names its pictures
   const rows = n => fs.existsSync(path.join(raw, n + ".tsv")) ? tsv(path.join(raw, n + ".tsv")) : [];
@@ -243,7 +243,7 @@ function main(raw, peopleRaw) {
   X.forEach((o, n) => fs.writeFileSync(path.join(dir, "e", n + ".json"), JSON.stringify(o)));
   fs.writeFileSync(path.join(dir, "meta.json"), JSON.stringify({ count: records.size, shards: I.length, ecount: e.size, eshards: X.length,
     roles: Object.fromEntries(ROLES.map(([, c, l]) => [c, l])), how: Object.fromEntries(HOWS.map(([, c, l]) => [c, l])),
-    cats: Object.fromEntries(cat.cats) }));
+    cats: Object.fromEntries(Object.entries(KINDS).flatMap(([c, names]) => names.map(n => [n, c]))) })); // kind name -> category
 
   // the report
   const nameOf = q => people.get(q)?.name ?? catalog.get(q)?.name ?? ents.get(q)?.name ?? q;
