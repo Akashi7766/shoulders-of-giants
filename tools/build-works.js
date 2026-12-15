@@ -1,12 +1,14 @@
 // Builds works/, the data behind a creative work's Roots chart: who made it, what it drew on, its genre or art movement, and
 // what the browser needs to know about each of those that it can't find in the People data (people/i) or the catalog.
 //   works/meta.json            counts, shard sizes, role and link names, catalog kind name -> category of work
-//   works/i/<q % shards>.json  { q: [makers [[q, roles, where]], earlier works [[q, how, where]], genres [[q, "e"]]] }
+//   works/i/<q % shards>.json  { q: [makers [[q, roles, where]], earlier works [[q, how, where]], genres [[q, "e"]],
+//                              later works [[q, how, where]] (only when there are any; a work with only those has [[], [], [], later])] }
 //   works/e/<q % eshards>.json { q: record } for people outside the People data, groups, genres and works outside the catalog:
 //     ["h", name, born, died, image, Wikipedias, description, en]    a person
 //     ["g", name, founded, ended, image, Wikipedias, description, en, members [[q, where]], influences [[q, where]]]
 //     ["k", name, year, Wikipedias, en, parent [q, "e"] or 0]        a genre or art movement
-//     ["w", name, year, image, Wikipedias, description, en]          a work, or anything else a work is based on
+//     ["w", name, year, image, Wikipedias, description, en, category] a work, or anything else a work is based on or that drew on
+//                                                                    one; category: film, tv, music, game, book, comic, painting or 0
 //   where: "p" the People data, "c" the catalog, "e" works/e. en: 1 if it has an English Wikipedia article. Missing: null
 //   for years, 0 otherwise. Lines run only forward in time: anything dated after the dot it feeds is left out.
 // Usage: node tools/build-works.js <works-raw-dir> <people-raw-dir>     (the raw tables from tools/fetch-works.js and the
@@ -23,7 +25,12 @@ const HOWS = [["P144", "b", "based on"], ["P941", "i", "inspired by"], ["P5707",
 const HOW = Object.fromEntries(HOWS.map(([p, c]) => [p, c])), HOW_ORDER = HOWS.map(h => h[1]);
 const SERIES = new Set(["film", "tv", "book", "game", "comic"]);
 const GENRE = { music: "P136", painting: "P135" };
-const MAX = { cast: 40, role: 12, earlier: 12, genres: 3, members: 12, influences: 6 };
+const MAX = { cast: 40, role: 12, earlier: 12, genres: 3, members: 12, influences: 6, later: 30 };
+const LATER_ORDER = ["f", "b", "i", "m"]; // a work's later works: its sequels first, then what was based on it ...
+// a work outside the catalog: its category, from the names of its classes (the browser shows that category's icon)
+const CAT_OF = [["tv", /televis|\bTV\b|web series|miniseries/i], ["film", /\bfilm\b|\bmovie\b/i], ["game", /\bgames?\b/i],
+  ["comic", /comic|manga|graphic novel/i], ["book", /novel|\bbook\b|literary|written work|poem|\bplay\b|short story|novella/i],
+  ["music", /song|single|album|musical|composition|opera|\bEP\b|soundtrack|symphony/i], ["painting", /painting|artwork|work of art|sculpture|fresco|mural/i]];
 const LISTY = /\blist\b|ranking|award|poll/i; // "series" that are lists of the best films, not series
 const push = (m, k, v) => (m.get(k) || m.set(k, []).get(k)).push(v);
 const num = q => +q.slice(1);
@@ -34,7 +41,8 @@ const num = q => +q.slice(1);
 //   people   Map q -> { name, born, s }             the People data
 //   ents     Map q -> { name, desc, s, born, died, from, to, pub, start, img, en, human, cls: [class q] }
 //   who [w, P, v], link [w, P, v], series [w, s, n], members [g, P, m], infl [g, i], up [g, u]; clsLabel Map class -> label
-function buildWorks({ works, catalog, people, ents, who, link, series, members, infl, up, clsLabel }) {
+//   later [x, P, w]: x is based on, inspired by, samples or follows the catalog work w
+function buildWorks({ works, catalog, people, ents, who, link, series, members, infl, up, clsLabel, later = [] }) {
   const known = q => people.has(q) || catalog.has(q) || !!ents.get(q)?.name;
   const where = q => people.has(q) ? "p" : catalog.has(q) ? "c" : "e";
   const sOf = q => people.get(q)?.s ?? catalog.get(q)?.s ?? ents.get(q)?.s ?? 0;
@@ -52,17 +60,19 @@ function buildWorks({ works, catalog, people, ents, who, link, series, members, 
   const whoOf = new Map(), linkOf = new Map();
   for (const [w, p, v] of who) push(whoOf, w, [p, v]);
   for (const [w, p, v] of link) push(linkOf, w, [p, v]);
+  const laterOf = new Map();
+  for (const [x, p, w] of later) push(laterOf, w, [p, x]);
 
   // the one before each work in its series, among the catalog's works (a list of the best films is not a series)
   const listy = s => (ents.get(s)?.cls || []).some(c => LISTY.test(clsLabel.get(c) || ""));
-  const inSeries = new Map(), prev = new Map();
+  const inSeries = new Map(), prev = new Map(), nextOf = new Map();
   for (const [w, s, n] of series) if (SERIES.has(works.get(w)?.cat) && !listy(s) && isFinite(parseFloat(n))) push(inSeries, s, [parseFloat(n), w]);
   for (const list of inSeries.values()) {
     list.sort((a, b) => a[0] - b[0]);
     list.forEach(([n, w], i) => {
       let j = i - 1;
       while (j >= 0 && list[j][0] === n) j--;
-      if (j >= 0 && !prev.has(w)) prev.set(w, list[j][1]);
+      if (j >= 0 && !prev.has(w)) { prev.set(w, list[j][1]); push(nextOf, list[j][1], w); }
     });
   }
 
@@ -97,11 +107,28 @@ function buildWorks({ works, catalog, people, ents, who, link, series, members, 
       .filter(v => (catalog.has(v) || ents.get(v)?.name) && genreYear(v) != null && before(genreYear(v), year))
       .sort(byS).slice(0, MAX.genres);
 
-    if (!makers.length && !earlier.length && !genres.length) continue;
-    makers.forEach(([v, , h]) => want(v, "m", h));
-    earlier.forEach(([v, , h]) => want(v, "w", h));
-    genres.forEach(v => need.set(v, "k"));
-    records.set(w, [makers.map(([v, r, h]) => [num(v), r, h]), earlier.map(([v, c, h]) => [num(v), c, h]), genres.map(v => [num(v), "e"])]);
+    // later works (What it inspired): based on it, inspired by it, sampling it, and (films, TV, books, games, comics) its sequel or
+    // the next one in its series; dated, not before the work; no people or lists. Sequels first, then the best-known
+    const after = new Map();
+    const take = (x, c) => { if (x !== w && !after.has(x) && !how.has(x) && known(x) && !human(x) && !listy(x) && yearOf(x) != null && before(year, yearOf(x))) after.set(x, c); };
+    const back = (laterOf.get(w) || []).filter(([p]) => HOW[p] && (p !== "P155" || SERIES.has(cat)));
+    back.sort((a, b) => HOW_ORDER.indexOf(HOW[a[0]]) - HOW_ORDER.indexOf(HOW[b[0]]));
+    for (const [p, x] of back) take(x, HOW[p]);
+    if (!back.some(([p]) => p === "P155")) for (const x of nextOf.get(w) || []) take(x, "f");
+    const next = [...after].sort((a, b) => LATER_ORDER.indexOf(a[1]) - LATER_ORDER.indexOf(b[1]) || byS(a[0], b[0]))
+      .slice(0, MAX.later).map(([x, c]) => [x, c, where(x)]);
+
+    const roots = makers.length || earlier.length || genres.length;
+    if (!roots && !next.length) continue;
+    if (roots) {
+      makers.forEach(([v, , h]) => want(v, "m", h));
+      earlier.forEach(([v, , h]) => want(v, "w", h));
+      genres.forEach(v => need.set(v, "k"));
+    }
+    next.forEach(([x, , h]) => want(x, "w", h));
+    const rec = [makers.map(([v, r, h]) => [num(v), r, h]), earlier.map(([v, c, h]) => [num(v), c, h]), genres.map(v => [num(v), "e"])];
+    if (next.length) rec.push(next.map(([x, c, h]) => [num(x), c, h]));
+    records.set(w, rec);
   }
 
   // works/e: one record each, and whatever those point at (a group's members and influences, a genre's parent)
@@ -110,6 +137,7 @@ function buildWorks({ works, catalog, people, ents, who, link, series, members, 
   for (const [g, i] of infl) push(inflOf, g, i);
   for (const [g, u] of up) push(upOf, g, u);
   const e = new Map(), E = q => ents.get(q) || {}, img = q => E(q).img || 0, desc = q => E(q).desc || 0, en = q => catalog.has(q) || E(q).en ? 1 : 0;
+  const catOf = q => CAT_OF.find(([, re]) => (E(q).cls || []).some(c => re.test(clsLabel.get(c) || "")))?.[0] || 0;
   const genreLike = q => (E(q).cls || []).some(c => /\b(genre|movement|style)\b/i.test(clsLabel.get(c) || "")); // blues as an influence
   for (const [q, t] of need) { // grows while it runs
     if (t === "k" || t === "K" || genreLike(q) && !human(q)) {
@@ -125,7 +153,7 @@ function buildWorks({ works, catalog, people, ents, who, link, series, members, 
       const is = [...new Set(inflOf.get(q) || [])].filter(i => i !== q && known(i) && before(yearOf(i), from)).sort(byS).slice(0, MAX.influences);
       for (const v of [...ms, ...is]) want(v, "m", where(v));
       e.set(q, ["g", E(q).name, from, E(q).to ?? null, img(q), sOf(q), desc(q), en(q), ms.map(m => [num(m), where(m)]), is.map(i => [num(i), where(i)])]);
-    } else e.set(q, ["w", E(q).name, yearOf(q) ?? null, img(q), sOf(q), desc(q), en(q)]);
+    } else e.set(q, ["w", E(q).name, yearOf(q) ?? null, img(q), sOf(q), desc(q), en(q), catOf(q)]);
   }
   return { records, e };
 }
@@ -142,7 +170,7 @@ function test() {
   const assert = require("assert");
   const Q = n => "Q" + n;
   const works = new Map([[Q(1), { cat: "music", year: 1975 }], [Q(2), { cat: "film", year: 2010 }], [Q(3), { cat: "film", year: 2001 }],
-    [Q(4), { cat: "film", year: 2004 }], [Q(5), { cat: "painting", year: 1505 }], [Q(6), { cat: "book", year: 1990 }]]);
+    [Q(4), { cat: "film", year: 2004 }], [Q(5), { cat: "painting", year: 1505 }], [Q(6), { cat: "book", year: 1990 }], [Q(9), { cat: "comic", year: 2000 }]]);
   const catalog = new Map([...works].map(([q, w]) => [q, { name: "work " + q, year: w.year, s: 10 }]));
   catalog.set(Q(70), { name: "Rock music", year: 1948, s: 90 });
   const people = new Map([[Q(10), { name: "Composer", born: 1946, s: 80 }], [Q(11), { name: "Too young", born: 1990, s: 5 }]]);
@@ -156,6 +184,12 @@ function test() {
   ent(30, { pub: 1999, s: 5 }); ent(31, { pub: 2020 }); // an earlier work, one dated after the work
   ent(40, { from: 1967, s: 60 }); ent(41, { from: 1980, s: 99 }); ent(42, { s: 99 }); ent(43, { from: 1890, s: 20 }); ent(44, { from: 1960, s: 10 });
   ent(50, { start: 1400, s: 30 }); ent(60, { cls: [Q(900)] }); ent(61, {});
+  // later works of the book Q6 (1990): a film, one dated before it, one undated, a person, one both based on and inspired by it,
+  // its sequel; and one "following" the song Q1, which has no sequels
+  ent(80, { pub: 1995, s: 50, cls: [Q(902)] }); ent(81, { pub: 1985 }); ent(82, {}); ent(83, { human: true, born: 1995 });
+  ent(84, { pub: 2000, s: 70 }); ent(85, { pub: 1992, s: 1 }); ent(86, { pub: 1980 });
+  const later = [[Q(80), "P144", Q(6)], [Q(81), "P941", Q(6)], [Q(82), "P144", Q(6)], [Q(83), "P144", Q(6)], [Q(84), "P941", Q(6)],
+    [Q(84), "P144", Q(6)], [Q(85), "P155", Q(6)], [Q(86), "P155", Q(1)]];
   const who = [[Q(1), "P86", Q(10)], [Q(1), "P676", Q(10)], [Q(1), "P175", Q(20)], [Q(1), "P162", Q(11)], [Q(1), "P175", Q(999)],
     ...[...Array(45)].map((_, i) => [Q(2), "P161", Q(100 + i)]), ...[...Array(15)].map((_, i) => [Q(2), "P162", Q(200 + i)]),
     [Q(2), "P57", Q(100)]];
@@ -166,8 +200,8 @@ function test() {
   const members = [...[...Array(15)].map((_, i) => [Q(20), "P527", Q(300 + i)]), [Q(20), "P463", Q(300)]];
   const infl = [[Q(20), Q(21)], [Q(20), Q(22)], [Q(20), Q(23)]], up = [[Q(40), Q(70)], [Q(44), Q(41)], [Q(70), Q(71)]];
   catalog.set(Q(71), { name: "Popular music", year: 1900, s: 80 });
-  const clsLabel = new Map([[Q(900), "Wikimedia list article"], [Q(901), "music genre"]]);
-  const { records, e } = buildWorks({ works, catalog, people, ents, who, link, series, members, infl, up, clsLabel });
+  const clsLabel = new Map([[Q(900), "Wikimedia list article"], [Q(901), "music genre"], [Q(902), "feature film"]]);
+  const { records, e } = buildWorks({ works, catalog, people, ents, who, link, series, members, infl, up, clsLabel, later });
   const [m1, w1, g1] = records.get(Q(1)), [m2, w2] = records.get(Q(2));
   // a person credited twice is one dot with both roles; nobody born after the work; unknown ids left out
   assert.deepStrictEqual(m1, [[20, "s", "e"], [10, "ol", "p"]]);
@@ -179,7 +213,14 @@ function test() {
   // earlier works: based on wins over inspired by, nothing dated after the work, a series' predecessor; a list is no series
   assert.deepStrictEqual(w2, [[30, "b", "e"], [4, "f", "c"]]);
   assert.deepStrictEqual(records.get(Q(4))[1], [[3, "f", "c"]]);
-  assert.ok(!records.has(Q(3)) && !records.has(Q(6)), "a work with nothing has no record");
+  assert.ok(!records.has(Q(9)), "a work with nothing has no record");
+  // later works: the next one in its series; a work with only later works has a record too
+  assert.deepStrictEqual(records.get(Q(3)), [[], [], [], [[4, "f", "c"]]]);
+  assert.deepStrictEqual(records.get(Q(4))[3], [[2, "f", "c"]]);
+  // the sequel first, then best-known; based on wins over inspired by; none dated before, undated, people; no sequels of a song
+  assert.deepStrictEqual(records.get(Q(6)), [[], [], [], [[85, "f", "e"], [84, "b", "e"], [80, "b", "e"]]]);
+  assert.strictEqual(records.get(Q(1)).length, 3);
+  assert.deepStrictEqual(e.get(Q(80)), ["w", "e80", 1995, 0, 50, 0, 0, "film"]);
   // "follows" is not used on music; genres only on music (dated, not after the work, at most 3), movements only on paintings
   assert.deepStrictEqual(w1, []);
   assert.deepStrictEqual(g1, [[70, "e"], [40, "e"], [43, "e"]]);
@@ -196,7 +237,7 @@ function test() {
   assert.deepStrictEqual(e.get(Q(40)), ["k", "e40", 1967, 60, 0, [70, "e"]]);
   assert.deepStrictEqual(e.get(Q(70)), ["k", "Rock music", 1948, 90, 1, [71, "e"]]);
   assert.deepStrictEqual(e.get(Q(71)), ["k", "Popular music", 1900, 80, 1, 0]);
-  assert.deepStrictEqual(e.get(Q(30)), ["w", "e30", 1999, 0, 5, 0, 0]);
+  assert.deepStrictEqual(e.get(Q(30)), ["w", "e30", 1999, 0, 5, 0, 0, 0]);
   assert.ok(e.get(Q(313))[0] === "h" && !e.has(Q(10)) && !e.has(Q(4)), "People and catalog ids have no works/e record");
   // shards: q % shards
   const sh = shard(new Map([["Q7", [1]], ["Q8", [2]]]), 10);
@@ -225,14 +266,15 @@ function main(raw, peopleRaw) {
     if (!inData || inData.has(p)) people.set(p, { name: l || m, born: int(born), s: +s || 0 });
     else ents.set(p, { name: l || m, desc: d || 0, s: +s || 0, born: int(born), died: int(died), img: pic(img), en: 1, human: true, cls: ["Q5"] });
   }
-  for (const sfx of ["", "2"]) {
+  for (const sfx of ["", "2", "3"]) {
     for (const [x, l, m, d, s, born, died, from, to, pub, start, img] of rows("work-ent" + sfx)) if (l || m)
       ents.set(x, { name: l || m, desc: d || 0, s: +s || 0, born: int(born), died: int(died), from: int(from), to: int(to), pub: int(pub), start: int(start), img: pic(img), en: 0, human: false, cls: [] });
     for (const [x, c] of rows("work-cls" + sfx)) { const e = ents.get(x); if (e) { e.cls.push(c); if (c === "Q5") e.human = true; } }
     for (const [x] of rows("work-en" + sfx)) { const e = ents.get(x); if (e) e.en = 1; }
   }
   const input = { works, catalog, people, ents, who: rows("work-who"), link: rows("work-link"), series: rows("work-series"),
-    members: rows("work-member"), infl: rows("work-infl"), up: rows("work-up"), clsLabel: new Map(rows("work-clslabel")) };
+    members: rows("work-member"), infl: rows("work-infl"), up: rows("work-up"), clsLabel: new Map([...rows("work-clslabel"), ...rows("work-clslabel3")]),
+    later: rows("work-later") };
   const { records, e } = buildWorks(input);
 
   const dir = path.join(root, "works"), SIZE = 20000;
@@ -248,19 +290,26 @@ function main(raw, peopleRaw) {
   // the report
   const nameOf = q => people.get(q)?.name ?? catalog.get(q)?.name ?? ents.get(q)?.name ?? q;
   const dots = r => 1 + r[0].length + r[1].length + r[2].length + r[0].reduce((n, [q, , h]) => n + (h === "e" && e.get("Q" + q)?.[0] === "g" ? e.get("Q" + q)[8].length : 0), 0);
-  const pct = (a, b) => `${a} (${Math.round(100 * a / (b || 1))}%)`, byCat = {};
+  const pct = (a, b) => `${a} (${Math.round(100 * a / (b || 1))}%)`, byCat = {}, roots = r => r[0].length + r[1].length + r[2].length > 0;
   for (const [q, { cat: c }] of works) {
-    const t = byCat[c] ||= [0, 0, 0], r = records.get(q);
+    const t = byCat[c] ||= [0, 0, 0, 0], r = records.get(q);
     t[0]++;
-    if (r) { t[1]++; if (dots(r) >= 3) t[2]++; }
+    if (r && roots(r)) { t[1]++; if (dots(r) >= 3) t[2]++; }
+    if (r?.[3]) t[3]++;
   }
-  console.log(`${records.size} of ${works.size} works have a Roots chart; works/e: ${e.size} records`);
-  for (const [c, [n, r, three]] of Object.entries(byCat)) console.log(`  ${c.padEnd(9)} ${n} works, a chart ${pct(r, n)}, 3+ dots ${pct(three, n)}`);
+  const R = [...records.values()].filter(roots).length, L = [...records.values()].filter(r => r[3]).length;
+  console.log(`${R} of ${works.size} works have a Roots chart and ${L} a What it inspired chart; works/e: ${e.size} records`);
+  for (const [c, [n, r, three, l]] of Object.entries(byCat)) console.log(`  ${c.padEnd(9)} ${n} works, Roots ${pct(r, n)}, 3+ dots ${pct(three, n)}, What it inspired ${pct(l, n)}`);
+  const ls = [...records].filter(([, r]) => r[3]).map(([q, r]) => [q, r[3].length]).sort((a, b) => b[1] - a[1]);
+  console.log(`  later works per work: ${ls.filter(([, n]) => n >= MAX.later).length} at the cap of ${MAX.later}, ${ls.filter(([, n]) => n === 1).length} with one; most: ${ls.slice(0, 5).map(([q, n]) => `${nameOf(q)} ${n}`).join(", ")}`);
+  const catTally = {};
+  for (const r of e.values()) if (r[0] === "w") catTally[r[7] || "?"] = (catTally[r[7] || "?"] || 0) + 1;
+  console.log(`  works/e works by category: ${JSON.stringify(catTally)}`);
   const types = {};
   for (const r of e.values()) types[r[0]] = (types[r[0]] || 0) + 1;
   const size = d => fs.readdirSync(path.join(dir, d)).reduce((n, f) => n + fs.statSync(path.join(dir, d, f)).size, 0) / 1e6;
   console.log(`  works/e by type: ${JSON.stringify(types)}; works/i ${size("i").toFixed(1)} MB in ${I.length} shards, works/e ${size("e").toFixed(1)} MB in ${X.length}`);
-  console.log("  biggest: " + [...records].map(([q, r]) => [q, dots(r)]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([q, n]) => `${nameOf(q)} ${n}`).join(", "));
+  console.log("  biggest Roots: " + [...records].map(([q, r]) => [q, dots(r)]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([q, n]) => `${nameOf(q)} ${n}`).join(", "));
   const show = (q, r) => {
     const ms = r[0].map(([m, roles]) => `${nameOf("Q" + m)} (${[...roles].map(c => ROLES.find(x => x[1] === c)[2]).join(", ")})`);
     console.log(`\n${nameOf(q)} (${q}, ${works.get(q).year}): ${ms.length} makers: ${ms.slice(0, 12).join("; ")}${ms.length > 12 ? " ..." : ""}`);
@@ -268,11 +317,20 @@ function main(raw, peopleRaw) {
     if (r[1].length) console.log("  earlier: " + r[1].map(([x, c]) => `${nameOf("Q" + x)} (${HOWS.find(h => h[1] === c)[2]})`).join("; "));
     if (r[2].length) console.log("  genres: " + r[2].map(([x]) => { const k = e.get("Q" + x); return `${k[1]} ${k[2]}${k[5] ? ` ← ${e.get("Q" + k[5][0])?.[1]} ${e.get("Q" + k[5][0])?.[2]}` : ""}`; }).join("; "));
   };
+  const yearOf = x => catalog.get("Q" + x)?.year ?? e.get("Q" + x)?.[2];
+  const showLater = (q, r) => console.log(`  later (${r[3].length}): ` + r[3].slice(0, 12).map(([x, c]) => `${nameOf("Q" + x)} ${yearOf(x)} (${c})`).join("; ") + (r[3].length > 12 ? " ..." : ""));
+  const find = name => [...works.keys()].filter(w => catalog.get(w).name === name).sort((a, b) => catalog.get(b).s - catalog.get(a).s)[0];
   for (const name of ["Bohemian Rhapsody", "Thriller", "Inception", "The Godfather", "Mona Lisa", "Tetris", "Harry Potter and the Chamber of Secrets", "Toy Story 2"]) {
-    const q = [...works.keys()].filter(w => catalog.get(w).name === name).sort((a, b) => catalog.get(b).s - catalog.get(a).s)[0];
+    const q = find(name), r = q && records.get(q);
     if (!q) console.log(`\n${name}: not a catalog work`);
-    else if (!records.has(q)) console.log(`\n${name} (${q}): no Roots chart`);
-    else show(q, records.get(q));
+    else if (!r || !roots(r)) console.log(`\n${name} (${q}): no Roots chart`);
+    else show(q, r);
+    if (r?.[3]) showLater(q, r);
+  }
+  for (const name of ["Pride and Prejudice", "Harry Potter and the Philosopher's Stone", "The Lord of the Rings", "Star Wars", "Frankenstein", "Dracula"]) {
+    const q = find(name), r = q && records.get(q);
+    console.log(`\n${name} (${q}, ${q && works.get(q).year}): ${r?.[3] ? "" : "no What it inspired chart"}`);
+    if (r?.[3]) showLater(q, r);
   }
 }
 

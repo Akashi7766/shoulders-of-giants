@@ -1,7 +1,7 @@
-// Downloads what Wikidata says about the catalog's creative works, for their Roots charts (tools/build-works.js): who made
-// them, what they drew on, their genres, and the people, groups, genres and other works those point at (public-domain CC0
-// data, via QLever). One TSV per step in <outdir>; a finished step is skipped and every batch is saved as it arrives
-// (<file>.<n>.part), so the script can be re-run after an interruption.
+// Downloads what Wikidata says about the catalog's creative works, for their Roots and What it inspired charts
+// (tools/build-works.js): who made them, what they drew on, their genres, the later works that drew on them, and the people,
+// groups, genres and other works those point at (public-domain CC0 data, via QLever). One TSV per step in <outdir>; a finished
+// step is skipped and every batch is saved as it arrives (<file>.<n>.part), so the script can be re-run after an interruption.
 // One query per property and batch of 50,000 ids: a query with many OPTIONALs multiplies rows (20 actors × 5 producers ...),
 // and a BIND or UNION makes QLever read the whole property for every batch.
 // Usage: node tools/fetch-works.js <outdir> <people-raw-dir> [--dry]
@@ -25,6 +25,7 @@ const SERIES = new Set(["film", "tv", "book", "game", "comic"]); // "follows" an
 const WHO = ["P175", "P86", "P676", "P162", "P57", "P58", "P161", "P50", "P170", "P178", "P287", "P110", "P943"];
 // based on, inspired by, samples, follows; genre (music only), art movement (paintings only)
 const LINK = { P144: () => true, P941: () => true, P5707: () => true, P155: c => SERIES.has(c), P136: c => c === "music", P135: c => c === "painting" };
+const HOWS = ["P144", "P941", "P5707", "P155"]; // the links between works, read backwards for What it inspired
 const CATALOG = path.join(__dirname, "..", "catalog");
 
 // kind index -> category, and every catalog item: "Q<n>" -> kind index
@@ -62,6 +63,7 @@ const Q = {
     OPTIONAL { ?x @en@schema:description ?d } OPTIONAL { ?x wdt:P569 ?b } OPTIONAL { ?x wdt:P570 ?y } OPTIONAL { ?x wdt:P571 ?f }
     OPTIONAL { ?x wdt:P576 ?u } OPTIONAL { ?x wdt:P577 ?pd } OPTIONAL { ?x wdt:P580 ?st } OPTIONAL { ?x wdt:P18 ?im } }
     GROUP BY ?x ?l ?m ?d ?s`,
+  rev: p => vals => `SELECT ?x ?v WHERE { ${vals.replace("VALUES ?x", "VALUES ?v")} ?x wdt:${p} ?v }`, // what points at the batch
   cls: vals => `SELECT ?x ?c WHERE { ${vals} ?x wdt:P31 ?c }`,
   en: vals => `SELECT ?x WHERE { ${vals} ?a schema:about ?x . ?a schema:isPartOf <https://en.wikipedia.org/> }`,
   members: vals => `SELECT ?x ?v WHERE { ${vals} ?x wdt:P527 ?v }`,
@@ -161,5 +163,14 @@ if (require.main === module) (async () => {
   await entities("2", second);
   const classes = new Set([...rows("work-cls"), ...rows("work-cls2")].map(r => r[1]).filter(q => QID.test(q)));
   await step("work-clslabel", async f => join(f, await batched(f, "work-clslabel", [...classes], Q.label), "?c\t?l"));
+
+  // What it inspired: the works that point back at one (based on it, inspired by it, sampling it, its sequel; rows ?later ?p ?work),
+  // and the later works outside the catalog that aren't known yet
+  await step("work-later", f => perProp(f, "work-later", Object.keys(LINK).filter(p => HOWS.includes(p)).map(p => [p, Q.rev(p)]), p => ids.filter(q => LINK[p](works.get(q)))));
+  const seen = new Set([...rows("work-ent"), ...rows("work-ent2")].map(r => r[0]));
+  await entities("3", new Set(rows("work-later").map(r => r[0]).filter(q => QID.test(q) && !inCatalog(q) && !people.has(q) && !seen.has(q))));
+  const labelled = new Set(rows("work-clslabel").map(r => r[0]));
+  const classes3 = new Set(rows("work-cls3").map(r => r[1]).filter(q => QID.test(q) && !labelled.has(q)));
+  await step("work-clslabel3", async f => join(f, await batched(f, "work-clslabel3", [...classes3], Q.label), "?c\t?l"));
   if (!dry) console.log("done");
 })().catch(e => { console.error(e.message); process.exit(1); });
