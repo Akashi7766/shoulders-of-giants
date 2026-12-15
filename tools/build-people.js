@@ -1,5 +1,6 @@
 // Builds the People section from the person-*.tsv tables that tools/fetch-wikidata.js downloads (step "person"):
-//   people/meta.json         counts, shard layout, the featured people [[qid number, name, portrait, born, died]]
+//   people/meta.json         counts (fields: people per field), shard layout, the featured people [[qid number, name, portrait, born, died]]
+//   people/k/<field>.json    Browse: the field's 100 best known [[qid number, name, born, died, portrait, short description]]
 //   people/s/<prefix>_.json  search shards: [qid number, name, born, died, Wikipedias, field, other names?, short description?],
 //                            best known first (trailing zeros left out)
 //   people/i/<n>.json        records by qid number % SHARDS: [name, born, died, portrait (0 = none), description (0 = none),
@@ -289,16 +290,23 @@ const featured = PEOPLE_FEATURED.map(q => {
   return [k, rec[0], rec[3], rec[1], rec[2]];
 });
 
+// ---------- browse: each field's best known ----------
+const BROWSE = 100, browse = PEOPLE_LANES.map(() => []), fields = PEOPLE_LANES.map(() => 0);
+for (const r of records.values()) fields[r[5]]++;
+const undated = d => d.replace(/\s*\([^()]*\d[^()]*\)/g, ""); // "physicist (1879–1955)": the card shows the dates already
+for (const k of people) { const r = records.get(k), b = browse[r[5]]; if (b.length < BROWSE) b.push([k, r[0], r[1], r[2], r[3], r[4] && undated(r[4]) ? short(undated(r[4])) : 0]); }
+
 // ---------- write ----------
 fs.rmSync(OUT, { recursive: true, force: true });
-for (const d of ["s", "i"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
+for (const d of ["s", "i", "k"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 let bytes = 0;
 const write = (file, data) => { const s = JSON.stringify(data); bytes += Buffer.byteLength(s); fs.writeFileSync(path.join(OUT, file), s); };
 for (const [key, list] of shards) write(`s/${key}_.json`, list);
 const byShard = new Map();
 for (const [k, rec] of records) (byShard.get(k % SHARDS) || byShard.set(k % SHARDS, {}).get(k % SHARDS))[k] = rec;
 for (const [n, obj] of byShard) write(`i/${n}.json`, obj);
-write("meta.json", { count: records.size, shards: SHARDS, split: [...split].sort(), featured });
+browse.forEach((list, i) => write(`k/${i}.json`, list));
+write("meta.json", { count: records.size, shards: SHARDS, split: [...split].sort(), featured, fields });
 
 // ---------- report ----------
 const pct = (n, of) => `${(100 * n / of).toFixed(1)}%`, N = records.size;
@@ -306,6 +314,7 @@ const linked = people.filter(k => Object.keys(records.get(k)[9]).length).length;
 console.log(`\n${N} people: ${linked} with links, ${N - linked} makers with none (${fromCatalog} only in the catalog); ${info.size - N + fromCatalog} without a name left out`);
 console.log(`links kept: ${Object.entries(linkCount).map(([k, n]) => `${k} ${n}`).join(", ")}; dropped: ${report.self || 0} to themselves, ${report.late || 0} parents born after their child`);
 console.log(`fields: ${PEOPLE_LANES.map((l, i) => `${l.name} ${pct(fieldCount.get(i) || 0, N)}`).join(", ")}`);
+console.log(`browse, best known: ${PEOPLE_LANES.map((l, i) => `${l.name}: ${browse[i].slice(0, 4).map(e => e[1]).join(", ")}`).join("; ")}`);
 console.log(`worked with: ${ww.size} people, ${[...ww.values()].reduce((s, l) => s + l.length, 0)} names; ` +
   [35820, 7186, 8743, 1203].filter(k => ww.has(k)).map(k => `${nameOf(k)}: ${ww.get(k).slice(0, 5).map(([o, t]) => `${nameOf(o)} (${t})`).join(", ")}`).join("; "));
 const unmapped = new Map();
