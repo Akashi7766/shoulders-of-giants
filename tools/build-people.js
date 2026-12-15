@@ -3,9 +3,11 @@
 //   people/s/<prefix>_.json  search shards: [qid number, name, born, died, Wikipedias, field, other names?, short description?],
 //                            best known first (trailing zeros left out)
 //   people/i/<n>.json        records by qid number % SHARDS: [name, born, died, portrait (0 = none), description (0 = none),
-//                            field (index in PEOPLE_LANES), Wikipedias, sex (0, "m", "f"), things made (catalog/p), links]
+//                            field (index in PEOPLE_LANES), Wikipedias, sex (0, "m", "f"), things made (catalog/p), links,
+//                            worked with (left out when nobody)]
 //   links: { p: parents, t: teachers, a: doctoral advisors, i: influences, c: children, s: students, u: doctoral students,
 //            n: influenced, w: spouses and partners, b: siblings }, each a list of qid numbers, best known first
+//   worked with: [[qid number, the thing they share: a catalog qid number or a hand-made chart id]], best known first, up to 20
 // Usage: node tools/build-people.js <raw-dir>     (--test: check the link and field rules on a tiny example)
 "use strict";
 const fs = require("fs"), path = require("path"), assert = require("assert");
@@ -41,6 +43,26 @@ function linksOf(rows, born, report = {}) {
     for (const y of [...o.c || [], ...o.s || [], ...o.u || []]) o.n?.delete(y);
   }
   return L;
+}
+
+// ---------- worked with: people credited on the same things ----------
+// credits: person -> the things and hand-made charts they are credited with, in their own order (catalog/p). Returns person ->
+// [[other, the first thing they share]], the best known first, up to 20. It isn't teamwork when their lives can't have overlapped
+// (Cayley and the Wright brothers), nor when the thing was made outside either's working life (a 2018 album of Bach and Vivaldi);
+// a missing year or date is given the benefit.
+const overlap = ([b1, d1], [b2, d2]) => b1 == null || b2 == null || (b1 <= (d2 ?? b2 + 90) && b2 <= (d1 ?? b1 + 90));
+const during = (y, [b, d]) => y == null || ((b == null || y >= b + 10) && (d == null || y <= d + 2));
+function workedWith(credits, fameOf, lifeOf, yearOf = () => null, most = 20) {
+  const by = new Map();
+  for (const [k, list] of credits) for (const t of list) push(by, t, k);
+  const out = new Map();
+  for (const [k, list] of credits) {
+    const co = new Map();
+    for (const t of list) for (const o of by.get(t)) if (o !== k && !co.has(o) && overlap(lifeOf(k), lifeOf(o))
+      && during(yearOf(t), lifeOf(k)) && during(yearOf(t), lifeOf(o))) co.set(o, t);
+    if (co.size) out.set(k, [...co].sort((a, b) => fameOf(b[0]) - fameOf(a[0]) || a[0] - b[0]).slice(0, most));
+  }
+  return out;
 }
 
 // ---------- fields: what they did, from their description, else their occupations ----------
@@ -146,6 +168,13 @@ if (process.argv[2] === "--test") {
   assert.strictEqual(personField([ARISTOCRAT], fieldOf), F("p-rule"));
   assert.strictEqual(personField([13], fieldOf), OTHER);
   assert.strictEqual(personField([], fieldOf), OTHER);
+  const life = { 1: [1867, 1912], 2: [1871, 1948], 3: [1900, null], 4: [1773, 1857], 5: [null, null] }, fame = { 1: 5, 2: 9, 3: 1, 4: 7, 5: 0 };
+  const ww = workedWith(new Map([[1, ["airplane", 10]], [2, ["airplane"]], [3, [10]], [4, ["airplane"]], [5, [10, "airplane"]]]), k => fame[k], k => life[k]);
+  assert.deepStrictEqual(ww.get(1), [[2, "airplane"], [3, 10], [5, "airplane"]]); // best known first; Cayley (4) lived too early
+  assert.deepStrictEqual(ww.get(4), [[5, "airplane"]]); // no dates: given the benefit
+  assert.strictEqual(workedWith(new Map([[1, [10]], [2, [10]], [3, [10]]]), () => 0, () => [], () => null, 1).get(3).length, 1); // up to "most"
+  const bach = workedWith(new Map([[1, [7, 8]], [2, [7, 8]]]), () => 0, k => [[1685, 1750], [1678, 1741]][k - 1], t => ({ 7: 2018, 8: 1720 })[t]);
+  assert.deepStrictEqual(bach.get(1), [[2, 8]]); // not the 2018 album: the thing made in both their lifetimes
   console.log("build-people self-check OK");
   process.exit(0);
 }
@@ -161,7 +190,7 @@ for (const [q, l, m, d, b, x, sex, img, s] of read("info")) {
   const y = v => v === "" || +v > 2026 ? null : histYear(+v);
   info.set(qn(q), { l, m, d, born: y(b), died: y(x), sex: sex || 0, img: img ? img.replace(/%20/g, "_") : 0, s: +s || 0 });
 }
-const nameOf = k => info.get(k).l || info.get(k).m || null;
+const nameOf = k => info.get(k)?.l || info.get(k)?.m || null;
 const fame = k => info.get(k)?.s || 0;
 const report = {};
 const L = linksOf(read("links").filter(([a, , b]) => info.has(qn(a)) && info.has(qn(b))), new Map([...info].map(([k, p]) => [k, p.born])), report);
@@ -171,9 +200,14 @@ for (const k of titled) push(occ, k, ARISTOCRAT);
 const up = new Map();
 for (const [c, p] of read("occup")) if (/^Q\d+$/.test(p)) push(up, qn(c), qn(p));
 const fieldOf = occFields(up);
-const made = new Map(), CATP = path.join(__dirname, "..", "catalog", "p");
-for (const f of fs.readdirSync(CATP)) for (const [k, [, , , , charts = [], things = [], more = 0]] of Object.entries(JSON.parse(fs.readFileSync(path.join(CATP, f), "utf8"))))
+const made = new Map(), credits = new Map(), catp = new Map(), thingYear = new Map(), CATP = path.join(__dirname, "..", "catalog", "p");
+for (const f of fs.readdirSync(CATP)) for (const [k, r] of Object.entries(JSON.parse(fs.readFileSync(path.join(CATP, f), "utf8")))) {
+  const [, , , , charts = [], things = [], more = 0] = r;
   made.set(+k, charts.length + things.length + more);
+  credits.set(+k, [...charts, ...things.map(t => t[0])]); // hand-made charts first: the best known
+  for (const [q, , y] of things) if (y != null) thingYear.set(q, y);
+  catp.set(+k, r);
+}
 
 // ---------- records ----------
 const people = [...info.keys()].filter(k => nameOf(k)).sort((a, b) => fame(b) - fame(a) || a - b); // best known first
@@ -188,6 +222,10 @@ for (const k of people) {
   fieldCount.set(field, (fieldCount.get(field) || 0) + 1);
   records.set(k, [name, p.born, p.died, p.img, p.d || 0, field, p.s, p.sex, made.get(k) || 0, links]);
 }
+let fromCatalog = 0; // a maker the download lost (merged on Wikidata since) still gets a page, so every person card opens one
+for (const [k, [name, img, born = null, died = null]] of catp) if (!records.has(k)) { records.set(k, [name, born, died, img || 0, 0, OTHER, 0, 0, made.get(k), {}]); fromCatalog++; }
+const ww = workedWith(new Map([...credits].filter(([k]) => records.has(k))), fame, k => records.get(k).slice(1, 3), t => thingYear.get(t));
+for (const [k, list] of ww) records.get(k)[10] = list;
 
 // ---------- search shards, as tools/build-life.js makes them ----------
 const words = s => { // search words: folded, apostrophes dropped, hyphenated words and initials also joined ("J. S. Bach": js)
@@ -265,9 +303,11 @@ write("meta.json", { count: records.size, shards: SHARDS, split: [...split].sort
 // ---------- report ----------
 const pct = (n, of) => `${(100 * n / of).toFixed(1)}%`, N = records.size;
 const linked = people.filter(k => Object.keys(records.get(k)[9]).length).length;
-console.log(`\n${N} people: ${linked} with links, ${N - linked} makers with none; ${info.size - N} without a name left out`);
+console.log(`\n${N} people: ${linked} with links, ${N - linked} makers with none (${fromCatalog} only in the catalog); ${info.size - N + fromCatalog} without a name left out`);
 console.log(`links kept: ${Object.entries(linkCount).map(([k, n]) => `${k} ${n}`).join(", ")}; dropped: ${report.self || 0} to themselves, ${report.late || 0} parents born after their child`);
 console.log(`fields: ${PEOPLE_LANES.map((l, i) => `${l.name} ${pct(fieldCount.get(i) || 0, N)}`).join(", ")}`);
+console.log(`worked with: ${ww.size} people, ${[...ww.values()].reduce((s, l) => s + l.length, 0)} names; ` +
+  [35820, 7186, 8743, 1203].filter(k => ww.has(k)).map(k => `${nameOf(k)}: ${ww.get(k).slice(0, 5).map(([o, t]) => `${nameOf(o)} (${t})`).join(", ")}`).join("; "));
 const unmapped = new Map();
 for (const k of people) if (records.get(k)[5] === OTHER) for (const o of occ.get(k) || []) unmapped.set(o, (unmapped.get(o) || 0) + 1);
 const occLabel = new Map(fs.existsSync(path.join(RAW, "person-occlabel.tsv")) ? read("occlabel").map(([q, l]) => [qn(q), l]) : []);
