@@ -26,6 +26,7 @@ const WHO = ["P175", "P86", "P676", "P162", "P57", "P58", "P161", "P50", "P170",
 // based on, inspired by, samples, follows; genre (music only), art movement (paintings only)
 const LINK = { P144: () => true, P941: () => true, P5707: () => true, P155: c => SERIES.has(c), P136: c => c === "music", P135: c => c === "painting" };
 const HOWS = ["P144", "P941", "P5707", "P155"]; // the links between works, read backwards for What it inspired
+const ADULT = "porn|hentai|eroge|sexploitation|pink film"; // genres and classes of later works that are left out
 const CATALOG = path.join(__dirname, "..", "catalog");
 
 // kind index -> category, and every catalog item: "Q<n>" -> kind index
@@ -69,6 +70,7 @@ const Q = {
   members: vals => `SELECT ?x ?v WHERE { ${vals} ?x wdt:P527 ?v }`,
   memberOf: vals => `SELECT ?x ?v WHERE { ${vals} ?v wdt:P463 ?x }`, // asked from the member's side
   label: vals => `SELECT ?x ?l WHERE { ${vals} ?x @en@rdfs:label ?l }`,
+  adult: p => vals => `SELECT ?x ?v WHERE { ${vals} ?x wdt:${p} ?v . ?v @en@rdfs:label ?l FILTER(REGEX(?l, "${ADULT}", "i")) }`,
 };
 
 let dry = false;
@@ -172,5 +174,8 @@ if (require.main === module) (async () => {
   const labelled = new Set(rows("work-clslabel").map(r => r[0]));
   const classes3 = new Set(rows("work-cls3").map(r => r[1]).filter(q => QID.test(q) && !labelled.has(q)));
   await step("work-clslabel3", async f => join(f, await batched(f, "work-clslabel3", [...classes3], Q.label), "?c\t?l"));
+  // later works whose genre or class is pornography: porn parodies are "based on" famous works, and are left out (rows ?w ?p ?v)
+  const laterIds = rows("work-later").map(r => r[0]).filter(q => QID.test(q));
+  await step("work-adult", f => perProp(f, "work-adult", ["P136", "P31"].map(p => [p, Q.adult(p)]), () => laterIds));
   if (!dry) console.log("done");
 })().catch(e => { console.error(e.message); process.exit(1); });

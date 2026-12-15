@@ -20,8 +20,9 @@ const ROLES = [["P175", "s", "performer"], ["P57", "r", "director"], ["P50", "w"
   ["P178", "v", "developer"], ["P86", "o", "composer"], ["P676", "l", "lyricist"], ["P58", "n", "screenwriter"],
   ["P287", "d", "designer"], ["P943", "g", "programmer"], ["P110", "j", "illustrator"], ["P162", "q", "producer"], ["P161", "x", "actor"]];
 const ROLE = Object.fromEntries(ROLES.map(([p, c]) => [p, c])), ORDER = ROLES.map(r => r[1]);
-// how an earlier work feeds in, strongest first; "f" is also the one before it in its series
-const HOWS = [["P144", "b", "based on"], ["P941", "i", "inspired by"], ["P5707", "m", "samples"], ["P155", "f", "sequel to"]];
+// how an earlier work feeds in, strongest first; "f" is also the one before it in its series. "Follows", not "sequel to":
+// Wikidata also uses it for an author's next book (Mansfield Park follows Pride and Prejudice)
+const HOWS = [["P144", "b", "based on"], ["P941", "i", "inspired by"], ["P5707", "m", "samples"], ["P155", "f", "follows"]];
 const HOW = Object.fromEntries(HOWS.map(([p, c]) => [p, c])), HOW_ORDER = HOWS.map(h => h[1]);
 const SERIES = new Set(["film", "tv", "book", "game", "comic"]);
 const GENRE = { music: "P136", painting: "P135" };
@@ -42,7 +43,8 @@ const num = q => +q.slice(1);
 //   ents     Map q -> { name, desc, s, born, died, from, to, pub, start, img, en, human, cls: [class q] }
 //   who [w, P, v], link [w, P, v], series [w, s, n], members [g, P, m], infl [g, i], up [g, u]; clsLabel Map class -> label
 //   later [x, P, w]: x is based on, inspired by, samples or follows the catalog work w
-function buildWorks({ works, catalog, people, ents, who, link, series, members, infl, up, clsLabel, later = [] }) {
+//   adult [x, P, v]: x has a pornographic genre or class v, so it is no later work (porn parodies are "based on" famous works)
+function buildWorks({ works, catalog, people, ents, who, link, series, members, infl, up, clsLabel, later = [], adult = [] }) {
   const known = q => people.has(q) || catalog.has(q) || !!ents.get(q)?.name;
   const where = q => people.has(q) ? "p" : catalog.has(q) ? "c" : "e";
   const sOf = q => people.get(q)?.s ?? catalog.get(q)?.s ?? ents.get(q)?.s ?? 0;
@@ -62,6 +64,7 @@ function buildWorks({ works, catalog, people, ents, who, link, series, members, 
   for (const [w, p, v] of link) push(linkOf, w, [p, v]);
   const laterOf = new Map();
   for (const [x, p, w] of later) push(laterOf, w, [p, x]);
+  const porn = new Set(adult.map(r => r[0]));
 
   // the one before each work in its series, among the catalog's works (a list of the best films is not a series)
   const listy = s => (ents.get(s)?.cls || []).some(c => LISTY.test(clsLabel.get(c) || ""));
@@ -110,7 +113,7 @@ function buildWorks({ works, catalog, people, ents, who, link, series, members, 
     // later works (What it inspired): based on it, inspired by it, sampling it, and (films, TV, books, games, comics) its sequel or
     // the next one in its series; dated, not before the work; no people or lists. Sequels first, then the best-known
     const after = new Map();
-    const take = (x, c) => { if (x !== w && !after.has(x) && !how.has(x) && known(x) && !human(x) && !listy(x) && yearOf(x) != null && before(year, yearOf(x))) after.set(x, c); };
+    const take = (x, c) => { if (x !== w && !after.has(x) && !how.has(x) && !porn.has(x) && known(x) && !human(x) && !listy(x) && yearOf(x) != null && before(year, yearOf(x))) after.set(x, c); };
     const back = (laterOf.get(w) || []).filter(([p]) => HOW[p] && (p !== "P155" || SERIES.has(cat)));
     back.sort((a, b) => HOW_ORDER.indexOf(HOW[a[0]]) - HOW_ORDER.indexOf(HOW[b[0]]));
     for (const [p, x] of back) take(x, HOW[p]);
@@ -187,9 +190,10 @@ function test() {
   // later works of the book Q6 (1990): a film, one dated before it, one undated, a person, one both based on and inspired by it,
   // its sequel; and one "following" the song Q1, which has no sequels
   ent(80, { pub: 1995, s: 50, cls: [Q(902)] }); ent(81, { pub: 1985 }); ent(82, {}); ent(83, { human: true, born: 1995 });
-  ent(84, { pub: 2000, s: 70 }); ent(85, { pub: 1992, s: 1 }); ent(86, { pub: 1980 });
+  ent(84, { pub: 2000, s: 70 }); ent(85, { pub: 1992, s: 1 }); ent(86, { pub: 1980 }); ent(87, { pub: 2005, s: 99 }); // Q87: a porn parody
   const later = [[Q(80), "P144", Q(6)], [Q(81), "P941", Q(6)], [Q(82), "P144", Q(6)], [Q(83), "P144", Q(6)], [Q(84), "P941", Q(6)],
-    [Q(84), "P144", Q(6)], [Q(85), "P155", Q(6)], [Q(86), "P155", Q(1)]];
+    [Q(84), "P144", Q(6)], [Q(85), "P155", Q(6)], [Q(86), "P155", Q(1)], [Q(87), "P144", Q(6)]];
+  const adult = [[Q(87), "P136", Q(950)]];
   const who = [[Q(1), "P86", Q(10)], [Q(1), "P676", Q(10)], [Q(1), "P175", Q(20)], [Q(1), "P162", Q(11)], [Q(1), "P175", Q(999)],
     ...[...Array(45)].map((_, i) => [Q(2), "P161", Q(100 + i)]), ...[...Array(15)].map((_, i) => [Q(2), "P162", Q(200 + i)]),
     [Q(2), "P57", Q(100)]];
@@ -201,7 +205,7 @@ function test() {
   const infl = [[Q(20), Q(21)], [Q(20), Q(22)], [Q(20), Q(23)]], up = [[Q(40), Q(70)], [Q(44), Q(41)], [Q(70), Q(71)]];
   catalog.set(Q(71), { name: "Popular music", year: 1900, s: 80 });
   const clsLabel = new Map([[Q(900), "Wikimedia list article"], [Q(901), "music genre"], [Q(902), "feature film"]]);
-  const { records, e } = buildWorks({ works, catalog, people, ents, who, link, series, members, infl, up, clsLabel, later });
+  const { records, e } = buildWorks({ works, catalog, people, ents, who, link, series, members, infl, up, clsLabel, later, adult });
   const [m1, w1, g1] = records.get(Q(1)), [m2, w2] = records.get(Q(2));
   // a person credited twice is one dot with both roles; nobody born after the work; unknown ids left out
   assert.deepStrictEqual(m1, [[20, "s", "e"], [10, "ol", "p"]]);
@@ -217,8 +221,9 @@ function test() {
   // later works: the next one in its series; a work with only later works has a record too
   assert.deepStrictEqual(records.get(Q(3)), [[], [], [], [[4, "f", "c"]]]);
   assert.deepStrictEqual(records.get(Q(4))[3], [[2, "f", "c"]]);
-  // the sequel first, then best-known; based on wins over inspired by; none dated before, undated, people; no sequels of a song
+  // the sequel first, then best-known; based on wins over inspired by; none dated before, undated, people, porn; no sequels of a song
   assert.deepStrictEqual(records.get(Q(6)), [[], [], [], [[85, "f", "e"], [84, "b", "e"], [80, "b", "e"]]]);
+  assert.ok(!e.has(Q(87)), "a work left out has no works/e record");
   assert.strictEqual(records.get(Q(1)).length, 3);
   assert.deepStrictEqual(e.get(Q(80)), ["w", "e80", 1995, 0, 50, 0, 0, "film"]);
   // "follows" is not used on music; genres only on music (dated, not after the work, at most 3), movements only on paintings
@@ -274,7 +279,7 @@ function main(raw, peopleRaw) {
   }
   const input = { works, catalog, people, ents, who: rows("work-who"), link: rows("work-link"), series: rows("work-series"),
     members: rows("work-member"), infl: rows("work-infl"), up: rows("work-up"), clsLabel: new Map([...rows("work-clslabel"), ...rows("work-clslabel3")]),
-    later: rows("work-later") };
+    later: rows("work-later"), adult: rows("work-adult") };
   const { records, e } = buildWorks(input);
 
   const dir = path.join(root, "works"), SIZE = 20000;
