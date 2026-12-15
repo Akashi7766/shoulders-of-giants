@@ -1353,9 +1353,25 @@ async function openBrowse() {
     }
   };
   body.replaceChildren();
-  const parts = [["Hand-made charts", LANES, INVENTIONS], ["Living things", LIFE_LANES, LIVING]], groups = el("div");
+  const parts = [["Hand-made charts", LANES, INVENTIONS], ["Living things", LIFE_LANES, LIVING]], groups = el("div"), folk = el("div");
+  if (tab === "people") body.append(folk); // people first on their own tab, else after the living things
   for (const p of tab === "life" ? parts.reverse() : parts) { section(...p); if (p[2] === LIVING) body.append(groups); }
+  if (tab !== "people") body.append(folk);
   if (!$("browse").open) $("browse").showModal();
+  peopleMeta().then(m => { // people, by field: each opens its best known
+    if (!m.fields) return;
+    const grid = el("div", "b-grid");
+    PEOPLE_LANES.forEach((l, i) => {
+      if (!m.fields[i]) return;
+      const b = el("button");
+      b.type = "button";
+      b.dataset.pfield = i;
+      b.append(el("i", "", l.icon), l.name, el("small", "", m.fields[i].toLocaleString("en")));
+      grid.append(b);
+    });
+    folk.append(el("h3", "w-sec", `People, by field (${m.count.toLocaleString("en")})`),
+      el("p", "w-note", "Charts built automatically from Wikidata. Each field lists its best-known people; search finds the rest."), grid);
+  }).catch(() => {});
   lifeMeta().then(m => { // the rest of the living things, by group
     const grid = el("div", "b-grid");
     for (const [g, name, count, icon] of m.groups || []) {
@@ -1400,6 +1416,19 @@ $("browse-body").addEventListener("click", async e => { // one group of living t
   for (const x of list) grid.append(lifeCard(x, g[3]));
   $("browse-body").replaceChildren(back, el("h3", "w-sec", `${g[1]} (${g[2].toLocaleString("en")})`),
     el("p", "w-note", `The ${list.length} best-known. Search to find the other ${(g[2] - list.length).toLocaleString("en")}.`), grid);
+  $("browse").scrollTop = 0;
+});
+$("browse-body").addEventListener("click", async e => { // one field of people: its best known
+  const b = e.target.closest("[data-pfield]");
+  if (!b) return;
+  const i = +b.dataset.pfield, m = await peopleMeta().catch(() => null), list = await getJSON(`people/k/${i}.json`).catch(() => null);
+  if (!m || !list) return;
+  const back = el("button", "btn plain", "← Browse"), grid = el("div", "r-list");
+  back.type = "button";
+  back.onclick = openBrowse;
+  for (const [q, name, born, died, img, desc] of list) grid.append(kinCard(q, [name, born, died, img], [lifeOf(born, died), desc].filter(Boolean).join(" · ")));
+  $("browse-body").replaceChildren(back, el("h3", "w-sec", `${PEOPLE_LANES[i].name} (${m.fields[i].toLocaleString("en")})`),
+    el("p", "w-note", list.length < m.fields[i] ? `The ${list.length} best-known. Search to find the other ${(m.fields[i] - list.length).toLocaleString("en")}.` : "All of them, best-known first."), grid);
   $("browse").scrollTop = 0;
 });
 $("browse-body").addEventListener("click", async e => { // one kind: its best-known things
