@@ -253,7 +253,7 @@ button { font: inherit; color: inherit; }
 .w-person h4 { margin: 0 0 3px; font: 600 15px/1.3 var(--ui); }
 .w-person button { padding: 0; border: 0; background: none; color: var(--text-2); font: 13px/1.5 var(--ui); text-align: left; cursor: pointer; }
 .w-person .w-name { color: var(--text); font: inherit; }
-button.pp { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+a.pp { color: inherit; }
 .pe-head { display: flex; align-items: center; gap: 14px; margin: 18px 0 0; }
 .pe-head .pp-face { width: 64px; height: 64px; }
 .pe-life { margin: 0; font: 13px/1.5 var(--mono); color: var(--text-3); }
@@ -271,6 +271,7 @@ button.pp { width: 100%; font: inherit; color: inherit; text-align: left; cursor
 .r-list img, .r-list i { grid-row: span 2; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: rgba(255, 255, 255, .05); font: normal 22px/44px var(--emoji); text-align: center; }
 .r-list b { overflow: hidden; font: 600 14px/1.35 var(--ui); text-overflow: ellipsis; white-space: nowrap; }
 .r-list small { font: 12px/1.4 var(--mono); color: var(--text-3); }
+.r-list .pp-face { grid-row: span 2; width: 44px; height: 44px; border-radius: 50%; font: 600 14px/44px var(--ui); text-align: center; }
 .w-note { margin: 14px 0 0; font-size: 14px; line-height: 1.55; color: var(--text-3); }
 
 /* ---------- watch it grow ---------- */
@@ -418,7 +419,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
         <div><div class="tc-kicker" id="tc-kicker"></div><h1 class="tc-name" id="tc-name"></h1><p class="tc-stats" id="tc-stats"></p></div>
       </div>
       <div class="tc-line">
-        <nav class="tc-modes" aria-label="Direction"><a id="m-back" href="#/">How we got here</a><a id="m-ahead" href="#/">What it made possible</a><a id="m-rel" href="#/" hidden>Relatives</a></nav>
+        <nav class="tc-modes" aria-label="Direction"><a id="m-back" href="#/">How we got here</a><a id="m-ahead" href="#/">What it made possible</a><a id="m-fam" href="#/" hidden>Family</a><a id="m-rel" href="#/" hidden>Relatives</a></nav>
         <button class="btn tc-share" id="share" type="button" aria-label="Share a link to this chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="wide">Share</span></button>
       </div>
       <div class="tc-short" id="tc-short"></div>
@@ -831,7 +832,7 @@ function lifeCard([q, name, rank, img], icon) { // a picture (or icon), the name
   if (more) a.append(el("small", "", ms ? more : cap(more)));
   return a;
 }
-const markMode = id => { for (const x of ["m-back", "m-ahead", "m-rel"]) $(x).removeAttribute("aria-current"); $(id).setAttribute("aria-current", "page"); };
+const markMode = id => { for (const x of ["m-back", "m-ahead", "m-fam", "m-rel"]) $(x).removeAttribute("aria-current"); $(id).setAttribute("aria-current", "page"); };
 async function openRelatives(n) { // its own members, then its group's other members, then up to two groups further up: 40 in all
   const h = location.hash, body = $("rel-body");
   $("rel-title").textContent = "Relatives: " + n.name;
@@ -870,9 +871,9 @@ async function openRelatives(n) { // its own members, then its group's other mem
   });
   body.append(el("p", "w-note", take.some(Boolean) ? "The best-known first. Search finds the rest." : "No relatives on the map yet."));
 }
-$("person").addEventListener("close", () => { // a person's Work closed: back to their chart
-  if ($("person").open || !/\/work(\?|$)/.test(location.hash)) return;
-  history.replaceState(null, "", location.hash.replace(/\/work(?=\?|$)/, ""));
+$("person").addEventListener("close", () => { // a person's Family or Work closed: back to their chart
+  if ($("person").open || !/\/(work|family)(\?|$)/.test(location.hash)) return;
+  history.replaceState(null, "", location.hash.replace(/\/(work|family)(?=\?|$)/, ""));
   if (chart) markMode(chart.ahead ? "m-ahead" : "m-back");
 });
 $("rel").addEventListener("close", () => { // back to the chart: the address and the pills say so
@@ -967,18 +968,61 @@ function combobox(input, list, onPick) {
 }
 const open = n => { location.hash = "#/" + n.id; };
 
-// ---------- people: everything a person is credited with ----------
-// record: [name, portrait, born, died, hand-made chart ids, [[qid number, name, year, kind index, role]], how many more]
+// ---------- a person's Family and Work panels (#/people/Q1/family, #/people/Q1/work), over their chart ----------
 const lifeOf = (born, died) => born == null ? (died == null ? "" : `died ${fmtYear(died)}`) : died == null ? `born ${fmtYear(born)}` : `${fmtYear(born)}–${fmtYear(died)}`;
-async function openPerson(id) {
-  const m = await catMeta().catch(() => null);
-  if (!m?.pshards) return;
-  const f = +id.slice(1) % m.pshards;
-  if (!CAT.p.has(f)) CAT.p.set(f, getJSON(`catalog/p/${f}.json`).catch(e => { CAT.p.delete(f); throw e; }));
-  const rec = (await CAT.p.get(f).catch(() => ({})))[id.slice(1)];
-  if (!rec) return;
+function panel(title, mode) {
+  $("person-title").textContent = title;
+  $("person-body").replaceChildren(el("p", "w-note", "Loading…"));
+  markMode(mode);
+  if (!$("person").open) $("person").showModal();
+  $("person").scrollTop = 0;
+}
+const panelFailed = (h, what) => { if (location.hash === h) $("person-body").replaceChildren(el("p", "w-note", `Couldn’t load ${what}. Check your connection and try again.`)); };
+function kinCard(q, r, line) { // someone in a panel: face, name and a line; opens their page
+  const a = el("a");
+  a.href = "#/people/Q" + q;
+  a.append(faceEl(r[0], r[3]), el("b", "", r[0]), el("small", "", line));
+  return a;
+}
+const recsOf = async qs => { const rs = await Promise.all(qs.map(q => personRec(q))); return qs.map((q, i) => [q, rs[i]]).filter(([, r]) => r); };
+const FAMILY = [["p", "Parents"], ["w", "Spouses and partners"], ["b", "Brothers and sisters"], ["c", "Children"]];
+const KIN = { p: ["father", "mother", "parent"], b: ["brother", "sister", "sibling"], c: ["son", "daughter", "child"] };
+async function openFamily(n) {
+  const h = location.hash;
+  panel("Family: " + n.name, "m-fam");
+  let groups;
+  try {
+    const links = (await personRec(+n.q.slice(1)))[9];
+    groups = await Promise.all(FAMILY.map(async ([k, title]) => [k, title, await recsOf(links[k] || [])]));
+  } catch { return panelFailed(h, "the family"); }
+  if (location.hash !== h) return; // moved on while it loaded
+  const body = $("person-body"), born = r => r[1] ?? Infinity;
+  body.replaceChildren();
+  for (const [k, title, list] of groups) {
+    if (!list.length) continue;
+    list.sort(([, a], [, b]) => (k === "p" && (b[7] === "m") - (a[7] === "m")) || born(a) - born(b) || 0); // a father first, then the eldest
+    const grid = el("div", "r-list");
+    for (const [q, r] of list) grid.append(kinCard(q, r, [KIN[k]?.[r[7] === "m" ? 0 : r[7] === "f" ? 1 : 2], lifeOf(r[1], r[2])].filter(Boolean).join(" · ")));
+    body.append(el("h3", "w-sec", title), grid);
+  }
+  if (!body.children.length) body.append(el("p", "w-note", "No family of theirs is on record."));
+}
+// What they made (catalog/p record: [name, portrait, born, died, hand-made chart ids, [[qid number, name, year, kind index, role,
+// icon]], how many more]), and Worked with: people credited on the same things (the person's record [10]: [[qid number, the thing]])
+async function openWork(n) {
+  const h = location.hash, q = +n.q.slice(1);
+  panel("Work: " + n.name, "m-rel");
+  let m, rec, shared, co;
+  try {
+    m = await catMeta();
+    const f = q % m.pshards;
+    if (!CAT.p.has(f)) CAT.p.set(f, getJSON(`catalog/p/${f}.json`).catch(e => { CAT.p.delete(f); throw e; }));
+    shared = new Map((await personRec(q))?.[10] || []);
+    [rec, co] = await Promise.all([CAT.p.get(f).then(p => p[q]), recsOf([...shared.keys()])]);
+  } catch { return panelFailed(h, "their work"); }
+  if (location.hash !== h) return;
+  if (!rec) return $("person-body").replaceChildren(el("p", "w-note", "Nothing they made is on this site yet."));
   const [name, img, born, died, charts = [], things = [], more = 0] = rec, body = $("person-body");
-  $("person-title").textContent = name;
   const head = el("div", "pe-head");
   const count = charts.length + things.length + more;
   head.append(faceEl(name, img), el("p", "pe-life", [lifeOf(born, died), `${count.toLocaleString("en")} thing${count === 1 ? "" : "s"} on this site`].filter(Boolean).join(" · ")));
@@ -995,17 +1039,19 @@ async function openPerson(id) {
     list.append(li);
   }
   const wiki = el("a", "pe-wiki", "Read about them on Wikipedia ↗");
-  wiki.href = enwiki(id);
+  wiki.href = enwiki(n.q);
   wiki.target = "_blank";
   wiki.rel = "noopener";
   body.replaceChildren(head);
   if (img) { const c = el("p", "pe-credit"); c.append(creditLink(img, "Portrait")); body.append(c); }
   body.append(el("h3", "w-sec", "What they made or found"), list);
   if (more) body.append(el("p", "w-note", `And ${more.toLocaleString("en")} more, less well known.`));
+  if (co.length) { // each with the first thing they share: its name is in this person's own list
+    const named = new Map([...charts.map(c => [c, byId.get(c)?.name]), ...things.map(t => [t[0], t[1]])]), grid = el("div", "r-list");
+    for (const [o, r] of co) grid.append(kinCard(o, r, named.get(shared.get(o)) || lifeOf(r[1], r[2])));
+    body.append(el("h3", "w-sec", "Worked with"), grid, el("p", "w-note", "People credited on the same things, the best known first."));
+  }
   body.append(wiki);
-  for (const d of document.querySelectorAll("dialog[open]")) d.close();
-  $("person").showModal();
-  $("person").scrollTop = 0;
 }
 
 // ---------- a person's chart: who shaped them (Roots) or whom they shaped (Legacy) ----------
@@ -1020,7 +1066,7 @@ const WORDS = { // what someone was to the person they shaped, and what that per
 function personNode(q, rec, year, when) {
   const [name, , , img, desc, f, , sex, made, links] = rec, lane = PEOPLE_LANES[f] || PEOPLE_LANES[PEOPLE_LANES.length - 1];
   return { id: "people/Q" + q, q: "Q" + q, pp: true, name, icon: lane.icon, img: img || "", lane: lane.id, year, when, sex, made,
-    fwd: FWD.some(k => links[k]), who: "", text: desc ? cap(desc) + (/[.!?]$/.test(desc) ? "" : ".") : "",
+    fwd: FWD.some(k => links[k]), fam: FAMILY.some(([k]) => links[k]), who: "", text: desc ? cap(desc) + (/[.!?]$/.test(desc) ? "" : ".") : "",
     people: [], at: [], needs: {}, users: [], kinds: {}, as: {} };
 }
 const peopleCharts = new Map(); // "people/Q1035" or "people/Q1035/next" -> its person, once loaded
@@ -1623,7 +1669,9 @@ function draw(T, ahead) {
   const wb = T.base || T; // a song, film, book... (the catalog thing): what it has, its Roots, What it inspired
   $("m-ahead").hidden = T.cat ? !wb.later : !!(T.auto || (T.pp && !T.fwd));
   const wk = !!wb.roots; // a song, film, book...: its Roots, and How it was made, the chart of things it hangs off (#/Q1/made)
-  $("m-rel").href = `#/${T.id}/${T.pp ? "work" : wk ? "made" : "relatives"}`; // a person's Work: what they made, in its pop-up
+  $("m-fam").href = `#/${T.id}/family`; // a person's Family and Work: panels over their chart
+  $("m-fam").hidden = !T.fam;
+  $("m-rel").href = `#/${T.id}/${T.pp ? "work" : wk ? "made" : "relatives"}`;
   $("m-rel").hidden = !(T.life || T.pp && T.made || wk);
   $("m-rel").textContent = T.pp ? "Work" : wk ? "How it was made" : "Relatives";
   $("m-back").textContent = T.pp || wk ? "Roots" : T.life ? "Ancestors" : "How we got here";
@@ -1851,14 +1899,10 @@ function faceEl(name, face) { // a face from Wikimedia Commons, or initials
   pic.onerror = () => pic.replaceWith(initials());
   return pic;
 }
-function personCard(name, face, born, died, role, qid, about) { // opens everything they made when we know who they are, else a Wikipedia search
-  let a;
-  if (qid) {
-    a = el("button", "pp");
-    a.type = "button";
-    a.onclick = () => openPerson("Q" + String(qid).replace(/^Q/, ""));
-  } else {
-    a = el("a", "pp");
+function personCard(name, face, born, died, role, qid, about) { // opens their page when we know who they are, else a Wikipedia search
+  const a = el("a", "pp");
+  if (qid) a.href = "#/people/Q" + String(qid).replace(/^Q/, "");
+  else {
     a.href = `https://en.wikipedia.org/w/index.php?title=Special:Search&fulltext=1&search=${encodeURIComponent(`"${name}" ${about}`)}`; // not a jump to a namesake's page
     a.target = "_blank";
     a.rel = "noopener";
@@ -2120,7 +2164,7 @@ $("who-btn").onclick = () => {
 };
 $("who-body").addEventListener("click", e => {
   const p = e.target.closest("[data-person]");
-  if (p) return openPerson(p.dataset.person);
+  if (p) { location.hash = "#/people/" + p.dataset.person; return; }
   const b = e.target.closest("[data-id]");
   if (b) { $("who").close(); select(chart.V.get(b.dataset.id)); }
 });
@@ -2260,7 +2304,8 @@ async function route() {
     if (v()) select(v());
   }
   if (mode === "relatives" && n.life) openRelatives(n);
-  if (mode === "work" && n.pp && n.made) { markMode("m-rel"); openPerson(n.q); }
+  if (mode === "work" && n.pp && n.made) openWork(n);
+  if (mode === "family" && n.pp && n.fam) openFamily(n);
 }
 addEventListener("hashchange", route);
 route();
