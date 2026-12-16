@@ -10,18 +10,26 @@
 //     ["w", name, year, image, Wikipedias, description, en, category] a work, or anything else a work is based on or that drew on
 //                                                                    one; category: film, tv, music, game, book, comic, painting or 0
 //   works/c/<q % cshards>.json { person q: [[work q, roles, year, name, category]] } each person in the People data credited on
-//                              works here: all their works, best known first (their Career chart and Work panel)
+//                              works here: all their works, their main kind of work first, then the rest, each best known
+//                              first (their Career chart and Work panel)
 //   where: "p" the People data, "c" the catalog, "e" works/e. en: 1 if it has an English Wikipedia article. Missing: null
 //   for years, 0 otherwise. Lines run only forward in time: anything dated after the dot it feeds is left out.
 // Usage: node tools/build-works.js <works-raw-dir> <people-raw-dir>     (the raw tables from tools/fetch-works.js and the
 //        People download), or node tools/build-works.js --test
 const fs = require("fs"), path = require("path");
 
-// role codes in the order makers are listed (the cast last); "c" reads "painter" on a painting
+// role codes in the order makers are listed (the cast last); "c" reads "painter" on a painting. "a" and "u" are no property: they
+// stand for "screenwriter" on a film of the person's own book or comic, Wikidata's way of crediting its author (Carrie, Stephen King)
 const ROLES = [["P175", "s", "performer"], ["P57", "r", "director"], ["P50", "w", "author"], ["P170", "c", "creator"],
-  ["P178", "v", "developer"], ["P86", "o", "composer"], ["P676", "l", "lyricist"], ["P58", "n", "screenwriter"],
-  ["P287", "d", "designer"], ["P943", "g", "programmer"], ["P110", "j", "illustrator"], ["P162", "q", "producer"], ["P161", "x", "actor"]];
-const ROLE = Object.fromEntries(ROLES.map(([p, c]) => [p, c])), ORDER = ROLES.map(r => r[1]);
+  ["P178", "v", "developer"], ["P86", "o", "composer"], ["P676", "l", "lyricist"], ["P58", "n", "screenwriter"], [null, "a", "author of the book"],
+  [null, "u", "creator of the comic"], ["P287", "d", "designer"], ["P943", "g", "programmer"], ["P110", "j", "illustrator"], ["P162", "q", "producer"],
+  ["P161", "x", "actor"]];
+const ROLE = Object.fromEntries(ROLES.filter(([p]) => p).map(([p, c]) => [p, c])), ORDER = ROLES.map(r => r[1]);
+const OWN = { book: "a", comic: "u" }; // a film's source -> what "screenwriter" means for that source's author or creator
+// Careers: a film, show or game from more than a year after someone died is not theirs (Fantasia is not Beethoven's)
+const SCREEN = new Set(["film", "tv", "game"]);
+const SINGS = /\b(singer|musician|rapper|songwriter|composer|vocalist|guitarist|pianist|drummer|bassist|DJ|conductor)\b/i;
+const ACTS = /\b(actor|actress|comedian|entertainer)\b/i;
 // how an earlier work feeds in, strongest first; "f" is also the one before it in its series. "Follows", not "sequel to":
 // Wikidata also uses it for an author's next book (Mansfield Park follows Pride and Prejudice)
 const HOWS = [["P144", "b", "based on"], ["P941", "i", "inspired by"], ["P5707", "m", "samples"], ["P155", "f", "follows"]];
@@ -91,15 +99,26 @@ function buildWorks({ works, catalog, people, ents, who, link, series, members, 
       if (!ROLE[p] || !(people.has(v) || ents.get(v)?.name) || !before(yearOf(v), year)) continue;
       (roles.get(v) || roles.set(v, new Set()).get(v)).add(ROLE[p]);
     }
+    for (const [p, src] of linkOf.get(w) || []) { // "screenwriter" of a film of their own book or comic: its author or creator
+      const code = p === "P144" && OWN[works.get(src)?.cat];
+      if (code) for (const [sp, v] of whoOf.get(src) || []) if ((sp === "P50" || sp === "P170") && roles.get(v)?.delete("n")) roles.get(v).add(code);
+    }
     const all = [...roles].map(([v, set]) => [v, ORDER.filter(c => set.has(c)).join("")]);
     const crew = all.filter(([, r]) => r !== "x").sort((a, b) => ORDER.indexOf(a[1][0]) - ORDER.indexOf(b[1][0]) || byS(a[0], b[0]));
     const per = {}, kept = crew.filter(([, r]) => (per[r[0]] = (per[r[0]] || 0) + 1) <= MAX.role);
     const cast = all.filter(([, r]) => r === "x").sort((a, b) => byS(a[0], b[0])).slice(0, MAX.cast);
     const makers = [...kept, ...cast].map(([v, r]) => [v, r, people.has(v) ? "p" : "e"]);
-    // careers: every credit, not only the ones the chart has room for; but an actor credit only for someone in Music & stage, and
-    // only in their lifetime: the rest is archive footage, a part someone else played, or a documentary about them
+    // careers: every credit, not only the ones the chart has room for. But nothing on a film, show or game from more than a year
+    // after they died; an actor credit only for someone in Music & stage or described as an actor, and only up to a year after
+    // they died (the rest is archive footage, a part someone else played, or a documentary about them); and no performer credit
+    // on a song from before they were 10 (a cover of an older song)
     for (const [v, r] of all) {
-      const p = people.get(v), role = p && (p.stage && !(year != null && p.died != null && year > p.died) ? r : r.replace("x", ""));
+      const p = people.get(v);
+      if (!p) continue;
+      const late = year != null && p.died != null && year > p.died + 1;
+      if (late && SCREEN.has(cat)) continue;
+      let role = late || !(p.stage || ACTS.test(p.desc || "")) ? r.replace("x", "") : r;
+      if (cat === "music" && year != null && p.born != null && year < p.born + 10) role = role.replace("s", "");
       if (role) push(careerOf, v, [w, role]);
     }
 
@@ -166,10 +185,22 @@ function buildWorks({ works, catalog, people, ents, who, link, series, members, 
       e.set(q, ["g", E(q).name, from, E(q).to ?? null, img(q), sOf(q), desc(q), en(q), ms.map(m => [num(m), where(m)]), is.map(i => [num(i), where(i)])]);
     } else e.set(q, ["w", E(q).name, yearOf(q) ?? null, img(q), sOf(q), desc(q), en(q), catOf(q)]);
   }
-  // careers: each person in the People data -> their works here, best known first: [work, roles, year, name, category]
-  const fame = w => catalog.get(w)?.s || 0, yr = w => works.get(w).year ?? Infinity;
-  const careers = new Map([...careerOf].map(([v, list]) => [v, list.sort(([a], [b]) => fame(b) - fame(a) || yr(a) - yr(b))
-    .map(([w, r]) => [num(w), r, works.get(w).year ?? null, catalog.get(w)?.name ?? null, works.get(w).cat])]));
+  // careers: each person in the People data -> their works here, their main kind of work first, then the rest, each best known
+  // first: [work, roles, year, name, category]. Their main kind of work: singing and playing or acting, whichever their description
+  // names first ("American singer and actor"); else the kind they have the most credits for. Performing, composing and writing
+  // the words of songs are one kind; producing and the author's credit on a film of their book are never the main one
+  const fame = w => catalog.get(w)?.s || 0, yr = w => works.get(w).year ?? Infinity, kind = c => "sol".includes(c) ? "m" : c;
+  const mainOf = (v, list) => {
+    const d = people.get(v).desc || "", sing = d.search(SINGS), act = d.search(ACTS), n = {};
+    for (const [, r] of list) for (const k of new Set([...r].map(kind))) if (!"qau".includes(k)) n[k] = (n[k] || 0) + 1;
+    const said = sing >= 0 && (act < 0 || sing < act) ? "m" : act >= 0 ? "x" : null;
+    return said && n[said] ? said : Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+  };
+  const careers = new Map([...careerOf].map(([v, list]) => {
+    const main = mainOf(v, list), other = r => [...r].some(c => kind(c) === main) ? 0 : 1;
+    return [v, list.sort(([a, ra], [b, rb]) => other(ra) - other(rb) || fame(b) - fame(a) || yr(a) - yr(b))
+      .map(([w, r]) => [num(w), r, works.get(w).year ?? null, catalog.get(w)?.name ?? null, works.get(w).cat])];
+  }));
   return { records, e, careers };
 }
 
@@ -218,6 +249,22 @@ function test() {
   const members = [...[...Array(15)].map((_, i) => [Q(20), "P527", Q(300 + i)]), [Q(20), "P463", Q(300)]];
   const infl = [[Q(20), Q(21)], [Q(20), Q(22)], [Q(20), Q(23)]], up = [[Q(40), Q(70)], [Q(44), Q(41)], [Q(70), Q(71)]];
   catalog.set(Q(71), { name: "Popular music", year: 1900, s: 80 });
+  // careers, the finer rules: [work, category, year, fame], the people credited on them, and two films based on a book and a comic
+  for (const [q, cat, year, s] of [[500, "book", 1990, 30], [501, "film", 1996, 40], [502, "film", 2006, 10], [503, "music", 1808, 10],
+    [504, "film", 1940, 10], [505, "music", 1976, 10], [506, "film", 2001, 10], [507, "music", 1985, 10], [508, "music", 1992, 10],
+    [509, "film", 2005, 99], [510, "film", 2006, 5], [511, "film", 2001, 99], [512, "film", 2002, 50], [513, "film", 2004, 20],
+    [514, "comic", 1962, 10], [515, "film", 2002, 99]]) { works.set(Q(q), { cat, year }); catalog.set(Q(q), { name: "work " + Q(q), year, s }); }
+  people.set(Q(600), { name: "Novelist", born: 1940, desc: "American novelist", s: 0 });
+  people.set(Q(601), { name: "Old composer", born: 1770, died: 1827, s: 0 });
+  people.set(Q(602), { name: "Martial artist", born: 1963, desc: "Chinese martial artist and actor", s: 0 });
+  people.set(Q(603), { name: "Singer", born: 1980, desc: "American singer and actress", s: 0 });
+  people.set(Q(604), { name: "Filmmaker", born: 1946, desc: "American filmmaker", s: 0 });
+  people.set(Q(605), { name: "Comic writer", born: 1922, died: 2018, s: 0 });
+  who.push([Q(500), "P50", Q(600)], [Q(501), "P58", Q(600)], [Q(502), "P161", Q(13)], [Q(503), "P86", Q(601)], [Q(504), "P86", Q(601)],
+    [Q(505), "P86", Q(601)], [Q(506), "P161", Q(602)], [Q(507), "P175", Q(603)], [Q(508), "P175", Q(603)], [Q(509), "P161", Q(603)],
+    [Q(510), "P161", Q(603)], [Q(511), "P162", Q(604)], [Q(512), "P162", Q(604)], [Q(513), "P57", Q(604)], [Q(514), "P170", Q(605)],
+    [Q(515), "P58", Q(605)]);
+  link.push([Q(501), "P144", Q(500)], [Q(515), "P144", Q(514)]);
   const clsLabel = new Map([[Q(900), "Wikimedia list article"], [Q(901), "music genre"], [Q(902), "feature film"]]);
   const { records, e, careers } = buildWorks({ works, catalog, people, ents, who, link, series, members, infl, up, clsLabel, later, adult });
   const [m1, w1, g1] = records.get(Q(1)), [m2, w2] = records.get(Q(2));
@@ -263,10 +310,24 @@ function test() {
   assert.deepStrictEqual(careers.get(Q(10)), [[2, "o", 2010, "work Q2", "film"], [1, "ol", 1975, "work Q1", "music"]]);
   assert.ok(!careers.has(Q(11)), "no work from before they were born");
   assert.ok(!careers.has(Q(100)), "people outside People have no list");
-  // an actor credit counts only for someone in Music & stage, and only in their lifetime (the rest is archive footage, a part
-  // someone else played, or a documentary about them)
+  // an actor credit counts only for someone in Music & stage or described as an actor, and only in their lifetime and the year
+  // after, when a last film can come out (the rest is archive footage, a part someone else played, or a documentary about them)
   assert.ok(!careers.has(Q(12)), "a statesman's cast credits are no career");
-  assert.deepStrictEqual(careers.get(Q(13)), [[4, "x", 2004, "work Q4", "film"]]);
+  assert.deepStrictEqual(careers.get(Q(13)), [[4, "x", 2004, "work Q4", "film"], [502, "x", 2006, "work Q502", "film"]]);
+  assert.deepStrictEqual(careers.get(Q(602)), [[506, "x", 2001, "work Q506", "film"]]);
+  // a film, show or game from more than a year after someone died is no work of theirs (Fantasia is not Beethoven's); music and
+  // books stay
+  assert.deepStrictEqual(careers.get(Q(601)).map(w => w[0]), [503, 505]);
+  // no performer credit on a song from before they were 10: that is a cover of an older song. Their main kind of work first
+  // (singing, which their description names before acting, though they have more films), then the rest, each best known first
+  assert.deepStrictEqual(careers.get(Q(603)).map(w => w[0]), [508, 509, 510]);
+  // with no singing or acting in their description, their main kind of work is the one with the most credits, producing aside
+  assert.deepStrictEqual(careers.get(Q(604)).map(w => w[0]), [513, 511, 512]);
+  // "screenwriter" of a film of their own book or comic is Wikidata's way of crediting the author or creator: the film's Roots chart
+  // and their Career say so, and that credit never makes it their main kind of work
+  assert.deepStrictEqual(records.get(Q(501))[0], [[600, "a", "p"]]);
+  assert.deepStrictEqual(careers.get(Q(600)).map(w => w.slice(0, 2)), [[500, "w"], [501, "a"]]);
+  assert.deepStrictEqual(careers.get(Q(605)).map(w => w.slice(0, 2)), [[514, "c"], [515, "u"]]);
   // shards: q % shards
   const sh = shard(new Map([["Q7", [1]], ["Q8", [2]]]), 10);
   assert.ok(sh.length === 2 && sh[1][7] && sh[0][8]);
@@ -292,7 +353,7 @@ function main(raw, peopleRaw) {
   const STAGE = require("../people.js").PEOPLE_LANES.findIndex(l => l.id === "p-music");
   for (const [p, l, m, d, born, died, , img, s] of tsv(path.join(peopleRaw, "person-info.tsv"))) {
     if (!(l || m)) continue;
-    if (!inData || inData.has(p)) people.set(p, { name: l || m, born: int(born), died: int(died), stage: inData?.get(p) === STAGE, s: +s || 0 });
+    if (!inData || inData.has(p)) people.set(p, { name: l || m, born: int(born), died: int(died), stage: inData?.get(p) === STAGE, desc: d || "", s: +s || 0 });
     else ents.set(p, { name: l || m, desc: d || 0, s: +s || 0, born: int(born), died: int(died), img: pic(img), en: 1, human: true, cls: ["Q5"] });
   }
   for (const sfx of ["", "2", "3"]) {

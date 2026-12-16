@@ -191,12 +191,14 @@ const people = new Map(read("people").map(([a, im, b, d]) => [a, [im ? im.replac
 const YEAR_FROM = ["P575", "P571", "P577", "P1619", "P729", "P606", "P1191", "P7124", "P580"];
 // except that a book or film dates from when it came out, not when the writing began (Harry Potter 1997, not 1990);
 // a publication long after is a later version (SQL's 1986 standard, a 1767 printing of Messiah), unless it is a book
-// (Pride and Prejudice, 1813)
+// (Pride and Prejudice, 1813); and an inception 20 to 200 years after it came out is a later edition or a mistake (Oliver
+// Twist, 1839, not 2026; Dumbo, 1941, not 2000). ponytail: further apart, the publication date is the mistake (Melmoth the
+// Wanderer, "67"), or the text is far older than the thing (an 11th-century copy of a 776 book)
 const BOOK = new Set(["Q7725634", "Q8261", "Q47461344", "Q571"]);
 const yearOf = k => {
   const d = dates.get(k); if (!d) return null;
   const late = d.P577 - d.P571, most = (cls.get(k) || []).some(([p, v]) => p === "P31" && BOOK.has(v)) ? 30 : 10;
-  if (!("P575" in d) && late > 0 && late <= most) return d.P577;
+  if (!("P575" in d) && (late > 0 && late <= most || late <= -20 && late >= -200)) return d.P577;
   for (const p of YEAR_FROM) if (p in d) return d[p]; return null;
 };
 // chemical elements were found, not made, except those first made in reactors and accelerators: technetium (1937) and after
