@@ -9,7 +9,9 @@
 //   links: { p: parents, t: teachers, a: doctoral advisors, i: influences, c: children, s: students, u: doctoral students,
 //            n: influenced, w: spouses and partners, b: siblings }, each a list of qid numbers, best known first
 //   worked with: [[qid number, the thing they share: a catalog qid number or a hand-made chart id]], best known first, up to 20
-// Usage: node tools/build-people.js <raw-dir>     (--test: check the link and field rules on a tiny example)
+// With the works download too, the cast and crew of works here who have an English article join (each credited with a career the
+// career rules leave them), and the works people share count for Worked with. Then run tools/build-works.js, which reads people/i.
+// Usage: node tools/build-people.js <raw-dir> [<works-raw-dir>]     (--test: check the rules on tiny examples)
 "use strict";
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const { tsv } = require("./fetch-wikidata.js");
@@ -136,8 +138,28 @@ function personField(occs, fieldOf) {
   const n = new Map();
   for (const o of occs) if (o !== ARISTOCRAT) { const f = fieldOf(o); if (f !== undefined) n.set(f, (n.get(f) || 0) + 1); }
   if (!n.size) return occs.includes(ARISTOCRAT) ? fieldOf(ARISTOCRAT) : OTHER;
-  const most = Math.max(...n.values()), byTie = TIE.map(t => PEOPLE_LANES.findIndex(l => l.id === t));
-  return byTie.find(f => n.get(f) === most);
+  return top(n);
+}
+const lane = id => PEOPLE_LANES.findIndex(l => l.id === id);
+const top = n => { const most = Math.max(...n.values()); return TIE.map(lane).find(f => n.get(f) === most); }; // field -> count: the most, a tie to the first in TIE
+
+// ---------- the cast and crew of works here who join People ----------
+// Their field: their description's, else the one most of their credits fall in (role codes as tools/build-works.js gives them)
+const ROLE_FIELD = { w: "p-writing", n: "p-writing", l: "p-writing", c: "p-art", j: "p-art", d: "p-art", v: "p-invent", g: "p-invent" }; // the rest: Music & stage
+const roleField = codes => { const n = new Map(); for (const c of codes) { const f = lane(ROLE_FIELD[c] || "p-music"); n.set(f, (n.get(f) || 0) + 1); } return top(n); };
+// who: [work, property, person] rows; ents: q -> { name, desc, en, human }. Returns q -> field for each person credited on a work here
+// who has an English article and isn't in People yet (build-works.js's career rules then decide who has a career to show)
+function candidates(who, ROLE, works, ents, inPeople) {
+  const codes = new Map();
+  for (const [w, p, v] of who) { const e = ents.get(v); if (ROLE[p] && works.has(w) && !inPeople(v) && e?.human && e.en && e.name) push(codes, v, ROLE[p]); }
+  return new Map([...codes].map(([v, cs]) => [v, descField(ents.get(v).desc) ?? roleField(cs)]));
+}
+// careers: q -> [[work, roles, year, name, category]]. Returns qid number -> [[work, year]] for Worked with. A song with three or more
+// singers is mostly covers (In the Ghetto: Elvis, Dolly Parton, Carola): it ties only those who did more than sing it
+function workCredits(careers) {
+  const singers = new Map();
+  for (const list of careers.values()) for (const [w, r, , , cat] of list) if (cat === "music" && r.includes("s")) singers.set(w, (singers.get(w) || 0) + 1);
+  return new Map([...careers].map(([q, list]) => [qn(q), list.filter(([w, r, , , cat]) => !(cat === "music" && r === "s" && singers.get(w) >= 3)).map(([w, , y]) => [w, y])]));
 }
 
 // ---------- self-check ----------
@@ -176,12 +198,25 @@ if (process.argv[2] === "--test") {
   assert.strictEqual(workedWith(new Map([[1, [10]], [2, [10]], [3, [10]]]), () => 0, () => [], () => null, 1).get(3).length, 1); // up to "most"
   const bach = workedWith(new Map([[1, [7, 8]], [2, [7, 8]]]), () => 0, k => [[1685, 1750], [1678, 1741]][k - 1], t => ({ 7: 2018, 8: 1720 })[t]);
   assert.deepStrictEqual(bach.get(1), [[2, 8]]); // not the 2018 album: the thing made in both their lifetimes
+  assert.strictEqual(roleField(["x", "x", "w"]), F("p-music")); // mostly acting
+  assert.strictEqual(roleField(["w", "n", "x"]), F("p-writing")); // author and screenwriter are both writing
+  assert.strictEqual(roleField(["c", "v"]), F("p-art")); // a tie: art before invention, as for occupations
+  const ents = new Map([["Q20", { name: "Ann", desc: "American actress", en: 1, human: true }], ["Q21", { name: "Bo", desc: "", en: 1, human: true }],
+    ["Q22", { name: "Cy", desc: "", en: 0, human: true }], ["Q23", { name: "Band", en: 1, human: false }], ["Q24", { name: "Di", en: 1, human: true }]]);
+  const cand = candidates([["Q9", "P161", "Q20"], ["Q9", "P58", "Q21"], ["Q9", "P50", "Q21"], ["Q9", "P161", "Q22"], ["Q9", "P175", "Q23"],
+    ["Q9", "P161", "Q24"], ["Q8", "P161", "Q20"], ["Q9", "P31", "Q20"]], { P161: "x", P58: "n", P50: "w", P175: "s" }, new Map([["Q9", {}]]), ents, q => q === "Q24");
+  assert.deepStrictEqual([...cand], [["Q20", F("p-music")], ["Q21", F("p-writing")]]); // no English article, a band, in People already: out
+  const wc = workCredits(new Map([["Q1", [[7, "s", 1969, "", "music"], [8, "x", 1990, "", "film"]]], ["Q2", [[7, "s", 1969, "", "music"]]],
+    ["Q3", [[7, "so", 1969, "", "music"]]], ["Q4", [[6, "s", null, "", "music"]]], ["Q5", [[6, "s", null, "", "music"]]]]));
+  assert.deepStrictEqual(wc.get(1), [[8, 1990]]); // three sing song 7: mostly covers
+  assert.deepStrictEqual(wc.get(3), [[7, 1969]]); // but it is the work of the one who also wrote it
+  assert.deepStrictEqual(wc.get(4), [[6, null]]); // two singers: a duet
   console.log("build-people self-check OK");
   process.exit(0);
 }
 
-const RAW = process.argv[2];
-if (!RAW) throw new Error("usage: node tools/build-people.js <raw-dir>");
+const RAW = process.argv[2], WORKS_RAW = process.argv[3];
+if (!RAW) throw new Error("usage: node tools/build-people.js <raw-dir> [<works-raw-dir>]");
 const OUT = path.join(__dirname, "..", "people");
 const read = name => { const rows = tsv(path.join(RAW, `person-${name}.tsv`)); console.log(`read ${name}: ${rows.length} rows`); return rows; };
 
@@ -210,6 +245,27 @@ for (const f of fs.readdirSync(CATP)) for (const [k, r] of Object.entries(JSON.p
   catp.set(+k, r);
 }
 
+// ---------- the cast and crew who join, and the works everyone shares ----------
+const fieldFor = k => descField(info.get(k).d) ?? personField(occ.get(k) || [], fieldOf);
+const given = new Map(); let cand = new Map(); // newcomers: qid number -> field; everyone credited with an English article not in People
+if (WORKS_RAW) {
+  const { readWorks, joinPeople, buildWorks, ROLE } = require("./build-works.js");
+  const input = readWorks(WORKS_RAW, RAW, new Map([...info.keys()].filter(nameOf).map(k => ["Q" + k, fieldFor(k)])));
+  cand = candidates(input.who, ROLE, input.works, input.ents, q => input.people.has(q));
+  joinPeople(input, cand);
+  const { careers } = buildWorks(input), y = v => v == null || v > 2026 ? null : histYear(v);
+  for (const [q, f] of cand) if (careers.has(q)) {
+    const e = input.ents.get(q);
+    info.set(qn(q), { l: e.name, m: "", d: e.desc || "", born: y(e.born), died: y(e.died), sex: 0, img: e.img || 0, s: e.s });
+    given.set(qn(q), f);
+  }
+  for (const [k, list] of workCredits(careers)) {
+    const c = credits.get(k) || [], have = new Set(c);
+    for (const [w, yr] of list) { if (!have.has(w)) { c.push(w); have.add(w); } if (yr != null && !thingYear.has(w)) thingYear.set(w, yr); }
+    credits.set(k, c);
+  }
+}
+
 // ---------- records ----------
 const people = [...info.keys()].filter(k => nameOf(k)).sort((a, b) => fame(b) - fame(a) || a - b); // best known first
 const records = new Map(), fieldCount = new Map(), linkCount = {};
@@ -219,7 +275,7 @@ for (const k of people) {
     const list = [...set].filter(y => records.has(y) || nameOf(y)).sort((a, b) => fame(b) - fame(a) || a - b).slice(0, CAP[kind] || Infinity);
     if (list.length) { links[kind] = list; linkCount[kind] = (linkCount[kind] || 0) + list.length; }
   }
-  const field = descField(p.d) ?? personField(occ.get(k) || [], fieldOf);
+  const field = given.get(k) ?? fieldFor(k);
   fieldCount.set(field, (fieldCount.get(field) || 0) + 1);
   records.set(k, [name, p.born, p.died, p.img, p.d || 0, field, p.s, p.sex, made.get(k) || 0, links]);
 }
@@ -314,6 +370,9 @@ const linked = people.filter(k => Object.keys(records.get(k)[9]).length).length;
 console.log(`\n${N} people: ${linked} with links, ${N - linked} makers with none (${fromCatalog} only in the catalog); ${info.size - N + fromCatalog} without a name left out`);
 console.log(`links kept: ${Object.entries(linkCount).map(([k, n]) => `${k} ${n}`).join(", ")}; dropped: ${report.self || 0} to themselves, ${report.late || 0} parents born after their child`);
 console.log(`fields: ${PEOPLE_LANES.map((l, i) => `${l.name} ${pct(fieldCount.get(i) || 0, N)}`).join(", ")}`);
+const best = people.filter(k => given.has(k)).slice(0, 10);
+console.log(`joined from works: ${given.size} of ${cand.size} credited with an English article; fields: ${PEOPLE_LANES.map((l, i) => `${l.name} ${[...given.values()].filter(f => f === i).length}`).join(", ")}; best known: ${best.map(nameOf).join(", ")}`);
+for (const k of best.slice(0, 5)) console.log(`  ${nameOf(k)} worked with: ${(ww.get(k) || []).slice(0, 6).map(([o, t]) => `${nameOf(o)} (${t})`).join(", ")}`);
 console.log(`browse, best known: ${PEOPLE_LANES.map((l, i) => `${l.name}: ${browse[i].slice(0, 4).map(e => e[1]).join(", ")}`).join("; ")}`);
 console.log(`worked with: ${ww.size} people, ${[...ww.values()].reduce((s, l) => s + l.length, 0)} names; ` +
   [35820, 7186, 8743, 1203].filter(k => ww.has(k)).map(k => `${nameOf(k)}: ${ww.get(k).slice(0, 5).map(([o, t]) => `${nameOf(o)} (${t})`).join(", ")}`).join("; "));

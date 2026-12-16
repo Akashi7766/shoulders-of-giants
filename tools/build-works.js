@@ -30,6 +30,7 @@ const OWN = { book: "a", comic: "u" }; // a film's source -> what "screenwriter"
 const SCREEN = new Set(["film", "tv", "game"]);
 const SINGS = /\b(singer|musician|rapper|songwriter|composer|vocalist|guitarist|pianist|drummer|bassist|DJ|conductor)\b/i;
 const ACTS = /\b(actor|actress|comedian|entertainer)\b/i;
+const STAGE = require("../people.js").PEOPLE_LANES.findIndex(l => l.id === "p-music"); // the field whose people's acting counts
 // how an earlier work feeds in, strongest first; "f" is also the one before it in its series. "Follows", not "sequel to":
 // Wikidata also uses it for an author's next book (Mansfield Park follows Pride and Prejudice)
 const HOWS = [["P144", "b", "based on"], ["P941", "i", "inspired by"], ["P5707", "m", "samples"], ["P155", "f", "follows"]];
@@ -331,12 +332,28 @@ function test() {
   // shards: q % shards
   const sh = shard(new Map([["Q7", [1]], ["Q8", [2]]]), 10);
   assert.ok(sh.length === 2 && sh[1][7] && sh[0][8]);
+  // the cast and crew who joined the People data from works here are People too, from what the works' download says of them
+  const jp = { people: new Map([["Q1", { name: "In" }]]), ents: new Map([["Q1", { name: "x", human: true }],
+    ["Q2", { name: "Ann", born: 1970, died: null, desc: "American actress", s: 9, human: true }], ["Q3", { name: "A band", human: false }]]) };
+  joinPeople(jp, new Map([["Q1", 0], ["Q2", STAGE], ["Q3", STAGE], ["Q9", 2]]));
+  assert.deepStrictEqual(jp.people.get("Q2"), { name: "Ann", born: 1970, died: null, stage: true, desc: "American actress", s: 9 });
+  assert.ok(jp.people.get("Q1").name === "In" && !jp.people.has("Q3") && !jp.people.has("Q9")); // in already, a group, unknown
   console.log("build-works: all checks pass");
 }
 
-function main(raw, peopleRaw) {
-  if (!raw || !peopleRaw) throw new Error("usage: node tools/build-works.js <works-raw-dir> <people-raw-dir>   (or --test)");
-  const { tsv } = require("./fetch-wikidata.js"), { catalog: readCatalog, workIds, KINDS } = require("./fetch-works.js");
+// people in the People data who aren't in its download (the cast and crew who joined it from works here), from the works' facts.
+// fields: q -> field index
+function joinPeople({ people, ents }, fields) {
+  for (const [q, f] of fields) {
+    const e = ents.get(q);
+    if (!people.has(q) && e?.human) people.set(q, { name: e.name, born: e.born, died: e.died, stage: f === STAGE, desc: e.desc || "", s: e.s });
+  }
+}
+
+// what buildWorks takes, read from the raw tables. inData: q -> field index of everyone in the People data, or null before there
+// is one (then everyone named in person-info.tsv counts as in it); anyone else from the People download is an entity like the rest
+function readWorks(raw, peopleRaw, inData) {
+  const { tsv } = require("./fetch-wikidata.js"), { catalog: readCatalog, workIds } = require("./fetch-works.js");
   const root = path.join(__dirname, ".."), json = f => JSON.parse(fs.readFileSync(f, "utf8"));
   const int = v => v === "" || v == null ? null : +v, pic = v => v ? v.replace(/%20/g, "_") : 0; // as the catalog names its pictures
   const rows = n => fs.existsSync(path.join(raw, n + ".tsv")) ? tsv(path.join(raw, n + ".tsv")) : [];
@@ -346,11 +363,7 @@ function main(raw, peopleRaw) {
   for (const f of fs.readdirSync(path.join(root, "catalog", "s"))) for (const r of json(path.join(root, "catalog", "s", f))) { const c = catalog.get("Q" + r[0]); if (c) c.s = Math.max(c.s, r[4] || 0); }
   const works = new Map([...workIds(cat)].map(([q, c]) => [q, { cat: c, year: catalog.get(q).year }]));
 
-  // the People data: once it is built here, the people really in it; anyone else from its download is an entity like the rest
-  const ents = new Map(), people = new Map(), pdir = path.join(root, "people", "i");
-  const inData = fs.existsSync(pdir) ? new Map(fs.readdirSync(pdir).flatMap(f => Object.entries(json(path.join(pdir, f))).map(([q, r]) => ["Q" + q, r[5]]))) : null; // q -> field
-  if (!inData) console.log("no people/ here yet: everyone named in person-info.tsv counts as in the People data");
-  const STAGE = require("../people.js").PEOPLE_LANES.findIndex(l => l.id === "p-music");
+  const ents = new Map(), people = new Map();
   for (const [p, l, m, d, born, died, , img, s] of tsv(path.join(peopleRaw, "person-info.tsv"))) {
     if (!(l || m)) continue;
     if (!inData || inData.has(p)) people.set(p, { name: l || m, born: int(born), died: int(died), stage: inData?.get(p) === STAGE, desc: d || "", s: +s || 0 });
@@ -362,9 +375,19 @@ function main(raw, peopleRaw) {
     for (const [x, c] of rows("work-cls" + sfx)) { const e = ents.get(x); if (e) { e.cls.push(c); if (c === "Q5") e.human = true; } }
     for (const [x] of rows("work-en" + sfx)) { const e = ents.get(x); if (e) e.en = 1; }
   }
-  const input = { works, catalog, people, ents, who: rows("work-who"), link: rows("work-link"), series: rows("work-series"),
+  joinPeople({ people, ents }, inData || new Map());
+  return { works, catalog, people, ents, who: rows("work-who"), link: rows("work-link"), series: rows("work-series"),
     members: rows("work-member"), infl: rows("work-infl"), up: rows("work-up"), clsLabel: new Map([...rows("work-clslabel"), ...rows("work-clslabel3")]),
     later: rows("work-later"), adult: rows("work-adult") };
+}
+
+function main(raw, peopleRaw) {
+  if (!raw || !peopleRaw) throw new Error("usage: node tools/build-works.js <works-raw-dir> <people-raw-dir>   (or --test)");
+  const { KINDS } = require("./fetch-works.js"), root = path.join(__dirname, ".."), json = f => JSON.parse(fs.readFileSync(f, "utf8"));
+  const pdir = path.join(root, "people", "i"); // the People data: once it is built here, the people really in it
+  const inData = fs.existsSync(pdir) ? new Map(fs.readdirSync(pdir).flatMap(f => Object.entries(json(path.join(pdir, f))).map(([q, r]) => ["Q" + q, r[5]]))) : null; // q -> field
+  if (!inData) console.log("no people/ here yet: everyone named in person-info.tsv counts as in the People data");
+  const input = readWorks(raw, peopleRaw, inData), { works, catalog, people, ents } = input;
   const { records, e, careers } = buildWorks(input);
 
   const dir = path.join(root, "works"), SIZE = 20000;
@@ -432,4 +455,4 @@ if (require.main === module) {
   if (process.argv.includes("--test")) test();
   else main(process.argv[2], process.argv[3]);
 }
-module.exports = { buildWorks };
+module.exports = { buildWorks, readWorks, joinPeople, ROLE };
