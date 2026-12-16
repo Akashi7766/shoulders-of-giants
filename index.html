@@ -345,6 +345,8 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
   .wide { display: none; }
   .tc-short { flex-wrap: nowrap; max-width: calc(100vw - 50px); overflow-x: auto; scrollbar-width: none; touch-action: pan-x; } /* one row that scrolls sideways */
   .tc-short > * { flex: none; white-space: nowrap; }
+  html.people .tc-line { max-width: 100%; } /* five pills (Roots, Career, Legacy, Family, Work): they scroll sideways, the share button stays in view */
+  html.people .tc-line > .tc-modes { overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
   .search.small .suggest { left: auto; width: calc(100vw - 24px); } /* the whole width of the phone, not just the box */
   .title-card { left: 10px; top: 10px; gap: 10px; padding: 8px 14px 8px 8px; }
   .tc-icon { width: 42px; height: 42px; font-size: 22px; }
@@ -419,7 +421,7 @@ dialog::backdrop { background: rgba(5, 7, 11, .7); backdrop-filter: blur(4px); }
         <div><div class="tc-kicker" id="tc-kicker"></div><h1 class="tc-name" id="tc-name"></h1><p class="tc-stats" id="tc-stats"></p></div>
       </div>
       <div class="tc-line">
-        <nav class="tc-modes" aria-label="Direction"><a id="m-back" href="#/">How we got here</a><a id="m-ahead" href="#/">What it made possible</a><a id="m-fam" href="#/" hidden>Family</a><a id="m-rel" href="#/" hidden>Relatives</a></nav>
+        <nav class="tc-modes" aria-label="Direction"><a id="m-back" href="#/">How we got here</a><a id="m-career" href="#/" hidden>Career</a><a id="m-ahead" href="#/">What it made possible</a><a id="m-fam" href="#/" hidden>Family</a><a id="m-rel" href="#/" hidden>Relatives</a></nav>
         <button class="btn tc-share" id="share" type="button" aria-label="Share a link to this chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="wide">Share</span></button>
       </div>
       <div class="tc-short" id="tc-short"></div>
@@ -552,6 +554,7 @@ function laterOf(n) { // every later invention that depends on this one, directl
 // The short version: the most far-reaching turning point from each slice of history, in order.
 const MILE = new Set([...MILESTONES, ...LIFE_TURNS.map(id => "life/" + id)]), SLICES = [-3000, 1500, 1800, 1900, 1950, 1990, Infinity];
 function shortVersion(c) {
+  if (c.T.cr) return [c.T, ...c.T.all.slice(1, 5).sort((a, b) => a.year - b.year)]; // a Career: their best-known works, oldest first
   if (c.T.pp || c.T.lt) return c.ahead ? [c.T, ...c.main.slice(1, 5)] : [...c.main.slice(1, 5).reverse(), c.T]; // a person: the nearest of their own stream
   if (c.ahead) { // looking ahead: the six most far-reaching milestones it fed into, in date order
     const ms = c.order.filter(n => n !== c.T && MILE.has(n.id)).sort((a, b) => laterOf(b).size - laterOf(a).size).slice(0, 6);
@@ -832,7 +835,7 @@ function lifeCard([q, name, rank, img], icon) { // a picture (or icon), the name
   if (more) a.append(el("small", "", ms ? more : cap(more)));
   return a;
 }
-const markMode = id => { for (const x of ["m-back", "m-ahead", "m-fam", "m-rel"]) $(x).removeAttribute("aria-current"); $(id).setAttribute("aria-current", "page"); };
+const markMode = id => { for (const x of ["m-back", "m-career", "m-ahead", "m-fam", "m-rel"]) $(x).removeAttribute("aria-current"); $(id).setAttribute("aria-current", "page"); };
 async function openRelatives(n) { // its own members, then its group's other members, then up to two groups further up: 40 in all
   const h = location.hash, body = $("rel-body");
   $("rel-title").textContent = "Relatives: " + n.name;
@@ -874,7 +877,7 @@ async function openRelatives(n) { // its own members, then its group's other mem
 $("person").addEventListener("close", () => { // a person's Family or Work closed: back to their chart
   if ($("person").open || !/\/(work|family)(\?|$)/.test(location.hash)) return;
   history.replaceState(null, "", location.hash.replace(/\/(work|family)(?=\?|$)/, ""));
-  if (chart) markMode(chart.ahead ? "m-ahead" : "m-back");
+  if (chart) markMode(chart.T.cr ? "m-career" : chart.ahead ? "m-ahead" : "m-back");
 });
 $("rel").addEventListener("close", () => { // back to the chart: the address and the pills say so
   if ($("rel").open) return; // opened again since (another living thing's relatives)
@@ -1008,26 +1011,30 @@ async function openFamily(n) {
   if (!body.children.length) body.append(el("p", "w-note", "No family of theirs is on record."));
 }
 // What they made (catalog/p record: [name, portrait, born, died, hand-made chart ids, [[qid number, name, year, kind index, role,
-// icon]], how many more]), and Worked with: people credited on the same things (the person's record [10]: [[qid number, the thing]])
+// icon]], how many more]), their works here that list leaves out (works/c), and Worked with: people credited on the same things
+// (the person's record [10]: [[qid number, the thing]])
 async function openWork(n) {
   const h = location.hash, q = +n.q.slice(1);
   panel("Work: " + n.name, "m-rel");
-  let m, rec, shared, co;
+  let m, rec, shared, co, cr, wm, icons;
   try {
     m = await catMeta();
     const f = q % m.pshards;
     if (!CAT.p.has(f)) CAT.p.set(f, getJSON(`catalog/p/${f}.json`).catch(e => { CAT.p.delete(f); throw e; }));
     shared = new Map((await personRec(q))?.[10] || []);
-    [rec, co] = await Promise.all([CAT.p.get(f).then(p => p[q]), recsOf([...shared.keys()])]);
+    [rec, co, cr, wm, icons] = await Promise.all([CAT.p.get(f).then(p => p[q]), recsOf([...shared.keys()]), careerRec(q), worksMeta(), catIcons()]);
   } catch { return panelFailed(h, "their work"); }
   if (location.hash !== h) return;
-  if (!rec) return $("person-body").replaceChildren(el("p", "w-note", "Nothing they made is on this site yet."));
-  const [name, img, born, died, charts = [], things = [], more = 0] = rec, body = $("person-body");
+  if (!rec && !cr?.length) return $("person-body").replaceChildren(el("p", "w-note", "Nothing they made is on this site yet."));
+  const [name, img, born, died, charts = [], things = [], more = 0] = rec || [n.name, n.img], body = $("person-body");
+  const listed = new Set(things.map(t => t[0])), works = (cr || []).filter(w => !listed.has(w[0])); // works/c: what catalog/p leaves out
   const head = el("div", "pe-head");
-  const count = charts.length + things.length + more;
-  head.append(faceEl(name, img), el("p", "pe-life", [lifeOf(born, died), `${count.toLocaleString("en")} thing${count === 1 ? "" : "s"} on this site`].filter(Boolean).join(" · ")));
+  const count = charts.length + things.length + more + works.length;
+  head.append(faceEl(name, img), el("p", "pe-life", [rec ? lifeOf(born, died) : n.when, `${count.toLocaleString("en")} thing${count === 1 ? "" : "s"} on this site`].filter(Boolean).join(" · ")));
   const rows = [...charts.map(c => byId.get(c)).filter(Boolean).map(n => ({ id: n.id, icon: n.icon, name: n.name, y: n.year, what: `${n.when} · hand-made chart` })),
-    ...things.map(([q, nm, y, k, r, ic]) => ({ id: "Q" + q, icon: ic || m.kinds[k]?.[1] || "🔹", name: nm, y: y ?? Infinity, what: [(ROLE[r] || ROLE.m)[1], y == null ? "" : fmtYear(y)].filter(Boolean).join(" · ") }))]
+    ...things.map(([q, nm, y, k, r, ic]) => ({ id: "Q" + q, icon: ic || m.kinds[k]?.[1] || "🔹", name: nm, y: y ?? Infinity, what: [(ROLE[r] || ROLE.m)[1], y == null ? "" : fmtYear(y)].filter(Boolean).join(" · ") })),
+    ...works.map(([q, roles, y, nm, cat]) => ({ id: "Q" + q, icon: icons[cat] || "🔹", name: nm, y: y ?? Infinity,
+      what: [cap(roleWords(roles, cat, wm)), y == null ? "" : fmtYear(y)].filter(Boolean).join(" · ") }))]
     .sort((a, b) => a.y - b.y);
   const list = el("ul", "pe-list");
   for (const r of rows) {
@@ -1047,7 +1054,7 @@ async function openWork(n) {
   body.append(el("h3", "w-sec", "What they made or found"), list);
   if (more) body.append(el("p", "w-note", `And ${more.toLocaleString("en")} more, less well known.`));
   if (co.length) { // each with the first thing they share: its name is in this person's own list
-    const named = new Map([...charts.map(c => [c, byId.get(c)?.name]), ...things.map(t => [t[0], t[1]])]), grid = el("div", "r-list");
+    const named = new Map([...charts.map(c => [c, byId.get(c)?.name]), ...things.map(t => [t[0], t[1]]), ...works.map(w => [w[0], w[3]])]), grid = el("div", "r-list");
     for (const [o, r] of co) grid.append(kinCard(o, r, named.get(shared.get(o)) || lifeOf(r[1], r[2])));
     body.append(el("h3", "w-sec", "Worked with"), grid, el("p", "w-note", "People credited on the same things, the best known first."));
   }
@@ -1076,7 +1083,7 @@ const peopleChart = (id, ahead) => {
   return peopleCharts.get(key);
 };
 async function makePeopleChart(q0, ahead) {
-  const first = await personRec(q0);
+  const [first, cr] = await Promise.all([personRec(q0), careerRec(q0).catch(() => null)]); // cr: do they have a Career here
   if (!first) return null;
   const recs = new Map([[q0, first]]), depth = new Map([[q0, 0]]), via = new Map(), dirs = ahead ? FWD : BACK;
   for (let gen = [q0], d = 1; gen.length && depth.size < PEOPLE_MAX; d++) {
@@ -1117,13 +1124,17 @@ async function makePeopleChart(q0, ahead) {
   }
   const all = [...nodes.values()], byPid = new Map(all.map(n => [n.id, n]));
   for (const n of all) for (const p in n.needs) byPid.get(p).users.push(n);
-  return Object.assign(nodes.get(q0), { all });
+  // career: they have works here (a dated one); back: their Roots chart shows someone besides them (a link to someone born after
+  // them is left out), or else a Career, if they have one, stands in for it
+  const T = nodes.get(q0), career = !!cr?.some(w => w[2] != null);
+  const back = !ahead ? Object.keys(T.needs).length > 0 : !career || !!(await peopleChart("people/Q" + q0, false))?.back;
+  return Object.assign(T, { all, career, back });
 }
 function usePeople(T) { // the open chart's people are the ones byId knows; what they built on is counted again
   if (PPL.on === T) return;
-  PPL.on = T;
+  PPL.on = T; WRK.on = null; // a Career's work dots share ids with works' charts, so a work's chart registers again
   for (const n of T.all) byId.set(n.id, n);
-  for (const c of [rootsCache, laterCache]) for (const k of c.keys()) if (k.startsWith("people/")) c.delete(k);
+  for (const c of [rootsCache, laterCache]) for (const k of c.keys()) if (k.startsWith("people/") || k.startsWith("work/")) c.delete(k);
 }
 
 // ---------- a work's Roots chart: who made it and what it drew on, built by tools/build-works.js ----------
@@ -1132,8 +1143,10 @@ function usePeople(T) { // the open chart's people are the ones byId knows; what
 // a person, ["g", name, founded, ended, picture, Wikipedias, description, English article, members, influences] a group, ["k", name,
 // year, Wikipedias, English article, parent] a genre or art movement, ["w", name, year, picture, Wikipedias, description, English
 // article] anything else. Like a person's chart, its dots are made fresh for each chart ("work/Q2599"); the work keeps its own id.
-const WRK = { meta: null, i: new Map(), e: new Map(), on: null };
+const WRK = { meta: null, i: new Map(), e: new Map(), c: new Map(), on: null };
 const worksMeta = () => WRK.meta || (WRK.meta = getJSON("works/meta.json").catch(e => { WRK.meta = null; throw e; }));
+// a person's works here, best known first: [[work, roles, year, name, category]] (works/c), or null
+const careerRec = async q => { const m = await worksMeta(); return m.cshards ? shardRec(WRK.c, "works/c", m.cshards, q) : null; };
 async function workEnt(q, where) { // anything on a work's chart, in one shape
   if (where === "p") {
     const r = await personRec(q);
@@ -1292,9 +1305,34 @@ async function makeLaterChart(base) {
   for (const n of keep) for (const p in n.needs) if (!keep.has(byWid.get(p))) { delete n.needs[p]; delete n.kinds[p]; }
   return Object.assign(T, { all: [...keep].filter(n => n !== T) });
 }
+// ---------- a person's Career: their works here, each at its year, joined to them by what they did ----------
+const roleWords = (roles, cat, m) => and([...roles].map(c => cat === "painting" && c === "c" ? "painter" : m.roles[c])); // "director and screenwriter"
+const careerChart = id => {
+  const key = id + "/career";
+  if (!peopleCharts.has(key)) peopleCharts.set(key, makeCareerChart(+id.slice(8)).catch(() => { peopleCharts.delete(key); return false; }));
+  return peopleCharts.get(key);
+};
+async function makeCareerChart(q0) {
+  const [rec, list, m, icons, roots] = await Promise.all([personRec(q0), careerRec(q0), worksMeta(), catIcons(), peopleChart("people/Q" + q0, false)]);
+  const dated = (list || []).filter(w => w[2] != null), top = dated.slice(0, WORK_MAX - 1); // with them, up to 80 dots: the best known
+  if (!rec || !top.length) return null;
+  const ents = await Promise.all(top.map(([q]) => workEnt(q, "c").catch(() => null))); // pictures and descriptions
+  const [, born, died] = rec, first = Math.min(...top.map(w => w[2]));
+  const T = Object.assign(personNode(q0, rec, born ?? first - 1, born != null || died != null ? lifeOf(born, died) : "date unknown"),
+    { cr: true, career: true, total: dated.length, back: !!roots?.back });
+  const works = top.map(([q, roles, year, name, cat], i) => {
+    const e = ents[i] || {}, words = roleWords(roles, cat, m);
+    return { id: "work/Q" + q, q: "Q" + q, wk: true, name: e.name || name, year, when: fmtYear(year), lane: "w-work", // no wt: "Who and what made it"
+      img: e.img || "", en: 1, icon: e.icon || icons[cat] || "📜", field: e.kind || CAT_NAME[cat] || "Work", pq: false, cq: true, later: false,
+      who: "", text: e.desc ? cap(e.desc) + (/[.!?]$/.test(e.desc) ? "" : ".") : "", people: [], at: [],
+      needs: { [T.id]: words }, as: { [T.id]: words }, kinds: { [T.id]: "made" }, users: [] };
+  });
+  T.users = [...works].reverse(); // build() takes the last first: the best known nearest the middle row
+  return Object.assign(T, { all: [T, ...works] });
+}
 function useWork(T) { // the open chart's dots are the ones byId knows; a work's Roots and its other chart share its id, so it is counted again
   if (WRK.on === T) return;
-  WRK.on = T;
+  WRK.on = T; PPL.on = null; // and a Career, whose work dots share their ids, registers again
   for (const n of T.all || []) byId.set(n.id, n);
   for (const c of [rootsCache, laterCache]) for (const k of c.keys()) if (k === T.id || k.startsWith("work/")) c.delete(k);
 }
@@ -1541,10 +1579,14 @@ function build(T, ahead) {
   // widened wherever a step needs room after the earlier step it is joined to
   const up = v => ahead ? (v.parent ? [v.parent] : []) : v.kids;
   for (const n of order) { const v = V.get(n.id); v.sub = 0; for (const k of up(v)) if (k.n.year === n.year) v.sub = Math.max(v.sub, k.sub + 1); v.key = n.year + v.sub / 100; }
+  if (T.cr) { // a Career: a year's works side by side, the best known first, each with room of its own, so it doesn't stand in one tall column
+    const seen = new Map();
+    for (const v of V.values()) if (v.n !== T) { const s = seen.get(v.n.year) || 0; seen.set(v.n.year, s + 1); v.sub += s; v.key = v.n.year + v.sub / 100; }
+  }
   const keys = [...new Set([...V.values()].map(v => v.key))].sort((a, b) => a - b), byKey = new Map(), X = new Map();
   for (const v of V.values()) (byKey.get(v.key) || byKey.set(v.key, []).get(v.key)).push(v);
   keys.forEach((k, i) => {
-    let x = i ? X.get(keys[i - 1]) + 10 + 18 * Math.log10(1 + Math.floor(k) - Math.floor(keys[i - 1])) : 0;
+    let x = i ? X.get(keys[i - 1]) + (T.cr ? 24 : 10) + 18 * Math.log10(1 + Math.floor(k) - Math.floor(keys[i - 1])) : 0;
     for (const v of byKey.get(k)) for (const c of up(v)) x = Math.max(x, X.get(c.key) + (v.n.auto ? 172 : GAP)); // "after 12 million yrs ago" is a long label
     X.set(k, x);
   });
@@ -1615,7 +1657,7 @@ function draw(T, ahead) {
   c.links = [];
   c.cross = [];
   c.kinds = new Set(); // a person's or a work's chart: the kinds of link drawn
-  const LK = T.wk ? WORK_LINKS : LINK_KINDS, delay = v => reduceMotion ? 0 : Math.round(v.x / W * 2200);
+  const LK = T.wk || T.cr ? WORK_LINKS : LINK_KINDS, delay = v => reduceMotion ? 0 : Math.round(v.x / W * 2200);
   for (const v of [...V.values()].sort((a, b) => b.size - a.size)) {
     if (!v.parent) continue;
     const [a, b] = ahead ? [v.parent, v] : [v, v.parent];
@@ -1663,12 +1705,13 @@ function draw(T, ahead) {
   // hand-made or automatic, said up front, with a link to how each is made
   const how = el("a", "", T.cat || T.auto || T.pp ? "Automatic chart · may be rough" : "Hand-made chart");
   how.href = T.wk ? "about.html#works" : T.pp ? "about.html#people" : T.cat ? "about.html#automatic" : T.auto ? "about.html#automatic-life" : T.life ? "about.html#living-things" : "about.html#hand-made";
-  $("tc-kicker").replaceChildren(...(ahead ? [T.pp ? "Who came after" : T.life ? "What came from it" : T.lt ? "What it inspired" : "What it made possible"] : [how]));
+  $("tc-kicker").replaceChildren(...(ahead ? [T.cr ? "Career" : T.pp ? "Who came after" : T.life ? "What came from it" : T.lt ? "What it inspired" : "What it made possible"] : [how]));
   $("tc-name").textContent = T.name;
   const fields = new Set(c.order.map(n => n.lane)), rest = c.order.filter(n => n !== T), N = rest.length, fieldsText = `${fields.size} field${fields.size > 1 ? "s" : ""}${T.pp ? "" : " of knowledge"}`;
   const recent = rest.filter(n => n.year >= 1825).length, dino = rest.filter(n => n.year >= -66e6).length;
   const who = N > 1 ? "people" : "person", tally = (t, one, many) => { const k = rest.filter(n => n.wt === t).length; return k ? `${k} ${k > 1 ? many : one}` : ""; };
-  $("tc-stats").textContent = T.lt ? `${N} later work${N > 1 ? "s" : ""} came from it` : T.wk ? [tally("h", "person", "people"), tally("g", "group", "groups"), tally("w", "earlier work", "earlier works"),
+  $("tc-stats").textContent = T.cr ? (T.total > N ? `${N} of their ${T.total} works here, the best known` : `${N} work${N > 1 ? "s" : ""} of theirs on this site`)
+    : T.lt ? `${N} later work${N > 1 ? "s" : ""} came from it` : T.wk ? [tally("h", "person", "people"), tally("g", "group", "groups"), tally("w", "earlier work", "earlier works"),
       T.wcat === "painting" ? tally("k", "art movement", "art movements") : tally("k", "genre", "genres")].filter(Boolean).join(" · ")
     : T.pp
     ? ahead ? (N ? `${N} ${who} who came after · ${fieldsText}` : "No children, students or followers on record")
@@ -1694,6 +1737,9 @@ function draw(T, ahead) {
   }
   box.hidden = short.length < 2;
   $("m-back").href = "#/" + T.id;
+  $("m-back").hidden = !!(T.pp && !T.back && T.career); // their Roots would be them alone: their Career is shown instead
+  $("m-career").href = `#/${T.id}/career`;
+  $("m-career").hidden = !T.career;
   $("m-ahead").href = `#/${T.id}/next`;
   const wb = T.base || T; // a song, film, book... (the catalog thing): what it has, its Roots, What it inspired
   $("m-ahead").hidden = T.cat ? !wb.later : !!(T.auto || (T.pp && !T.fwd));
@@ -1701,13 +1747,13 @@ function draw(T, ahead) {
   $("m-fam").href = `#/${T.id}/family`; // a person's Family and Work: panels over their chart
   $("m-fam").hidden = !T.fam;
   $("m-rel").href = `#/${T.id}/${T.pp ? "work" : wk ? "made" : "relatives"}`;
-  $("m-rel").hidden = !(T.life || T.pp && T.made || wk);
+  $("m-rel").hidden = !(T.life || T.pp && (T.made || T.career) || wk);
   $("m-rel").textContent = T.pp ? "Work" : wk ? "How it was made" : "Relatives";
   $("m-back").textContent = T.pp || wk ? "Roots" : T.life ? "Ancestors" : "How we got here";
   $("m-ahead").textContent = T.pp ? "Legacy" : T.life ? "Descendants" : T.cat ? "What it inspired" : "What it made possible"; // three pills fit a phone: Ancestors, Descendants, Relatives
   $("who-btn").hidden = !!(T.life || T.pp || T.lt); // a living thing has no people or places, and a person's chart is all people
   chartEl.querySelector(".brand").href = T.pp ? "#/people" : T.life ? "#/life" : "#/";
-  markMode(ahead ? "m-ahead" : T.roots ? "m-rel" : "m-back");
+  markMode(T.cr ? "m-career" : ahead ? "m-ahead" : T.roots ? "m-rel" : "m-back");
   $("empty").textContent = T.pp ? (N ? "" : ahead ? "No children, students or followers of theirs are on record." : "No family, teachers or influences of theirs are on record.") : !ahead ? "" : T.life ? "Nothing on this map came from it yet." : "Nothing on the map builds on this yet. It’s the newest step in its chain.";
   $("empty").hidden = N > 1 || !$("empty").textContent;
   const key = (cls, name, color) => { const s = el("span", cls, name); s.style.setProperty("--c", color); return s; };
@@ -1724,7 +1770,7 @@ function draw(T, ahead) {
   const eraWidths = () => { for (const r of c.eras) { const [full, short, date] = r.el.children; full.hidden = short.hidden = date.hidden = false; r.w = [full.offsetWidth, short.offsetWidth, date.offsetWidth + 8].map(w => w + 4); short.hidden = true; } };
   eraWidths();
   document.fonts.ready.then(() => { if (chart === c) { eraWidths(); redraw(); } }); // measured again in the real typeface
-  document.title = `${ahead ? (T.pp ? "Who came after" : T.life ? "What came from it" : T.lt ? "What it inspired" : "What it made possible") : T.pp ? "Who it took to make" : T.wk ? "Who and what made it" : "What it took to make"}: ${T.name} · Shoulders of Giants`;
+  document.title = `${T.cr ? "Career" : ahead ? (T.pp ? "Who came after" : T.life ? "What came from it" : T.lt ? "What it inspired" : "What it made possible") : T.pp ? "Who it took to make" : T.wk ? "Who and what made it" : "What it took to make"}: ${T.name} · Shoulders of Giants`;
   // grow it
   measure();
   if (narrow.matches) { // phones: open on the object itself, readable; swipe through time from there
@@ -1994,16 +2040,17 @@ function select(v, fly = true) {
   $("d-text").textContent = n.text;
   $("d-dead").textContent = n.dead || "";
   $("d-dead").hidden = !n.dead;
-  const lt = chart.T.lt, inspired = n === chart.T ? !chart.ahead && !!(n.base || n).later : !!(n.cq && n.later); // has a What it inspired chart
-  $("d-count").textContent = lt && n === chart.T ? `${chart.order.length - 1} later work${chart.order.length > 2 ? "s" : ""} on this chart drew on it, directly or not.`
+  const lt = chart.T.lt, cr = chart.T.cr, inspired = n === chart.T ? !chart.ahead && !!(n.base || n).later : !!(n.cq && n.later); // has a What it inspired chart
+  $("d-count").textContent = cr ? (n === chart.T ? `${chart.order.length - 1} of their works on this site are on this chart.` : "") : lt && n === chart.T ? `${chart.order.length - 1} later work${chart.order.length > 2 ? "s" : ""} on this chart drew on it, directly or not.`
     : n.wk ? (roots ? `Drew on ${roots} earlier step${roots > 1 ? "s" : ""} on this chart, directly or not.` : "Nothing earlier on this chart.")
     : n.pp ? (roots ? `Shaped by ${roots} earlier ${roots > 1 ? "people" : "person"} on this chart, directly or not.` : "Nobody earlier on this chart.")
     : n.life ? (roots ? `Came from ${roots} earlier steps, going all the way back to the first life.` : "Every living thing on this map descends from it.")
     : roots ? `Built on ${roots} earlier steps, going all the way back to sticks.` : "Every chain on this map begins here.";
+  $("d-count").hidden = !$("d-count").textContent;
   $("d-needs-h").textContent = n.wk ? { h: "Shaped by", g: "Members and influences", k: "Grew out of", w: "Drew on" }[n.wt] || "Who and what made it"
     : n.pp ? "Shaped by" : n.life ? "Came from" : "Built on";
-  $("d-leads-h").textContent = n.pp ? "Who came after" : n.wk && lt ? (n === chart.T ? "What it inspired" : "Led to") : n.wk ? "Went into" : "Led to";
-  $("d-needs-h").hidden = $("d-needs").hidden = lt && n === chart.T; // the work itself: what made it is on its Roots
+  $("d-leads-h").textContent = cr && n === chart.T ? "Their works" : n.pp ? "Who came after" : n.wk && lt ? (n === chart.T ? "What it inspired" : "Led to") : n.wk ? "Went into" : "Led to";
+  $("d-needs-h").hidden = $("d-needs").hidden = (lt || cr) && n === chart.T; // the work itself: what made it is on its Roots; a Career's person: on theirs
   $("d-needs").replaceChildren(...(Object.keys(n.needs).length
     ? Object.entries(n.needs).map(([p, why]) => [byId.get(p), why]).sort((a, b) => a[0].year - b[0].year).map(([m, why]) => linkItem(m, why, true))
     : [el("li", "none", n.wk ? "Nothing earlier on this chart." : n.pp ? "Nobody earlier on this chart." : "Nothing. This is where it all starts.")]));
@@ -2011,11 +2058,11 @@ function select(v, fly = true) {
   $("d-leads").replaceChildren(...(users.length
     ? users.map(u => linkItem(u, n.pp ? u.as[n.id] : u.needs[n.id], chart.V.has(u.id))) // a person: what they were to this one, "son"
     : [el("li", "none", n.pp ? "Nobody later on this chart." : n.life ? (n.dead ? "Nothing. It died out." : "Nothing more on this map yet.") : n.dead ? "Nothing directly." : "Nothing yet. What will be built on it next?")]));
-  $("d-leads-h").hidden = $("d-leads").hidden = !!n.cat && !n.lt;
+  $("d-leads-h").hidden = $("d-leads").hidden = !!n.cat && !n.lt || cr && n !== chart.T; // a Career's work: nothing after it here
   $("d-where").textContent = n.at.length ? "📍 " + n.at.join(", ") : "";
   // a dot on a work's chart opens its person's chart (People) or its own (a work in the catalog), if it has one
   $("d-open").href = "#/" + (n.pq ? "people/" + n.q : n.cq ? n.q : n.id);
-  $("d-open").hidden = n === chart.T && !chart.ahead || n.wk && n !== chart.T && !n.pq && !n.cq;
+  $("d-open").hidden = n === chart.T && !chart.ahead || n.wk && n !== chart.T && !n.pq && !n.cq || cr && n === chart.T && !n.back;
   $("d-open").textContent = n.pp || n.pq ? "See their roots →" : n.cq ? "Open its chart →" : n.lt ? (n.base.roots ? "See its roots →" : "What it took to make this →") : n.life ? "See its ancestors →" : "What it took to make this →";
   $("d-ahead").textContent = inspired ? "What it inspired →" : n.pp ? "See their legacy →" : n.life ? "What came from it →" : "What it made possible →";
   $("d-ahead").href = `#/${n.cq ? n.q : n.id}/next`;
@@ -2080,7 +2127,7 @@ function finish() {
   play.paused = true;
   $("pl-pause").textContent = "Replay";
   const life = chart.T.life, k = play.seq.length - 1;
-  $("pl-text").textContent = chart.T.lt ? `${k} later works came from it.` : chart.T.wk ? `${k} people, works and genres went into it.` : chart.T.pp ? (chart.ahead ? `${k} people on this chart came after them.` : `${k} people shaped them, as far back as the records go.`)
+  $("pl-text").textContent = chart.T.cr ? `${k} of their works on this site.` : chart.T.lt ? `${k} later works came from it.` : chart.T.wk ? `${k} people, works and genres went into it.` : chart.T.pp ? (chart.ahead ? `${k} people on this chart came after them.` : `${k} people shaped them, as far back as the records go.`)
     : chart.ahead
     ? (life ? `${k} later steps came from it.` : `${k} later inventions grew out of it, and the chain is still growing.`)
     : life ? `${k} earlier steps, starting with the first life 3.8 billion years ago, led to this.`
@@ -2210,7 +2257,7 @@ const storyItem = (n, num) => {
 };
 $("story-btn").onclick = () => {
   const c = chart, body = $("story-body"), seq = [...c.order].sort((a, b) => a.year - b.year), short = shortVersion(c);
-  $("story-title").textContent = c.ahead ? `${c.T.pp ? "Who came after" : c.T.life ? "What came from it" : c.T.lt ? "What it inspired" : "What it made possible"}: ${c.T.name}` : `${c.T.pp ? "Who it took to make" : c.T.wk ? "Who and what made it" : "How we got to"}: ${c.T.name}`;
+  $("story-title").textContent = c.ahead ? `${c.T.cr ? "Career" : c.T.pp ? "Who came after" : c.T.life ? "What came from it" : c.T.lt ? "What it inspired" : "What it made possible"}: ${c.T.name}` : `${c.T.pp ? "Who it took to make" : c.T.wk ? "Who and what made it" : "How we got to"}: ${c.T.name}`;
   // it opens with the thing itself and its short version, not with the sticks and stone tools every story shares
   const top = el("ol", "s-list s-top");
   top.append(storyItem(c.T, ""));
@@ -2289,10 +2336,12 @@ async function route() {
   let parts;
   try { parts = decodeURIComponent(path).split("/"); } catch { parts = path.split("/"); } // a mangled link is just unknown
   if ((parts[0] === "life" || parts[0] === "people") && parts[1]) parts = [parts[0] + "/" + parts[1], parts[2]]; // #/life/cat/next; #/life alone is its tab
-  const [id, mode] = parts, step = new URLSearchParams(query).get("step"), ahead = mode === "next";
+  const [id, mode] = parts, step = new URLSearchParams(query).get("step"), ahead = mode === "next", career = mode === "career";
   const known = byId.get(id);
-  let n = /^people\//.test(id) ? (/^people\/Q\d+$/.test(id) ? await peopleChart(id, ahead) : null) : known && !known.stub ? known
+  let n = /^people\//.test(id) ? (/^people\/Q\d+$/.test(id) ? await (career ? careerChart(id) : peopleChart(id, ahead)) : null) : known && !known.stub ? known
     : /^Q\d+$/.test(id) ? await loadItem(id) : /^life\/Q\d+$/.test(id) ? await loadLife(id) : null;
+  if (career && n === null && h === location.hash) return location.replace("#/" + id); // no works here: their Roots
+  if (n?.pp && !ahead && !career && !n.back && n.career) n = await careerChart(id) || n; // no parents, teachers or influences: their Career, not one dot
   if (n?.cat && h === location.hash) { // a song, film, book...: its Roots (#/Q1), What it inspired (#/Q1/next), How it was made (#/Q1/made)
     const rec = await workRec(n).catch(() => null);
     n.roots = !!rec && rec[0].length + rec[1].length + rec[2].length > 0;
@@ -2320,8 +2369,9 @@ async function route() {
     ambientStart();
     return;
   }
+  const fwd = ahead || !!n.cr; // a Career reads forward, like Legacy
   const v = () => step && (chart.V.get(step) || chart.V.get("life/" + step) || chart.V.get("people/" + step) || chart.V.get("work/" + step)) || null;
-  if (chart && chart.T === n && chart.ahead === ahead && !chartEl.hidden) select(v()); // only the open step changed
+  if (chart && chart.T === n && chart.ahead === fwd && !chartEl.hidden) select(v()); // only the open step changed
   else {
     ambientStop();
     tab = kind; // search here puts the chart's own kind first, as its home tab does
@@ -2329,11 +2379,11 @@ async function route() {
     chartEl.hidden = false;
     stopPlay();
     select(null, false);
-    draw(n, ahead);
+    draw(n, fwd);
     if (v()) select(v());
   }
   if (mode === "relatives" && n.life) openRelatives(n);
-  if (mode === "work" && n.pp && n.made) openWork(n);
+  if (mode === "work" && n.pp && (n.made || n.career)) openWork(n);
   if (mode === "family" && n.pp && n.fam) openFamily(n);
 }
 addEventListener("hashchange", route);
